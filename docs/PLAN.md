@@ -1,0 +1,619 @@
+# FleetPress — Execution Plan
+
+> Source of truth for building FleetPress with Claude Code. Work top to bottom, one phase at a time.
+> Plan revision 2 (2026-11-30). What changed from revision 1 is listed in "Gap review" near the bottom.
+
+## How to track progress
+
+- Task states: `- [ ]` not started · `- [~]` in progress · `- [x]` done (its **Accept** line passes) · `- [!]` blocked (say why on the next line).
+- Every task has an **Accept** line. A task is ticked only when that line was actually checked. If part of it
+  could not be checked on this machine, tick it and add a `Not verified:` note under it saying what is left.
+- A phase is finished only when every box in its **Phase exit** list is ticked. Then fill in the tracker row.
+- After each task: update the task box, update the tracker table, run the checks, commit.
+
+### Progress tracker
+
+| Phase | What | Tasks done | Status | Exit verified |
+|---|---|---|---|---|
+| 0 | Scaffold and dev environment | 0 / 8 | Not started | |
+| 1 | Data layer, secrets, settings | 0 / 7 | Not started | |
+| 2 | Sites UI and Add-site wizard shell | 0 / 6 | Not started | |
+| 3 | SSH mode | 0 / 8 | Not started | |
+| 4 | Connector plugin mode | 0 / 12 | Not started | |
+| 5 | Update runner, health, live logs | 0 / 8 | Not started | |
+| 6 | History, dashboard, beginner polish | 0 / 8 | Not started | |
+| 7 | Packaging and release (v1.0) | 0 / 7 | Not started | |
+| 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
+| 9 | Later options | not counted | Backlog | |
+
+**Current task:** 0.0
+
+**Decisions that block a later phase** (see "Open questions"): Q3 before task 4.2.4, Q4 before task 5.2, Q2 before Phase 7.
+
+---
+
+## 0. Product summary
+
+**What it is:** A desktop app (Tauri 2: macOS, Windows, Linux) that lets a beginner keep many WordPress
+sites updated and healthy, with safety built in. Everything runs on the user's computer. Data is stored in a local SQLite file
+and secrets in the OS keychain.
+
+**Who it's for:** Freelancers and small agencies, including people who have never used SSH.
+
+**Core promise:** "Click Update. FleetPress checks the site before and after, backs up first,
+rolls back automatically if something breaks, and tells you in plain words what happened."
+
+**Two connection modes. The user chooses per site:**
+
+| | SSH + WP-CLI | FleetPress Connector plugin |
+|---|---|---|
+| Setup | Add a key in hosting panel (wizard guides) | Upload plugin, paste pairing code |
+| Needs | SSH access on the hosting | Nothing extra (any hosting, HTTPS required) |
+| Core / plugin / theme updates | ✅ | ✅ |
+| Health check before/after | ✅ | ✅ |
+| Auto-rollback of a broken plugin or theme update | ✅ | ✅ (in-request loopback + rescue mu-plugin) |
+| Rescue a site that is fully down | ✅ | ⚠️ Only via rescue mu-plugin; otherwise manual steps shown |
+| Database backup before core update | ✅ `wp db export` | ⚠️ Open question Q3 |
+| Roll back a core update | ⚠️ Guided (reinstall old version + import DB backup) | ❌ Manual steps shown |
+| Cache flush | ✅ | ✅ |
+| Install premium plugin zips | ✅ | ✅ |
+| AI file read / edit (Phase 8) | ✅ | ⚠️ Only if admin enables it in the plugin |
+| Speed | Faster on big fleets | Fine for small/medium fleets |
+
+**Out of scope for v1** (the app detects these and says so in plain words): WordPress multisite networks,
+sites behind HTTP basic auth, connector mode over plain `http://` (except `localhost` for development).
+
+**Versions:**
+- **v1.0** = Phases 0–7 (no AI, fully useful).
+- **v1.1** = Phase 8 (AI with Claude).
+- **Later** = Phase 9 options.
+
+---
+
+## 1. Architecture
+
+```
+┌──────────────────────────── User's computer ─────────────────────────────┐
+│  React UI (webview)  ⇄  Tauri commands/events  ⇄  Rust core              │
+│                                                  ├─ db (SQLite)          │
+│                                                  ├─ secrets (keychain)   │
+│                                                  ├─ runner + health      │
+│                                                  └─ transport            │
+│                                                      ├─ SshConnection ───┼──► SSH ──► WP-CLI on server
+│                                                      └─ ConnectorConn ───┼──► HTTPS (signed) ──► Connector plugin
+│  (Phase 8) claude CLI ⇄ fleetpress-mcp sidecar ⇄ local tool API (127.0.0.1, token)
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+### 1.1 The `SiteConnection` trait (core abstraction)
+
+```rust
+#[async_trait]
+pub trait SiteConnection: Send + Sync {
+    fn mode(&self) -> ConnectionMode;                       // Ssh | Connector
+    fn capabilities(&self) -> Capabilities;                 // drives UI badges + runner decisions
+    async fn test(&self) -> Result<ConnectionReport>;       // reachable, WP found, versions, multisite flag
+    async fn inventory(&self, refresh: bool) -> Result<Inventory>; // core/plugins/themes/translations + available updates
+
+    // Backups. BackupTarget = Plugin(slug) | Theme(slug) | Database
+    async fn backup(&self, target: &BackupTarget) -> Result<BackupRef>;
+    async fn restore(&self, backup: &BackupRef) -> Result<()>;
+    async fn list_backups(&self) -> Result<Vec<BackupRef>>;     // what really exists on the site
+    async fn delete_backup(&self, backup: &BackupRef) -> Result<()>;
+
+    // Updates
+    async fn update_core(&self, policy: CorePolicy) -> Result<UpdateResult>;
+    async fn update_plugin(&self, slug: &str, backup: &BackupRef) -> Result<UpdateResult>;
+    async fn update_theme(&self, slug: &str, backup: &BackupRef) -> Result<UpdateResult>;
+    async fn update_translations(&self) -> Result<UpdateResult>;
+    async fn flush_caches(&self) -> Result<CacheFlushReport>;
+    async fn install_plugin_zip(&self, zip: &Path, activate: bool) -> Result<UpdateResult>;
+
+    // Rescue: must work when the site shows a fatal error
+    async fn rescue_disable_plugin(&self, slug: &str) -> Result<()>;
+    async fn rescue_restore(&self, backup: &BackupRef) -> Result<()>;
+    async fn clear_maintenance_mode(&self) -> Result<()>;       // remove a stuck .maintenance file
+}
+```
+
+- `update_plugin` / `update_theme` take the backup made just before, so the type system enforces "backup first"
+  and the connector does not make a second backup inside the request.
+- `Capabilities { db_backup, rescue, core_rollback, file_access, loopback, self_update }`. The runner and UI read
+  only this struct to decide what to offer. Anything else returns `AppError::NotSupported { mode, feature }`.
+- Shared types live in `transport/types.rs`: `Inventory`, `PluginInfo { slug, name, version, update_version, active,
+  auto_update, update_blocked_reason }`, `UpdateResult { from, to, success, rolled_back, message, detail }`,
+  `BackupRef { id, kind, target, version, location, size, created_at }`.
+- `update_blocked_reason` covers premium plugins whose update needs a licence. The runner reports these as
+  "needs attention", not as failures.
+
+### 1.2 Data model (SQLite)
+
+Migration `0001_init.sql` holds the v1.0 tables. Phase 8 tables go in their own later migration, because
+merged migrations are never edited.
+
+```
+sites(id TEXT PK, name, url UNIQUE, connection_mode TEXT CHECK IN ('ssh','connector'),
+      connection_status TEXT CHECK IN ('pending','connected','error') DEFAULT 'pending',
+      -- ssh
+      ssh_host, ssh_port INT DEFAULT 22, ssh_user, ssh_key_id REF ssh_keys, wp_path, wp_cli_cmd,
+      -- connector
+      connector_key_ref, connector_key_id, connector_site_id, connector_version, connector_route_style,
+      -- state
+      tags TEXT(json), notes, extra_check_urls TEXT(json), excluded_slugs TEXT(json),
+      capabilities TEXT(json), inventory TEXT(json), inventory_checked_at, updates_count INT DEFAULT 0,
+      last_health TEXT(json), last_checked_at, wp_version, php_version, needs_attention TEXT,
+      locked_by_run_id, locked_at, created_at, updated_at)
+ssh_keys(id PK, label, public_key, fingerprint, keyring_ref, created_at)
+known_hosts(host, port, key_type, fingerprint, first_seen_at, PRIMARY KEY(host, port))
+runs(id PK, kind TEXT CHECK IN ('check','update'), status TEXT, options TEXT(json),
+     started_at, finished_at, summary TEXT(json))
+run_sites(run_id, site_id, position INT, status, current_step, started_at, finished_at, error,
+          before_health TEXT(json), after_health TEXT(json), changes TEXT(json), PRIMARY KEY(run_id, site_id))
+run_logs(id INTEGER PK AUTOINCREMENT, run_id, site_id, ts, level, step, message, detail)
+backups(id PK, site_id, run_id, kind TEXT ('plugin','theme','db','file'), target, version, location, size,
+        status TEXT ('available','restored','deleted','missing'), created_at, meta TEXT(json))
+settings(key PK, value TEXT(json))
+-- Phase 8, migration 0002_ai.sql
+ai_sessions(id PK, site_id, kind ('speed','seo','chat'), status, provider, plan TEXT(json), approved_at, created_at)
+ai_messages(id PK, session_id, role, content TEXT(json), ts)
+ai_changes(id PK, session_id, backup_id, path, diff, applied_at, reverted_at)
+```
+
+- Indexes: `run_logs(run_id, site_id)`, `run_sites(site_id)`, `backups(site_id, created_at)`.
+- Pragmas on every connection: `foreign_keys=ON`, `journal_mode=WAL`, `busy_timeout=5000`.
+- Deleting a site keeps its run history (rows keep the site name in `summary`) and removes its keychain secrets.
+- Queries use runtime-checked `sqlx::query_as` (no compile-time macros), so builds and CI need no database.
+
+### 1.3 Update run: steps (same for both modes)
+
+Only **one run is active at a time** in v1. For each selected site, one site at a time:
+
+1. **lock**: atomic lock the site (skip with a message if locked).
+2. **connect**: `test()`; fail fast with a friendly fix suggestion. A multisite network is skipped with a message.
+3. **health_before**: HTTP health check (see 1.4). **If the site is already failing, do not update it**: mark the
+   site `skipped`, explain why, and move on. (A run option "update anyway" exists but is off by default.)
+4. **inventory**: list what needs updating, minus the site's `excluded_slugs`. Save it to `sites.inventory`.
+   In **check-only** mode, stop here and report.
+5. **backup_db**: only before a core update, if `capabilities().db_backup`. Otherwise follow the rule from Q3.
+6. **core**: update core according to `CorePolicy` (default: minor/security only; major needs opt-in), then update
+   the database schema, then a quick health check. A failure here stops the site's run and shows the recovery card.
+7. **plugins**: for each plugin with an update: `backup` → `update_plugin` → **quick health check** →
+   if broken: `restore`, mark this plugin failed, then continue with the next plugin.
+8. **themes**: same pattern as plugins (`backup` → `update_theme` → quick check → `restore` if broken).
+   **translations** if enabled (rule from Q4).
+9. **cache**: `flush_caches`.
+10. **health_after**: full check, compared with health_before.
+11. **unlock**: write the summary, apply backup retention.
+
+Rules that apply across the steps:
+
+- **Stop:** the user can press Stop at any time. The current step (or current plugin) finishes, then the run stops.
+- **Timeouts:** every step has one. A timed-out update is not assumed to have failed: re-read the inventory to see
+  what version is installed, then run the quick health check, then decide.
+- **Stuck maintenance mode:** if the quick check sees "Briefly unavailable for scheduled maintenance" for more than
+  60 seconds after an update, call `clear_maintenance_mode()` and check again.
+- **Interrupted runs:** on app start, runs left in `running` become `interrupted`, locks are released, and each
+  site that was mid-update gets `needs_attention = 'interrupted'` so the UI offers "Check this site now".
+- **Closing the app during a run** asks for confirmation and, if confirmed, stops cooperatively first.
+- Status values: `queued, running, succeeded, partial, failed, skipped, stopped, interrupted`.
+
+### 1.4 Health check (app-side, HTTP, mode-independent)
+
+- GET the home URL plus any `extra_check_urls`, with a cache-buster query (`?fp=<ts>`). Follow up to 5 redirects, 20s timeout.
+  Requests are made from Rust (`reqwest`), never from the webview.
+- The full check also GETs `/wp-login.php`, because some broken plugins only break the admin side.
+- Record: status code, response time, size in bytes, `<title>`, final URL, and markers found:
+  `"There has been a critical error"`, `"Fatal error"`, `"Error establishing a database connection"`, `"Briefly unavailable for scheduled maintenance"`.
+- **Compare** after vs before:
+  - **FAIL**: it was 2xx before and isn't now, or a fatal/db marker appeared, or the request now fails (TLS, DNS, timeout).
+  - **WARN**: the title disappeared, the size changed by more than 50%, it's more than 3× slower (and over 2s), or it now redirects to a different host.
+  - **OK**: anything else.
+- A site whose **before** check is already FAIL is "unhealthy before the run" (see step 3).
+- The quick check (steps 6–8) is the home URL only, retried once after 3 seconds before it counts as a failure.
+
+### 1.5 Cross-cutting rules
+
+- **Logging:** `tracing` writes to a rotating log file in the app log dir. A redaction layer strips anything that
+  looks like a key, password, pairing code or signature. The same redaction is used for "Export diagnostics".
+- **i18n:** `en.json` is the source. A unit test fails if `bn.json` is missing a key or has an extra one.
+- **Fonts:** bundled locally (including a Bangla font). The CSP forbids remote fonts.
+- **Privacy:** no telemetry, no analytics, no network calls except to the user's sites, the updater and (Phase 8) the user's AI provider.
+- **Mode parity:** every feature task must say how it behaves in both modes, per CLAUDE.md.
+
+---
+
+## Phase 0: Scaffold and dev environment
+
+- [ ] **0.0 Repo bootstrap**: `git init`, this file at `docs/PLAN.md`, `.gitignore`, `.editorconfig`, `rust-toolchain.toml`, pinned `packageManager`.
+  - Accept: `git status` is clean after the first commit; no build output or secrets are tracked.
+- [ ] **0.1 Create the Tauri 2 + React + TS project** (`pnpm create tauri-app`, React-TS template), app name `FleetPress`, identifier `me.rasel.fleetpress` (placeholder, see Q1).
+  - Accept: `pnpm tauri dev` opens a window that says "FleetPress".
+- [ ] **0.2 Cargo workspace**: root `Cargo.toml` with members `src-tauri`, `crates/fleetpress-mcp` (empty crate for now).
+  - Accept: `cargo build --workspace` succeeds from the repo root with one shared `target/` and one `Cargo.lock`.
+- [ ] **0.3 Frontend foundations**: Tailwind, shadcn/ui init, TanStack Query, react-router (hash router), i18next with `en.json` + `bn.json`, light/dark theme, bundled fonts, `src/lib/api.ts` as the only `invoke()` caller, app shell (sidebar: Dashboard, Sites, Runs, Settings, Help).
+  - Accept: you can navigate between empty pages, toggle the language between English and Bangla, and toggle light/dark. Bangla text renders in the bundled font.
+- [ ] **0.4 Lint, format, typecheck, test**: eslint, prettier, `tsc --noEmit`, vitest (with the i18n key-parity test), `cargo fmt`, `clippy -D warnings`. Add `pnpm check` that runs all of them.
+  - Accept: `pnpm check` passes on a clean checkout and fails when a key is removed from `bn.json`.
+- [ ] **0.5 CI** (GitHub Actions): run the checks and unit tests on macOS, Windows and Linux (Linux installs the Tauri system packages).
+  - Accept: the workflow file is valid and every command in it passes locally. Green on GitHub is confirmed once the repo has a remote.
+- [ ] **0.6 Dev test sites** in `dev/`:
+  - `docker-compose.yml` with services: `db` (mariadb), `wp-ssh` (WordPress + openssh-server + WP-CLI, SSH user `fleet`, port 2222→22, http 8081), `wp-plugin` (WordPress, http 8082, `connector-plugin/fleetpress-connector` bind-mounted into plugins).
+  - `setup.sh`: installs WP on both sites, installs **older versions** of a few plugins (e.g. `classic-editor`, `contact-form-7`) so updates exist, puts `dev/fixtures/fp-breaker` v1.0 on both, and generates a dev-only SSH key into `dev/.keys/` (git-ignored).
+  - `fixtures/fp-breaker/1.0` (fine) and `2.0` (causes a fatal error on the front end), plus zips.
+  - **How 2.0 is offered as an update:** `fp-breaker` is not on wordpress.org, so 1.0 declares an `Update URI` and hooks
+    `update_plugins_{host}` to offer 2.0, with the zip served by each test site itself. Without this the rollback tests in Phases 3–5 cannot run.
+  - Accept: both sites load in a browser, `ssh -p 2222 fleet@localhost` works with the dev key, and `wp plugin list` shows updates available **including `fp-breaker` 1.0 → 2.0**. Installing 2.0 by hand produces the fatal error; putting 1.0 back fixes it.
+- [ ] **0.7 Tauri security baseline**: strict CSP in `tauri.conf.json` (also in dev), minimal `capabilities/default.json`, no remote URLs.
+  - Accept: the built config has no `unsafe-eval`, no remote origins in `default-src`/`script-src`/`font-src`, and the capability file lists only what the app shell uses. The app still runs in dev with the CSP on.
+
+**Phase exit**
+- [ ] `pnpm check` and `cargo test --workspace` pass.
+- [ ] `pnpm tauri dev` shows the shell; navigation, language and theme toggles work.
+- [ ] Docker sites are up and the 0.6 acceptance line passes.
+- [ ] Tracker row updated.
+
+## Phase 1: Data layer, secrets, settings
+
+- [ ] **1.1 SQLite pool** at `app_data_dir()/fleetpress.db`, pragmas from §1.2, `sqlx::migrate!` on startup. Write migration `0001_init.sql`. Before applying pending migrations to an existing database, copy the file to `fleetpress.db.bak-<version>`.
+  - Accept: first start creates the database; a second start applies nothing; a test proves the pre-migration copy is made.
+- [ ] **1.2 Repositories** in `db/`: `sites`, `ssh_keys`, `known_hosts`, `runs`, `run_logs`, `backups`, `settings`. Typed structs, no SQL outside `db/`.
+  - Accept: unit tests (in-memory SQLite) cover create/read/update/delete for each repository.
+- [ ] **1.3 `AppError`**: serializable to the frontend as `{ code, message, hint?, detail? }`. `hint` is a beginner-friendly next step. Includes `NotSupported { mode, feature }`. Mirrored in `api.ts`.
+  - Accept: a test serializes each variant and checks the JSON shape; `detail` never contains a secret.
+- [ ] **1.4 `secrets.rs`**: `put/get/delete(ref)` on the OS keychain (service `FleetPress`) behind a trait. Unit-test it with a mock backend. A missing keychain service (some Linux setups) gives a clear error with a hint.
+  - Accept: mock-backed unit tests pass; a manual round trip works on this machine's real keychain.
+- [ ] **1.5 Startup recovery**: mark `running` runs as `interrupted`, clear stale locks, set `needs_attention` on sites that were mid-update.
+  - Accept: unit test seeds a running run with a locked site and checks all three effects.
+- [ ] **1.6 Settings**: language, theme, core update policy, backup retention (default: keep the last 5 per plugin), PageSpeed key ref, AI provider (Phase 8). Settings screen wired to the backend.
+  - Accept: settings survive an app restart; lock semantics (two lockers, one wins) are unit-tested.
+- [ ] **1.7 App logging**: `tracing` to a rotating file with the redaction layer from §1.5.
+  - Accept: unit test feeds a private key, a password and a pairing code through the redactor and none appear in the output.
+
+**Phase exit**
+- [ ] `cargo test --workspace` and `pnpm check` pass.
+- [ ] Language and theme chosen in Settings are still set after restarting the app.
+- [ ] Tracker row updated.
+
+## Phase 2: Sites UI and "Add site" wizard shell
+
+- [ ] **2.1 Sites list**: cards/table with name, URL, mode badge (SSH / Plugin), connection status, WP version, last health (OK/WARN/FAIL dot), updates-available count, tags, search and filter. Friendly empty state.
+  - Accept: the list shows seeded sites in both modes; search and the mode/tag filters work.
+- [ ] **2.2 Site detail**: Overview (health, versions), Updates (inventory), History (runs), Connection (mode settings, "Test connection", "Switch connection method"), Notes.
+  - Accept: every tab renders for a site in each mode; actions that need Phase 3/4 show a clear "not connected yet" state.
+- [ ] **2.3 Add-site wizard**, step 1: name + URL (normalize it, reject duplicates, and check from Rust that it responds and looks like WordPress).
+  - Accept: unit tests cover URL normalization; a non-WordPress or unreachable URL gives a friendly message and still lets the user continue.
+- [ ] **2.4 Wizard step 2, "How should FleetPress connect?"**: two big cards with the comparison table above in plain words, plus a "Help me choose" helper:
+  - Q1 "Does your hosting give you SSH access?" (Yes / No / Not sure → link with host-specific tips)
+  - Q2 "Do you want FleetPress to be able to fix a site that's completely down?"
+  - Q3 "Are you allowed to install plugins on this site?"
+  - It recommends a mode with a one-line reason. **The user always makes the final choice.**
+  - Accept: the recommendation logic is unit-tested for every answer combination.
+- [ ] **2.5 Edit / delete site** (with confirmation; deleting also removes its keychain secrets and offers "also remove FleetPress from the server", which Phases 3 and 4 implement).
+  - Accept: after delete, the site row and its keychain entries are gone and its run history remains.
+- [ ] **2.6 Bulk import** from CSV (name, url, mode, ssh_host, ssh_user, ssh_port, wp_path). Optional; mark it optional in the UI. Imported sites start as `pending`.
+  - Accept: a CSV with one bad row imports the good rows and reports the bad one by line number.
+
+**Phase exit**
+- [ ] Sites can be created in both modes (connection steps stubbed), edited and deleted.
+- [ ] All text is in en + bn; the parity test passes.
+- [ ] Screens checked by hand in `pnpm tauri dev`, in light and dark.
+- [ ] Tracker row updated.
+
+## Phase 3: SSH mode
+
+- [ ] **3.1 SSH client** (`transport/ssh/client.rs`, russh): a connection pool keyed by site, with keepalive and reconnect. `exec(cmd) -> {stdout, stderr, exit}` with a timeout. One command-builder helper that shell-escapes every argument.
+  - Accept: unit tests feed hostile slugs and paths (`; rm -rf`, quotes, newlines, `$()`) through the builder and the output is inert.
+- [ ] **3.2 Key management**: generate an Ed25519 key in the app (private key → keychain, public key + fingerprint → db). Also import an existing key file (with passphrase support; the passphrase is used once and never stored). Copy the public key with one click.
+  - Accept: a generated key authenticates against `wp-ssh`; no private key material appears in SQLite or logs.
+- [ ] **3.3 Wizard, SSH branch**:
+  1. Host, port, username (with host-specific hints: cPanel, Hostinger, SiteGround, Cloudways, Plesk, generic VPS).
+  2. Choose how to install the key:
+     - **(a) "Paste this key into your hosting panel"**, with a step-by-step guide per host.
+     - **(b) "Enter your SSH password once"**: the app appends the public key to `~/.ssh/authorized_keys` with correct permissions (700/600), then forgets the password. Supports password and keyboard-interactive auth.
+  3. **Host key check**: show the fingerprint on first use and ask "Trust this server?". Store it. A later mismatch → block with a red warning.
+  - Accept: both key-install options complete against `wp-ssh`.
+- [ ] **3.4 Find WordPress**: search for `wp-load.php` in `~/public_html`, `~/www`, `~/htdocs`, `~/domains/*/public_html`, `/var/www/*` (max depth 3, short timeout). Match the right install by `siteurl`. Let the user pick if there are several, or type a path.
+  - Accept: finds the `wp-ssh` install and rejects a typed path that has no `wp-load.php`.
+- [ ] **3.5 WP-CLI detection**: try `wp --version`. If it's missing, offer "Install WP-CLI for me": download `wp-cli.phar` to `~/.fleetpress/wp-cli.phar`, **verify its published SHA-512 checksum**, and use `php -d memory_limit=512M ~/.fleetpress/wp-cli.phar`. Store the chosen `wp_cli_cmd`. If PHP CLI is missing, say so and suggest the plugin mode. If the SSH user is root, warn and add `--allow-root`.
+  - Accept: works on `wp-ssh` both with the system `wp` and with the downloaded phar; a corrupted download is rejected.
+- [ ] **3.6 Implement `SshConnection`**:
+  - test: also reports multisite (`wp core is-installed --network`) and free disk space.
+  - inventory: `wp core version`, `wp core check-update --format=json`, `wp plugin list --format=json`, `wp theme list --format=json`. Use `--skip-plugins --skip-themes` for read-only inventory, so a broken plugin can't block it.
+  - backup (plugin/theme): `tar -czf ~/.fleetpress/backups/<kind>-<slug>-<version>-<ts>.tgz -C wp-content/<plugins|themes> <slug>`. Check free disk space first.
+  - restore: extract to a temp folder next to the target, then swap folders, so a failed extract never leaves the site without the plugin.
+  - backup (database): `wp db export - | gzip > ~/.fleetpress/backups/db-<ts>.sql.gz`.
+  - update_core: `wp core update [--minor]`, then `wp core update-db`.
+  - update_plugin / update_theme: `wp plugin update <slug> --format=json`; map licence/package errors to `update_blocked_reason`.
+  - flush_caches: `wp cache flush`, plus plugin-specific commands when the plugin is detected (WP Rocket, LiteSpeed, W3TC, WP Super Cache, Elementor `wp elementor flush-css`). Ignore "command not found" for these.
+  - rescue_disable_plugin: `wp plugin deactivate <slug> --skip-plugins --skip-themes`, falling back to renaming the folder to `<slug>.fleetpress-disabled`.
+  - clear_maintenance_mode: remove `<wp_path>/.maintenance`.
+  - All commands run as `cd <wp_path> && <wp_cli_cmd> ... --no-color`.
+  - Accept: integration tests against `wp-ssh` cover inventory, backup → update → restore of `fp-breaker`, db backup, and rescue while the site shows a fatal error.
+- [ ] **3.7 Friendly error mapping**: permission denied (publickey), host unreachable, timeout, WP-CLI memory exhausted (retry with a higher memory limit), "not a WordPress install", disk full, multisite. Each gets a `hint`.
+  - Accept: unit tests map sample stderr output to the right error code and hint.
+- [ ] **3.8 Server cleanup**: apply backup retention on the server, list/delete backups, and "Remove FleetPress from this server" (deletes `~/.fleetpress` and the app's line in `authorized_keys`, after confirmation).
+  - Accept: after cleanup, `~/.fleetpress` is gone and the key no longer authenticates.
+
+**Phase exit**
+- [ ] Against `wp-ssh`: wizard completes with both key-install options, Test connection passes, inventory shows the outdated plugins.
+- [ ] Changing the server host key blocks the connection with the red warning.
+- [ ] `cargo test --workspace -- --ignored` passes for the SSH tests.
+- [ ] Tracker row updated.
+
+## Phase 4: Connector plugin mode
+
+### 4.1 Protocol (implement exactly)
+
+- **Transport:** HTTPS only. Plain `http://` is accepted only for `localhost` / `127.0.0.1` (development).
+- **Base URL:** `{site}/wp-json/fleetpress/v1/`, with fallback `{site}/?rest_route=/fleetpress/v1/` if pretty permalinks are off or `/wp-json` is blocked. The style that worked is stored in `sites.connector_route_style`.
+- **Pairing:**
+  1. In WP admin → **Tools → FleetPress**, an admin clicks "Connect a FleetPress app". The plugin creates an **8-character code** (unambiguous alphabet), stores only its hash plus the admin's user ID, and it expires in 10 minutes.
+  2. In the app, the user pastes the code. The app generates an **Ed25519 keypair** for this site (private key → keychain) and calls `POST /pair {code, app_public_key, app_label}`.
+  3. The plugin checks the code (constant-time, single-use, max 5 attempts per 10 min per IP), stores the public key with a `key_id`, and returns `{site_id, key_id, connector_version, wp_version, capabilities}`.
+- **Every other request is signed**, with these headers:
+  `X-FP-Key-Id`, `X-FP-Timestamp` (unix seconds), `X-FP-Nonce` (16 random bytes, base64url), `X-FP-Signature`.
+  Canonical string (UTF-8, `\n`-joined):
+  `FP1`, METHOD, route path (e.g. `/fleetpress/v1/updates`), sorted query string, timestamp, nonce, hex(sha256(body)).
+  Signature = base64(Ed25519 sign(canonical)). The plugin verifies with `sodium_crypto_sign_verify_detached`,
+  rejects a timestamp skew over 300s, and stores used nonces for 10 minutes. Failures return a generic 401.
+  - The route path is always the canonical REST route, whichever URL style carried it. The `rest_route` parameter is **not** part of the signed query string.
+  - The body hash is over the raw request bytes. Because PHP cannot read the raw body of a `multipart/form-data` request, **no endpoint uses multipart**: files are sent as a raw `application/octet-stream` body with options in the query string.
+  - Used nonces are stored in the plugin's own table (not transients, which an object cache may drop), with expired rows cleaned on each request.
+  - On success, the plugin calls `wp_set_current_user(<pairing admin id>)` and then checks that this user still exists and still has the capability the endpoint needs. If not, the key is rejected and the admin page says why.
+- **Long requests:** shared hosts and proxies often cut requests at 30–100s. Every changing request carries an `operation_id`. The plugin records its state and result, so if the connection drops the app asks `GET /operation/{id}` instead of guessing or repeating the update.
+- **Endpoints:**
+  | Method | Route | Purpose |
+  |---|---|---|
+  | POST | `/pair` | pairing (unsigned, code-protected) |
+  | POST | `/unpair` | revoke this key |
+  | GET | `/info` | versions, site URL, capabilities, multisite flag, filesystem method, loopback status, upload size limit |
+  | GET | `/updates?refresh=1` | core/plugins/themes/translations + available versions |
+  | POST | `/backup` `{kind, slug}` | zip a plugin or theme folder → `wp-content/fleetpress-backups/<random>/` |
+  | GET | `/backups` | list backups that exist |
+  | POST | `/backup/delete` `{backup_id}` | delete one backup |
+  | POST | `/restore` `{backup_id}` | restore a plugin or theme folder from a backup |
+  | POST | `/update/core` `{policy}` | `Core_Upgrader` |
+  | POST | `/update/plugin` `{slug, backup_id}` | `Plugin_Upgrader` → loopback check → auto-restore from `backup_id` if broken |
+  | POST | `/update/theme` `{slug, backup_id}` | `Theme_Upgrader` → loopback check → auto-restore if broken |
+  | POST | `/update/translations` | `Language_Pack_Upgrader` |
+  | POST | `/cache/flush` | `wp_cache_flush` + known cache plugins |
+  | POST | `/plugin/install?activate=0|1` (raw zip body) | premium plugin install/overwrite |
+  | POST | `/maintenance/clear` | remove a stuck `.maintenance` file |
+  | GET | `/operation/{id}` | state and result of a changing request |
+  | GET | `/health/self` | loopback request to the home page |
+
+### 4.2 Tasks
+
+- [ ] **4.2.1 Plugin skeleton** `fleetpress-connector`: main file, `includes/class-fleetpress-*.php` (Auth, Pairing, Routes, Updater, Backups, Cache, Rescue, Admin), activation creates the nonce/operations tables, uninstall cleanup removes tables, options, backups and the rescue mu-plugin, i18n-ready, PHP 7.4+ and WP 6.3+ checks, GPL-2.0-or-later header. Refuses to activate on multisite with a clear notice.
+  - Accept: activates and deactivates cleanly on `wp-plugin`; `php -l` passes on every file; uninstall leaves nothing behind.
+- [ ] **4.2.2 Admin page** (Tools → FleetPress): connection status, generate a pairing code (big, copyable, countdown), connected apps list with **Revoke**, toggle "Allow AI file read/edit" (default OFF, used in Phase 8), rescue status, and an activity log of the last 100 actions.
+  - Accept: only users with `manage_options` can open it; every form has a nonce; all output is escaped.
+- [ ] **4.2.3 Auth + pairing** exactly as in §4.1. Unit-test the canonical string on both sides with the **same test vectors** (put them in `dev/fixtures/signing-vectors.json`).
+  - Accept: Rust and PHP produce identical canonical strings and signatures for every vector, including both URL styles.
+- [ ] **4.2.4 Updater endpoints**: load `wp-admin/includes/{file,misc,plugin,class-wp-upgrader}.php`, use a quiet skin that captures messages, `set_time_limit(300)`, `ignore_user_abort(true)`. If `WP_Filesystem()` needs FTP credentials, return the error code `filesystem_credentials_required` with a hint. After an update, make sure the plugin is still active if it was active before. **Blocked by Q3** for the core endpoint.
+  - Accept: plugin, theme, translation and core updates work on `wp-plugin`; an update without a valid `backup_id` is refused.
+- [ ] **4.2.5 Backups + auto-restore**: copy the folder to the backups dir (random subfolder and file names, `index.php` + `.htaccess` deny; the random names are the protection on nginx, where `.htaccess` is ignored). After an update, do a loopback GET of the home page. If it was OK before and now fails (5xx or a fatal marker), restore the folder and return `{success:false, rolled_back:true}`. If loopback doesn't work on the host (tested before the update), skip it and rely on the app-side check. Keep the last 5 backups per plugin.
+  - Accept: updating `fp-breaker` to 2.0 on `wp-plugin` restores 1.0 and reports `rolled_back`.
+- [ ] **4.2.6 Rescue mu-plugin (recommended)**: when activated, the connector tries to copy `fleetpress-rescue.php` into `wp-content/mu-plugins/`. It runs **before normal plugins**. It handles only a signed `?fleetpress_rescue=1` request, which can (a) restore a backup or (b) rename a plugin folder to disable it, then exits. It uses the same signature, timestamp and nonce checks as the REST API and shares no code path that a broken plugin can break. If mu-plugins isn't writable, show "Rescue not available" in the admin page and in the app. The connector keeps the mu-plugin's version in step with its own.
+  - Accept: with `fp-breaker` 2.0 forced active and the site showing a fatal error, a rescue request disables it and the site recovers; unsigned and replayed rescue requests are rejected.
+- [ ] **4.2.7 Cache flush**: `wp_cache_flush()`, plus WP Rocket (`rocket_clean_domain`), LiteSpeed (`do_action('litespeed_purge_all')`), W3TC (`w3tc_flush_all`), WP Super Cache (`wp_cache_clear_cache`), Autoptimize, and Elementor CSS regeneration, each only if `function_exists`/the class exists.
+  - Accept: the endpoint reports which caches it flushed and never fatals when none are installed.
+- [ ] **4.2.8 Packaging**: `pnpm build:connector` builds `fleetpress-connector.zip`. The app bundles it as a resource, and the wizard has a **"Download connector plugin"** button.
+  - Accept: the built zip installs through Plugins → Add New → Upload on a clean WordPress.
+- [ ] **4.2.9 App side** `transport/connector/`: an HTTP client with signing, the `?rest_route=` fallback, HTTPS enforcement, timeouts (300s for updates), retry once on network error for GET only, operation polling after a dropped connection, and mapping of plugin error codes → `AppError` with hints (REST blocked by a security plugin, filesystem credentials needed, signature rejected → "re-pair", clock wrong on this computer, connector too old → "update connector", upload too large).
+  - Accept: `ConnectorConnection` passes the same trait-level integration tests as `SshConnection`, apart from documented `NotSupported` cases.
+- [ ] **4.2.10 Wizard, plugin branch**: (1) download the zip + show how to upload it (Plugins → Add New → Upload), (2) "Open your WP admin" button, (3) paste the pairing code, (4) Test connection, which shows whether rescue is available.
+  - Accept: the wizard completes against `wp-plugin`; a wrong or expired code gives a friendly message.
+- [ ] **4.2.11 Operation tracking**: `operation_id` handling, `GET /operation/{id}`, and cleanup of old records.
+  - Accept: an integration test drops the connection mid-update and the app still reports the correct outcome without running the update twice.
+- [ ] **4.2.12 Plugin tests and standards**: PHP unit tests for the canonical string, pairing limits and nonce reuse; `composer lint` (PHPCS with WordPress standards, dev-only dependency).
+  - Accept: `composer lint` and the PHP tests pass. (Adding PHPCS as a dev dependency needs the user's OK first.)
+
+**Phase exit**
+- [ ] Against `wp-plugin`: pairing works; a replayed request, a changed body, an old timestamp and a plain-http remote URL are all rejected.
+- [ ] Inventory works; `fp-breaker` 2.0 auto-restores to 1.0; rescue disables a plugin while the site shows a fatal error.
+- [ ] Unpair/Revoke from either side stops further requests.
+- [ ] `cargo test --workspace -- --ignored` passes for both modes.
+- [ ] Tracker row updated.
+
+## Phase 5: Update runner, health checks, live logs
+
+- [ ] **5.1 Health module** (§1.4) with unit tests for the comparison rules.
+  - Accept: one unit test per FAIL/WARN/OK rule, plus the "already unhealthy before" case.
+- [ ] **5.2 Runner** (§1.3): a `tokio` task per run, cancellation token, site lock/unlock, step functions that take `&dyn SiteConnection`. Mode differences are handled only through `capabilities()`. Every backup is recorded in `backups` before the change it protects. **Blocked by Q4** for the translations step.
+  - Accept: step ordering is unit-tested with a fake `SiteConnection`, including rollback, timeout-then-recheck, and Stop between plugins.
+- [ ] **5.3 Events + persistence**: every log line goes to `run_logs` **and** is emitted as `run:log`. Site status changes go out as `run:site-status`, the end as `run:finished`.
+  - Accept: after a run, the rows in `run_logs` match the events received, in order.
+- [ ] **5.4 Run screen**: pick sites (select all / by tag / only sites with updates), options (check only, include core, include themes, include translations). **"Check only" is the default the first time.** The live view shows one row per site with a step progress bar, plain-language log lines, "Show technical details", and a **Stop** button with a "will stop after the current step" note. Starting a run while one is active is not offered.
+  - Accept: checked by hand in `pnpm tauri dev` with a mixed-mode run.
+- [ ] **5.5 Results summary**: per site, what was updated (from → to), what was rolled back and why, what needs attention (licence needed, skipped because unhealthy), and the health before/after side by side. "Copy report" produces a client-ready text summary.
+  - Accept: report text is unit-tested from a fixed run fixture, in en and bn.
+- [ ] **5.6 Broken site flow**: if health_after is FAIL, show a red card with what changed and buttons: "Roll back last update" (both modes), "Disable plugin X" (SSH, or plugin + rescue), and "Manual steps" (recovery-mode email, rename the folder via File Manager). A failed core update shows the guided core recovery for SSH and manual steps for plugin mode.
+  - Accept: each button works against the docker sites in the mode that supports it and shows the "Available with SSH only" style message in the other.
+- [ ] **5.7 Per-site skip list**: "Never update this plugin/theme on this site" (`excluded_slugs`), shown in the Updates tab and respected by the runner.
+  - Accept: an excluded plugin with an update is listed as skipped and left untouched.
+- [ ] **5.8 Interrupted and closing**: the close-during-run confirmation, and the "Check this site now" prompt for sites with `needs_attention`.
+  - Accept: killing the app mid-run, then restarting, shows the run as interrupted, the site unlocked, and the prompt.
+
+**Phase exit**
+- [ ] A mixed run over `wp-ssh` + `wp-plugin` updates the outdated plugins and rolls back `fp-breaker` 2.0 on both.
+- [ ] The summary is correct, Stop works between steps, and a second run on a locked site is skipped.
+- [ ] A site made unhealthy before the run is skipped, not updated.
+- [ ] Tracker row updated.
+
+## Phase 6: History, dashboard, beginner polish
+
+- [ ] **6.1 Runs history**: list + detail, filter by site/status, re-open full logs.
+  - Accept: a finished run re-opens with the same log lines that were shown live.
+- [ ] **6.2 Dashboard**: fleet health at a glance (OK/WARN/FAIL counts), "X updates available across Y sites", sites needing attention, last run, a big **"Check all sites"** button.
+  - Accept: counts match the database for a seeded fleet.
+- [ ] **6.3 First-run onboarding**: welcome → language → add your first site → first check-only run → "You're set up!".
+  - Accept: shown only on a fresh database and can be skipped.
+- [ ] **6.4 Help center**: "Which connection should I choose?", host-specific SSH guides, glossary (SSH, WP-CLI, plugin, rollback), common errors and fixes. Error hints link to the matching help entry.
+  - Accept: every `AppError` code used so far has a help entry.
+- [ ] **6.5 Notifications**: native OS notification when a run finishes or a site fails.
+  - Accept: seen on this machine; the capability file grants only the notification permission needed.
+- [ ] **6.6 Full Bangla translation** review. Every string comes from i18n; no hard-coded text (add a lint check).
+  - Accept: the lint check fails on a hard-coded JSX string.
+- [ ] **6.7 Backups screen**: list per site (from `backups`, reconciled with `list_backups()` so missing files are marked), restore, delete, retention cleanup. Works in both modes.
+  - Accept: restore and delete work against both docker sites.
+- [ ] **6.8 Export diagnostics**: one button that saves the redacted app log and version info to a file the user can send for support.
+  - Accept: the exported file contains no key, password, pairing code or signature.
+
+**Phase exit**
+- [ ] A first-time user can go from install to a successful check-only run without reading docs (test with a real beginner and note any friction in the Decision log).
+- [ ] Keyboard navigation works on the main path and both themes are readable.
+- [ ] Tracker row updated.
+
+## Phase 7: Packaging and release (v1.0)
+
+- [ ] **7.1 Icons + metadata**, app version shown in Settings → About, final bundle identifier (Q1).
+  - Accept: the built app shows the right name, icon and version.
+- [ ] **7.2 Build installers**: `.dmg` (macOS universal), `.msi`/NSIS (Windows), `.AppImage`/`.deb` (Linux) via CI on tags.
+  - Accept: a tag produces all artifacts in CI.
+- [ ] **7.3 Code signing**: macOS Developer ID + notarization and a Windows code-signing certificate for public release. For personal use, unsigned/ad-hoc builds are fine (document how to open them).
+  - Accept: either signed builds verify, or the "how to open an unsigned build" page exists and was followed once.
+- [ ] **7.4 Auto-updater**: `tauri-plugin-updater` with signed update manifests hosted on GitHub Releases. The updater private key lives only in CI secrets.
+  - Accept: an older build updates itself to a newer test release.
+- [ ] **7.5 Connector plugin release**: version check in the app ("Connector update available"), and the app can push a connector update to a site over the connector itself (which also refreshes the rescue mu-plugin).
+  - Accept: `wp-plugin` goes from an older connector build to the current one, stays paired, and rescue still works.
+- [ ] **7.6 Export/import app data** (sites + settings, **without** secrets), with a format version, for moving to a new computer. Imported sites are `pending` until re-connected.
+  - Accept: export on one data dir, import on a fresh one, sites appear and ask to be re-connected.
+- [ ] **7.7 Release docs**: README, user guide, privacy statement ("no telemetry"), licences (app licence per Q5, connector GPL-2.0-or-later), third-party notices.
+  - Accept: all four documents exist and match what the app does.
+
+**Phase exit**
+- [ ] A fresh install on each supported OS (Q2) can add a site in both modes and run an update.
+- [ ] Tracker row updated.
+
+## Phase 8: AI with Claude (v1.1)
+
+- [ ] **8.0 Re-verify before building**: check the current `claude` CLI flags, the stream-json event format, the MCP config format and the current model IDs against the official docs, and correct this phase's tasks if they changed. Add migration `0002_ai.sql`.
+  - Accept: a Decision log entry records what was checked and any corrections.
+- [ ] **8.1 Provider abstraction** `ai::Provider`:
+  - `ClaudeCodeCli`: find the `claude` binary (login shell `command -v claude`, then known paths on macOS/Windows/Linux), check that it's signed in (`claude -p "ok" --output-format json`), and spawn it with `-p --output-format stream-json --verbose --mcp-config <tmp> --allowedTools <list> --permission-mode dontAsk`. Remove `ANTHROPIC_API_KEY` from the child env. Parse the JSONL stream into UI events.
+  - `AnthropicApi`: Messages API with tool use, the key from the keychain, and a configurable model in Settings.
+  - Settings shows which provider is active. CLI mode is labeled "Uses your own Claude plan (personal use)".
+  - Accept: both providers complete a no-tool round trip; the stream parser is unit-tested from recorded output.
+- [ ] **8.2 Local tool API**: an HTTP server on `127.0.0.1:<random port>`, active only during an AI session, requiring a per-session random bearer token. It checks the `Host` header.
+  - Accept: requests without the token, with a wrong `Host`, or after the session ends are refused.
+- [ ] **8.3 `fleetpress-mcp` sidecar** (rmcp, stdio): exposes the tools and forwards each call to the local tool API (port + token passed via env). Bundle it via `externalBin` (binary names need target-triple suffixes; add a build script).
+  - Accept: the bundled app starts the sidecar and a tool call reaches the local API.
+- [ ] **8.4 Tools**:
+  - Read: `site_info`, `list_plugins`, `read_file` (within the WP root; deny `wp-config.php`, `.env`, keys), `http_get` (site URLs only), `pagespeed` (PageSpeed Insights v5), `seo_meta_read`.
+  - Plan: `propose_plan` (structured steps, each with a risk level).
+  - Write (gated): `backup_file`, `edit_file` (exact search/replace, shows a diff), `seo_meta_write`, `clear_caches`, `restore_backup`.
+  - Report: `final_report`.
+  - Everything a tool returns from a site is untrusted text: it can never approve a plan, widen the scope, or reach a secret.
+  - Accept: path traversal, symlink escape and deny-list reads are refused in unit tests.
+- [ ] **8.5 Four safety gates** for every write:
+  1. The session has a **user-approved plan**, and this step is in it.
+  2. The path is in the allowed scope and not on the deny list.
+  3. A **backup** of the target exists from this session.
+  4. **Validation**: PHP files pass `php -l` (SSH mode); in connector mode, PHP edits are refused unless rescue is available. The size change is reasonable.
+  After the write: quick health check; if it fails → auto-restore and stop the session.
+  - Accept: one unit test per gate shows the write refused when that gate alone fails.
+- [ ] **8.6 Mode parity**: SSH mode uses SSH for file tools. Connector mode adds the `/files/read` and `/files/write` endpoints (raw body, signed like the rest), which work **only if the admin enabled the toggle** in the plugin; otherwise the tool returns NotSupported with a hint.
+  - Accept: with the toggle off, both endpoints refuse; with it on, they work and still deny `wp-config.php`.
+- [ ] **8.7 AI screens**: "Speed check" (audit → plan → approve → apply → before/after PageSpeed scores), "SEO check" (keep existing SEO data, fill only the gaps), and "Ask about this site" chat. Every change is listed with **Undo**.
+  - Accept: checked by hand in both modes.
+
+**Phase exit**
+- [ ] In both modes, a speed session produces a plan, nothing changes before approval, an approved edit creates a backup and can be undone, and a deliberately broken edit is auto-restored.
+- [ ] Tracker row updated.
+
+## Phase 9: Later options (pick as needed)
+
+- Premium plugin library: a local folder of `<slug>-<version>.zip`, with "Update premium plugins" in runs (both modes via `install_plugin_zip`). An optional S3 bucket for teams.
+- Scheduled runs (the app stays in the tray; run check-only every morning).
+- ClickUp integration (sync tasks → match a site → AI audit → approve → post a report).
+- Phone access (Tailscale + a small read-only web view), and team sync (optional shared Postgres).
+- Parallel runs (up to 3 sites at once) for big fleets.
+- Publish the connector on wordpress.org.
+- Multisite support, HTTP basic auth sites, chunked uploads for very large plugin zips.
+
+---
+
+## How to drive this with Claude Code
+
+1. Open Claude Code in the repo and start each phase with a prompt like:
+   - "Read CLAUDE.md and docs/PLAN.md. Start the next phase. Use plan mode first, then implement its tasks one by one, ticking each box."
+   - "Continue with the next unchecked task in docs/PLAN.md."
+   - "Run all checks and the integration tests for Phase 4, fix any failures, and summarize what's left."
+2. Commit after every task. Start a fresh session for each phase to keep context small.
+3. At the end of each phase, go through its **Phase exit** list yourself in the app (`pnpm tauri dev`) before moving on.
+
+## Gap review (revision 2, 2026-11-30)
+
+What the review of revision 1 found, and where it was fixed.
+
+| # | Gap | Fix |
+|---|---|---|
+| 1 | No way to see progress across phases; several tasks had no acceptance line | Tracker table, task states, an Accept line on every task, a Phase exit list per phase |
+| 2 | Plan file was at the repo root and there was no git repo | Task 0.0 |
+| 3 | `fp-breaker` 2.0 could never appear as an available update, so rollback tests could not run | Update URI mechanism in 0.6 |
+| 4 | Theme updates had no backup or rollback, against the "backup before any change" rule | Generic `backup`/`restore` in the trait, step 8, connector `/backup` and `/update/theme` |
+| 5 | The runner backed up a plugin and then the connector backed it up again inside `/update/plugin` | `update_plugin(slug, backup)` passes the existing backup |
+| 6 | `/plugin/install` used multipart, whose raw body PHP cannot hash, so it could not be signed | Raw body uploads only (§4.1) |
+| 7 | Signed query string was ambiguous under the `?rest_route=` fallback | Rule added in §4.1 |
+| 8 | Nonces in transients can be lost with an object cache, re-opening replay | Own table (§4.1) |
+| 9 | Pairing admin deleted or demoted still left a working key | Capability re-check per request (§4.1) |
+| 10 | Connector worked over plain http | HTTPS only, localhost excepted |
+| 11 | Long updates on shared hosts get cut off; the app would guess or repeat | `operation_id` + `/operation/{id}` (4.2.11), timeout-then-recheck rule in §1.3 |
+| 12 | Runner would update a site that was already broken | Step 3 rule |
+| 13 | Stuck `.maintenance` file, admin-only breakage, and transient blips not handled | `clear_maintenance_mode`, `/wp-login.php` in the full check, one retry on the quick check |
+| 14 | Premium plugins without a licence were reported as failures | `update_blocked_reason` |
+| 15 | Sites list needed data the schema did not store (updates count, connection status, capabilities) | New `sites` columns in §1.2 |
+| 16 | Phase 8 tables sat in `0001_init.sql`, which may not be edited later | Moved to `0002_ai.sql` (8.0) |
+| 17 | Backups screen (6.7) and retention had no trait methods or SSH cleanup task | `list_backups`/`delete_backup`, task 3.8 |
+| 18 | WP-CLI phar was downloaded without verification | SHA-512 check in 3.5 |
+| 19 | Restore deleted the plugin folder before extracting | Extract-then-swap in 3.6 |
+| 20 | Multisite, basic-auth sites and root SSH users were not considered | Declared out of scope and detected; root warning in 3.5 |
+| 21 | No app log, no redaction, no diagnostics export | 1.7, 6.8, §1.5 |
+| 22 | App database had no safety copy before migrations | 1.1 |
+| 23 | Interrupted runs left no prompt to re-check the site; closing mid-run was undefined | §1.3 rules, 1.5, 5.8 |
+| 24 | No per-site "never update this plugin" | 5.7 |
+| 25 | Bangla font would need a remote load, which the CSP forbids | Bundled fonts (0.3, §1.5) |
+| 26 | i18n keys could drift between en and bn | Parity test (0.4) |
+| 27 | Removing a site left keys and files on the server | 2.5, 3.8, uninstall cleanup in 4.2.1 |
+| 28 | Phase 8 depends on CLI flags and model IDs that change | Task 8.0 |
+| 29 | Release had no privacy, licence or user docs | 7.7 |
+| 30 | Core update rollback was implied but not possible automatically | Stated honestly in the comparison table and 5.6 |
+
+## Decision log
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-26 | Name: FleetPress. Tauri 2 desktop app. | Cross-platform, small installers |
+| 2026-11-26 | Local SQLite + OS keychain instead of shared Postgres | Zero setup for beginners; team sync is a later option |
+| 2026-11-26 | Two equal connection modes per site: SSH + WP-CLI or Connector plugin; the user chooses | Not every host has SSH; SSH is more powerful |
+| 2026-11-26 | Connector auth: Ed25519 signed requests + one-time pairing code | No shared secret travels after pairing; replay-safe |
+| 2026-11-26 | AI: Claude Code CLI (user's own plan, personal use) or the user's own API key; nothing embedded | Follows Anthropic's rules for third-party apps |
+| 2026-11-26 | UI: English first, Bangla included via i18n | Target users in Bangladesh and beyond |
+| 2026-11-30 | Plan revision 2: gaps in the table above fixed; tracker and per-task acceptance added | Plan review before Phase 0 |
+| 2026-11-30 | Trait uses generic `backup(target)` / `restore(backup)`; updates take the backup as an argument | Themes need the same safety as plugins; no double backups in connector mode |
+| 2026-11-30 | Connector sends files as a raw body, never multipart | PHP cannot read a multipart raw body, so it could not be signed |
+| 2026-11-30 | sqlx without compile-time query macros | Builds and CI need no database |
+| 2026-11-30 | One active run at a time in v1; multisite and basic-auth sites out of scope | Keeps locking and recovery simple; parallel runs are a Phase 9 option |
+| 2026-11-30 | AI tables move to migration `0002_ai.sql` | Merged migrations are never edited |
+
+## Open questions
+
+| # | Question | Needed before | Recommendation |
+|---|---|---|---|
+| Q1 | Final bundle identifier (`me.rasel.fleetpress` is a placeholder). | 7.1 | Decide before the first public build; changing it later moves the app data dir. |
+| Q2 | Windows and Linux in v1.0, or macOS first? | Phase 7 | Keep CI on all three from Phase 0 (cheap), decide installers at Phase 7. |
+| Q3 | Connector mode cannot back up the database, but CLAUDE.md says every change needs a backup and a rollback. What should a connector-mode **core** update do? | 4.2.4 | Add a PHP database export to the connector (chunked, into the protected backups folder). Until then, core updates in plugin mode stay off unless the user ticks "I have a recent host backup" for that run. Either choice needs your sign-off, because the second one relaxes a security rule. |
+| Q4 | Translation updates change files without a backup. Accept that (language packs can be re-downloaded), or back up `wp-content/languages` first? | 5.2 | Back up the folder; it is small and keeps the rule without exceptions. |
+| Q5 | Licence for the desktop app (the connector must be GPL-2.0-or-later to be published on wordpress.org). | 7.7 | Decide at Phase 7. |
+
+## Risks to watch
+
+| Risk | Where it bites | Mitigation |
+|---|---|---|
+| Shared hosts cut long PHP requests | Connector updates | Operation tracking (4.2.11), one plugin per request |
+| Security plugins or WAFs block the REST API or custom headers | Connector pairing | `?rest_route=` fallback, specific error hint, help entry |
+| Loopback requests disabled on the host | Connector auto-rollback | Detect up front, rely on the app-side check + rescue |
+| Unsigned dev builds prompt for keychain access after each rebuild (macOS) | Phases 1–6 development | Mock secrets backend in tests; expect prompts in dev |
+| `russh` and `rmcp` APIs move quickly | Phases 3 and 8 | Read current docs at the start of the phase, pin versions |
+| WordPress images and plugin versions in `dev/` drift | Integration tests | Pin image tags and the "old" plugin versions in `setup.sh` |

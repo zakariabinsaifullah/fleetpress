@@ -1,0 +1,34 @@
+# Dependencies and build output
+node_modules
+dist
+dist-ssr
+target/
+*.local
+*.tsbuildinfo
+coverage
+
+# Tauri generated schemas
+src-tauri/gen/schemas
+
+# Secrets and local environment (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+dev/.keys/
+
+# Generated fixtures and packages
+dev/fixtures/*.zip
+connector-plugin/*.zip
+
+# Logs
+logs
+*.log
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.sw?
