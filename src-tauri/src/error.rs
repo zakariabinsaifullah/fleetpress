@@ -159,6 +159,9 @@ pub mod code {
     pub const SITE_IN_MAINTENANCE: &str = "site_in_maintenance";
     pub const SITE_BROKEN: &str = "site_broken";
 
+    pub const RUN_ALREADY_ACTIVE: &str = "run_already_active";
+    pub const NO_SITES_SELECTED: &str = "no_sites_selected";
+
     pub const ALL: &[&str] = &[
         INVALID_BACKUP_RETENTION,
         DUPLICATE_SITE_URL,
@@ -220,6 +223,8 @@ pub mod code {
         UPLOAD_TOO_LARGE,
         SITE_IN_MAINTENANCE,
         SITE_BROKEN,
+        RUN_ALREADY_ACTIVE,
+        NO_SITES_SELECTED,
     ];
 }
 

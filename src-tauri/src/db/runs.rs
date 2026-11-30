@@ -181,6 +181,16 @@ pub async fn sites(db: &Db, run_id: &str) -> AppResult<Vec<RunSite>> {
     )
 }
 
+/// One site's row in a run.
+pub async fn site(db: &Db, run_id: &str, site_id: &str) -> AppResult<RunSite> {
+    sqlx::query_as("SELECT * FROM run_sites WHERE run_id = ? AND site_id = ?")
+        .bind(run_id)
+        .bind(site_id)
+        .fetch_optional(db.pool())
+        .await?
+        .ok_or_else(not_found)
+}
+
 /// The runs a site took part in, most recent first.
 pub async fn history_for_site(db: &Db, site_id: &str, limit: u32) -> AppResult<Vec<RunSite>> {
     Ok(sqlx::query_as(

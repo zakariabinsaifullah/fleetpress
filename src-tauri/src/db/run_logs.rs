@@ -1,6 +1,8 @@
 //! The `run_logs` table. Every log line shown during a run is also stored here.
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sqlx::types::Json;
 
 use super::Db;
 use crate::clock;
@@ -17,7 +19,7 @@ pub enum LogLevel {
     Error,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, sqlx::FromRow)]
+#[derive(Debug, Clone, PartialEq, Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct RunLog {
     pub id: i64,
@@ -30,9 +32,14 @@ pub struct RunLog {
     pub message: String,
     /// Raw technical output, shown under "Show technical details".
     pub detail: Option<String>,
+    /// Names the message, so the app can show it in the user's language (`runLog.<key>`).
+    pub key: Option<String>,
+    /// The values that go into the translated message.
+    #[sqlx(json(nullable))]
+    pub params: Option<Value>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct NewRunLog<'a> {
     pub run_id: &'a str,
     /// `None` for lines about the run as a whole.
@@ -41,13 +48,16 @@ pub struct NewRunLog<'a> {
     pub step: Option<&'a str>,
     pub message: &'a str,
     pub detail: Option<&'a str>,
+    pub key: Option<&'a str>,
+    pub params: Option<&'a Value>,
 }
 
 /// Stores a log line and returns it as stored. `detail` is redacted first, because it
 /// holds raw command output.
 pub async fn append(db: &Db, new: NewRunLog<'_>) -> AppResult<RunLog> {
     let log = sqlx::query_as(
-        "INSERT INTO run_logs (run_id, site_id, ts, level, step, message, detail) VALUES (?, ?, ?, ?, ?, ?, ?)
+        "INSERT INTO run_logs (run_id, site_id, ts, level, step, message, detail, key, params)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
          RETURNING *",
     )
     .bind(new.run_id)
@@ -57,6 +67,8 @@ pub async fn append(db: &Db, new: NewRunLog<'_>) -> AppResult<RunLog> {
     .bind(new.step)
     .bind(new.message)
     .bind(new.detail.map(redact))
+    .bind(new.key)
+    .bind(new.params.map(Json))
     .fetch_one(db.pool())
     .await?;
     Ok(log)
@@ -87,6 +99,8 @@ mod tests {
             step: Some("plugins"),
             message,
             detail: None,
+            key: None,
+            params: None,
         }
     }
 
@@ -150,6 +164,38 @@ mod tests {
         assert_eq!(site_a.len(), 2);
         assert_eq!(site_a[1].level, LogLevel::Success);
         assert!(site_a[0].id < site_a[1].id);
+    }
+
+    #[tokio::test]
+    async fn keeps_the_message_key_and_values_for_translation() {
+        let db = Db::in_memory().await.expect("db");
+        let run = runs::create(
+            &db,
+            RunKind::Update,
+            &json!({}),
+            &runs::tests::targets(&["a"]),
+        )
+        .await
+        .expect("run");
+        let params = json!({ "name": "Akismet", "to": "5.7.2" });
+        let log = append(
+            &db,
+            NewRunLog {
+                key: Some("updated"),
+                params: Some(&params),
+                ..line(&run.id, Some("site-a"), "Akismet is now 5.7.2.")
+            },
+        )
+        .await
+        .expect("append");
+        assert_eq!(
+            (log.key.as_deref(), log.params.as_ref()),
+            (Some("updated"), Some(&params))
+        );
+        let plain = append(&db, line(&run.id, None, "No key"))
+            .await
+            .expect("append");
+        assert_eq!((plain.key, plain.params), (None, None));
     }
 
     #[tokio::test]
