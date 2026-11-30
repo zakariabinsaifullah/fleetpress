@@ -45,6 +45,22 @@ pub fn run() {
             commands::sites::delete_site,
             commands::sites::import_sites,
             commands::sites::site_history,
+            commands::connection::ssh_public_key,
+            commands::connection::ssh_import_key,
+            commands::connection::ssh_save_server,
+            commands::connection::ssh_scan_host,
+            commands::connection::ssh_trust_host,
+            commands::connection::ssh_install_key,
+            commands::connection::ssh_check_server,
+            commands::connection::ssh_install_wp_cli,
+            commands::connection::ssh_find_wordpress,
+            commands::connection::ssh_choose_wordpress,
+            commands::connection::ssh_remove_from_server,
+            commands::connection::test_site_connection,
+            commands::connection::refresh_site_inventory,
+            commands::connection::list_site_backups,
+            commands::connection::delete_site_backup,
+            commands::connection::clean_site_backups,
         ])
         .run(tauri::generate_context!())
         .expect("error while running FleetPress");

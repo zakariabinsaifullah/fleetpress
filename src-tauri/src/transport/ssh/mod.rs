@@ -11,6 +11,7 @@ pub mod inventory;
 pub mod keys;
 pub mod setup;
 pub mod site;
+pub mod wizard;
 pub mod wpcli;
 
 #[cfg(test)]

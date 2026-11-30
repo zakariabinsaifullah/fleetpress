@@ -6,10 +6,13 @@ use std::sync::Arc;
 use crate::db::{self, Db};
 use crate::error::AppResult;
 use crate::secrets::{KeychainStore, SecretStore};
+use crate::transport::ssh::connect::SshPool;
 
 pub struct AppState {
     pub db: Db,
     pub secrets: Arc<dyn SecretStore>,
+    /// Open SSH connections, reused between commands.
+    pub ssh: SshPool,
 }
 
 impl AppState {
@@ -27,6 +30,7 @@ impl AppState {
         Ok(Self {
             db,
             secrets: Arc::new(KeychainStore),
+            ssh: SshPool::default(),
         })
     }
 }

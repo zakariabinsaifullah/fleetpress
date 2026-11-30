@@ -765,3 +765,292 @@ async fn backs_up_the_database_themes_and_clears_maintenance_mode() {
         site.delete_backup(&backup).await.expect("delete");
     }
 }
+
+/// The whole wizard, as the app runs it: server details → trust → key → WP-CLI →
+/// WordPress folder → test → inventory → remove from server. Both key-install options.
+#[tokio::test]
+#[ignore = "needs the dev/ docker sites"]
+async fn the_wizard_connects_a_site_with_either_way_of_installing_the_key() {
+    use super::connect::SshPool;
+    use super::wizard::{self, HostKeyStatus, ServerDetails};
+    use crate::db::sites::ConnectionStatus;
+    use crate::db::{self, Db};
+    use crate::secrets::MemoryStore;
+    use crate::sites::{self, CreateSite, connect};
+    use crate::state::AppState;
+    use crate::transport::ConnectionMode;
+
+    let _turn = TURN.lock().await;
+    reset_breaker(&site(WpCli::System).await).await;
+    let state = AppState {
+        db: Db::in_memory().await.expect("db"),
+        secrets: Arc::new(MemoryStore::default()),
+        ssh: SshPool::default(),
+    };
+    let (db, secrets, pool) = (&state.db, state.secrets.as_ref(), &state.ssh);
+    let created = sites::create(
+        db,
+        CreateSite {
+            name: "Dev SSH site".into(),
+            url: SITE_URL.into(),
+            connection_mode: ConnectionMode::Ssh,
+            tags: vec![],
+            notes: String::new(),
+            ssh_host: None,
+            ssh_port: None,
+            ssh_user: None,
+            wp_path: None,
+        },
+    )
+    .await
+    .expect("site");
+    let id = created.id.as_str();
+
+    // Nothing is set up yet: testing says so and leaves the site "not connected yet".
+    assert_eq!(
+        connect::test(&state, id)
+            .await
+            .expect_err("not set up")
+            .code(),
+        "ssh_not_configured"
+    );
+    assert_eq!(
+        db::sites::get(db, id)
+            .await
+            .expect("site")
+            .connection_status,
+        ConnectionStatus::Pending
+    );
+
+    // Step 1: server details.
+    let server = ServerDetails {
+        host: "localhost".into(),
+        port: 2222,
+        user: "fleet".into(),
+        key_id: None,
+    };
+    wizard::save_server(db, secrets, pool, id, &server)
+        .await
+        .expect("save server");
+    let key = wizard::public_key(db, secrets, id)
+        .await
+        .expect("public key");
+
+    // Step 2: the server is new, and nothing connects until the user trusts it.
+    let scan = wizard::scan_host(db, id).await.expect("scan");
+    assert_eq!(scan.status, HostKeyStatus::New);
+    assert_eq!(
+        wizard::check_server(db, secrets, pool, id)
+            .await
+            .expect_err("not trusted")
+            .code(),
+        "host_key_unknown"
+    );
+    let not_what_was_shown = wizard::trust_host(db, pool, id, "SHA256:somethingelse", false)
+        .await
+        .expect_err("different key");
+    assert_eq!(not_what_was_shown.code(), "host_key_changed");
+    assert_eq!(
+        wizard::trust_host(db, pool, id, &scan.fingerprint, false)
+            .await
+            .expect("trust")
+            .status,
+        HostKeyStatus::Trusted
+    );
+    assert_eq!(
+        wizard::scan_host(db, id).await.expect("scan").status,
+        HostKeyStatus::Trusted
+    );
+
+    // Step 3, option (b): the SSH password, used once.
+    assert_eq!(
+        wizard::check_server(db, secrets, pool, id)
+            .await
+            .expect_err("key not installed")
+            .code(),
+        "ssh_auth_failed"
+    );
+    assert_eq!(
+        wizard::install_key_with_password(db, secrets, id, "wrong")
+            .await
+            .expect_err("wrong")
+            .code(),
+        "ssh_password_rejected"
+    );
+    wizard::install_key_with_password(db, secrets, id, PASSWORD)
+        .await
+        .expect("install with password");
+    let info = wizard::check_server(db, secrets, pool, id)
+        .await
+        .expect("the key now logs in");
+    assert!(info.php_version.is_some() && info.system_wp_cli.is_some());
+
+    // Step 4: find WordPress, pick it.
+    let found = wizard::find_wordpress(db, secrets, pool, id)
+        .await
+        .expect("find");
+    let best = found.first().expect("an install");
+    assert!(best.matches, "{found:?}");
+    assert_eq!(
+        wizard::choose_wordpress(db, secrets, pool, id, "/tmp")
+            .await
+            .expect_err("not wordpress")
+            .code(),
+        "not_wordpress"
+    );
+    assert_eq!(
+        wizard::choose_wordpress(db, secrets, pool, id, "../etc")
+            .await
+            .expect_err("bad path")
+            .code(),
+        "invalid_wp_path"
+    );
+    let chosen = wizard::choose_wordpress(db, secrets, pool, id, &best.path)
+        .await
+        .expect("choose");
+    assert_eq!(
+        (chosen.wp_path.as_deref(), chosen.wp_cli_cmd.as_deref()),
+        (Some(best.path.as_str()), Some("wp"))
+    );
+
+    // Step 5: test the connection, then read the updates.
+    let report = connect::test(&state, id).await.expect("test connection");
+    assert_eq!(
+        (report.site_url.as_str(), report.multisite),
+        (SITE_URL, false)
+    );
+    let connected = db::sites::get(db, id).await.expect("site");
+    assert_eq!(connected.connection_status, ConnectionStatus::Connected);
+    assert!(
+        connected.wp_version.is_some()
+            && connected.php_version.is_some()
+            && connected.capabilities.is_some()
+    );
+
+    let with_inventory = connect::refresh_inventory(&state, id)
+        .await
+        .expect("inventory");
+    assert!(
+        with_inventory.updates_count >= 4 && with_inventory.inventory_checked_at.is_some(),
+        "{}",
+        with_inventory.updates_count
+    );
+    let stored: crate::transport::types::Inventory =
+        serde_json::from_value(with_inventory.inventory.expect("stored")).expect("typed");
+    assert!(
+        stored
+            .plugins
+            .iter()
+            .any(|plugin| plugin.slug == "fp-breaker"
+                && plugin.update_version.as_deref() == Some("2.0.0"))
+    );
+
+    // Backups: keep the newest two of each, as the retention setting says.
+    let connection = connect::open(&state, &connected).await.expect("open");
+    for _ in 0..3 {
+        connection
+            .backup(&BackupTarget::Plugin("akismet".into()))
+            .await
+            .expect("backup");
+    }
+    crate::settings::update(
+        db,
+        &crate::settings::SettingsPatch {
+            backup_retention: Some(2),
+            ..Default::default()
+        },
+    )
+    .await
+    .expect("setting");
+    assert_eq!(connect::clean_backups(&state, id).await.expect("clean"), 1);
+    assert_eq!(
+        connect::list_backups(&state, id).await.expect("list").len(),
+        2
+    );
+
+    // A changed server key blocks everything, until the user explicitly replaces it.
+    db::known_hosts::forget(db, "localhost", 2222)
+        .await
+        .expect("forget");
+    db::known_hosts::trust(
+        db,
+        "localhost",
+        2222,
+        "ssh-ed25519",
+        "SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    )
+    .await
+    .expect("pretend the key changed");
+    pool.forget(id).await;
+    let scan = wizard::scan_host(db, id).await.expect("scan");
+    assert_eq!(scan.status, HostKeyStatus::Changed);
+    assert!(scan.trusted_fingerprint.is_some());
+    assert_eq!(
+        connect::test(&state, id).await.expect_err("blocked").code(),
+        "host_key_changed"
+    );
+    assert_eq!(
+        db::sites::get(db, id)
+            .await
+            .expect("site")
+            .connection_status,
+        ConnectionStatus::Error
+    );
+    assert_eq!(
+        wizard::trust_host(db, pool, id, &scan.fingerprint, false)
+            .await
+            .expect_err("never automatic")
+            .code(),
+        "host_key_changed"
+    );
+    wizard::trust_host(db, pool, id, &scan.fingerprint, true)
+        .await
+        .expect("explicit replace");
+    connect::test(&state, id).await.expect("works again");
+
+    // "Remove FleetPress from this server": backups and WP-CLI folder go, the key stops working.
+    let removed = wizard::remove_from_server(db, secrets, pool, id)
+        .await
+        .expect("remove");
+    assert_eq!(
+        (removed.connection_status, removed.wp_path),
+        (ConnectionStatus::Pending, None)
+    );
+    assert_eq!(
+        wizard::check_server(db, secrets, pool, id)
+            .await
+            .expect_err("key removed")
+            .code(),
+        "ssh_auth_failed"
+    );
+    let admin = session().await;
+    assert!(!sh(&admin, "test -e ~/.fleetpress").await.succeeded());
+
+    // Step 3, option (a): the user pastes the public key in their hosting panel.
+    // Here the "panel" is the dev key appending the line, exactly as shown in the app.
+    let paste = Sh::new("printf")
+        .arg("%s\n")
+        .arg(&key.public_key)
+        .append_to(&RemotePath::home(".ssh/authorized_keys"))
+        .build();
+    admin
+        .exec(&paste, READ_TIMEOUT)
+        .await
+        .expect("paste")
+        .into_success()
+        .expect("pasted");
+    wizard::check_server(db, secrets, pool, id)
+        .await
+        .expect("the pasted key logs in");
+    wizard::choose_wordpress(db, secrets, pool, id, "~/public_html")
+        .await
+        .expect("choose by home path");
+    connect::test(&state, id).await.expect("connected again");
+
+    // Deleting the site closes its connection and leaves the server tidy for other tests.
+    wizard::remove_from_server(db, secrets, pool, id)
+        .await
+        .expect("cleanup");
+    sites::delete(db, secrets, id).await.expect("delete");
+    admin.close().await;
+}

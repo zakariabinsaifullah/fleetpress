@@ -1,0 +1,141 @@
+//! Commands for connecting to a site and using the connection.
+
+use tauri::State;
+
+use crate::db::sites::Site;
+use crate::db::ssh_keys::SshKey;
+use crate::error::AppResult;
+use crate::sites::connect;
+use crate::state::AppState;
+use crate::transport::ssh::discover::WpCandidate;
+use crate::transport::ssh::keys;
+use crate::transport::ssh::wizard::{self, HostKeyScan, ServerDetails};
+use crate::transport::ssh::wpcli::ServerInfo;
+use crate::transport::types::{BackupRef, ConnectionReport};
+
+/// The public key to add to the hosting account for this site.
+#[tauri::command]
+pub async fn ssh_public_key(state: State<'_, AppState>, id: String) -> AppResult<SshKey> {
+    wizard::public_key(&state.db, state.secrets.as_ref(), &id).await
+}
+
+/// Imports a private key the user already has. The passphrase is used once and not stored.
+#[tauri::command]
+pub async fn ssh_import_key(
+    state: State<'_, AppState>,
+    label: String,
+    key_text: String,
+    passphrase: Option<String>,
+) -> AppResult<SshKey> {
+    let label = crate::sites::validate::name(&label)?;
+    keys::import(
+        &state.db,
+        state.secrets.as_ref(),
+        &label,
+        &key_text,
+        passphrase.as_deref(),
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn ssh_save_server(
+    state: State<'_, AppState>,
+    id: String,
+    server: ServerDetails,
+) -> AppResult<Site> {
+    wizard::save_server(&state.db, state.secrets.as_ref(), &state.ssh, &id, &server).await
+}
+
+#[tauri::command]
+pub async fn ssh_scan_host(state: State<'_, AppState>, id: String) -> AppResult<HostKeyScan> {
+    wizard::scan_host(&state.db, &id).await
+}
+
+#[tauri::command]
+pub async fn ssh_trust_host(
+    state: State<'_, AppState>,
+    id: String,
+    fingerprint: String,
+    replace_changed: bool,
+) -> AppResult<HostKeyScan> {
+    wizard::trust_host(&state.db, &state.ssh, &id, &fingerprint, replace_changed).await
+}
+
+/// Uses the SSH password once to add the key. The password is not stored or logged.
+#[tauri::command]
+pub async fn ssh_install_key(
+    state: State<'_, AppState>,
+    id: String,
+    password: String,
+) -> AppResult<()> {
+    wizard::install_key_with_password(&state.db, state.secrets.as_ref(), &id, &password).await
+}
+
+#[tauri::command]
+pub async fn ssh_check_server(state: State<'_, AppState>, id: String) -> AppResult<ServerInfo> {
+    wizard::check_server(&state.db, state.secrets.as_ref(), &state.ssh, &id).await
+}
+
+#[tauri::command]
+pub async fn ssh_install_wp_cli(state: State<'_, AppState>, id: String) -> AppResult<ServerInfo> {
+    wizard::install_wp_cli(&state.db, state.secrets.as_ref(), &state.ssh, &id).await
+}
+
+#[tauri::command]
+pub async fn ssh_find_wordpress(
+    state: State<'_, AppState>,
+    id: String,
+) -> AppResult<Vec<WpCandidate>> {
+    wizard::find_wordpress(&state.db, state.secrets.as_ref(), &state.ssh, &id).await
+}
+
+#[tauri::command]
+pub async fn ssh_choose_wordpress(
+    state: State<'_, AppState>,
+    id: String,
+    path: String,
+) -> AppResult<Site> {
+    wizard::choose_wordpress(&state.db, state.secrets.as_ref(), &state.ssh, &id, &path).await
+}
+
+#[tauri::command]
+pub async fn ssh_remove_from_server(state: State<'_, AppState>, id: String) -> AppResult<Site> {
+    wizard::remove_from_server(&state.db, state.secrets.as_ref(), &state.ssh, &id).await
+}
+
+#[tauri::command]
+pub async fn test_site_connection(
+    state: State<'_, AppState>,
+    id: String,
+) -> AppResult<ConnectionReport> {
+    connect::test(&state, &id).await
+}
+
+#[tauri::command]
+pub async fn refresh_site_inventory(state: State<'_, AppState>, id: String) -> AppResult<Site> {
+    connect::refresh_inventory(&state, &id).await
+}
+
+#[tauri::command]
+pub async fn list_site_backups(
+    state: State<'_, AppState>,
+    id: String,
+) -> AppResult<Vec<BackupRef>> {
+    connect::list_backups(&state, &id).await
+}
+
+#[tauri::command]
+pub async fn delete_site_backup(
+    state: State<'_, AppState>,
+    id: String,
+    backup: BackupRef,
+) -> AppResult<()> {
+    connect::delete_backup(&state, &id, &backup).await
+}
+
+/// Removes backups beyond the "backups to keep" setting. Returns how many were removed.
+#[tauri::command]
+pub async fn clean_site_backups(state: State<'_, AppState>, id: String) -> AppResult<usize> {
+    connect::clean_backups(&state, &id).await
+}
