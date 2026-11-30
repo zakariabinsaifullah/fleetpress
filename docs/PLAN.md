@@ -15,7 +15,7 @@
 
 | Phase | What | Tasks done | Status | Exit verified |
 |---|---|---|---|---|
-| 0 | Scaffold and dev environment | 5 / 8 | In progress | |
+| 0 | Scaffold and dev environment | 6 / 8 | In progress | |
 | 1 | Data layer, secrets, settings | 0 / 7 | Not started | |
 | 2 | Sites UI and Add-site wizard shell | 0 / 6 | Not started | |
 | 3 | SSH mode | 0 / 8 | Not started | |
@@ -26,7 +26,7 @@
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
 
-**Current task:** 0.5
+**Current task:** 0.6
 
 **Decisions that block a later phase** (see "Open questions"): Q3 before task 4.2.4, Q4 before task 5.2, Q2 before Phase 7.
 
@@ -236,8 +236,9 @@ Rules that apply across the steps:
   - Not verified: checked in a headless browser against the dev server (navigation, both languages, both themes, choice kept after reload). The same check inside the real app window is still to do, because the screen was locked during the session.
 - [x] **0.4 Lint, format, typecheck, test**: eslint, prettier, `tsc --noEmit`, vitest (with the i18n key-parity test), `cargo fmt`, `clippy -D warnings`. Add `pnpm check` that runs all of them.
   - Accept: `pnpm check` passes on a clean checkout and fails when a key is removed from `bn.json`. An ESLint rule also fails any `@tauri-apps/*` import outside `src/lib/api.ts`.
-- [ ] **0.5 CI** (GitHub Actions): run the checks and unit tests on macOS, Windows and Linux (Linux installs the Tauri system packages).
+- [x] **0.5 CI** (GitHub Actions): run the checks and unit tests on macOS, Windows and Linux (Linux installs the Tauri system packages).
   - Accept: the workflow file is valid and every command in it passes locally. Green on GitHub is confirmed once the repo has a remote.
+  - Not verified: the repo has no GitHub remote yet, so the workflow has never run there. The Windows and Linux legs are untested.
 - [ ] **0.6 Dev test sites** in `dev/`:
   - `docker-compose.yml` with services: `db` (mariadb), `wp-ssh` (WordPress + openssh-server + WP-CLI, SSH user `fleet`, port 2222→22, http 8081), `wp-plugin` (WordPress, http 8082, `connector-plugin/fleetpress-connector` bind-mounted into plugins).
   - `setup.sh`: installs WP on both sites, installs **older versions** of a few plugins (e.g. `classic-editor`, `contact-form-7`) so updates exist, puts `dev/fixtures/fp-breaker` v1.0 on both, and generates a dev-only SSH key into `dev/.keys/` (git-ignored).
