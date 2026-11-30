@@ -15,7 +15,7 @@
 
 | Phase | What | Tasks done | Status | Exit verified |
 |---|---|---|---|---|
-| 0 | Scaffold and dev environment | 7 / 8 | In progress | |
+| 0 | Scaffold and dev environment | 8 / 8 | Done | 2026-11-30 |
 | 1 | Data layer, secrets, settings | 0 / 7 | Not started | |
 | 2 | Sites UI and Add-site wizard shell | 0 / 6 | Not started | |
 | 3 | SSH mode | 0 / 8 | Not started | |
@@ -26,7 +26,7 @@
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
 
-**Current task:** 0.7
+**Current task:** 1.1 (start Phase 1 in a fresh session)
 
 **Decisions that block a later phase** (see "Open questions"): Q3 before task 4.2.4, Q4 before task 5.2, Q2 before Phase 7.
 
@@ -236,7 +236,7 @@ Rules that apply across the steps:
 - [x] **0.3 Frontend foundations**: Tailwind, shadcn/ui init, TanStack Query, react-router (hash router), i18next with `en.json` + `bn.json`, light/dark theme, local fonts only, `src/lib/api.ts` as the only `invoke()` caller, app shell (sidebar: Dashboard, Sites, Runs, Settings, Help).
   - Accept: you can navigate between empty pages, toggle the language between English and Bangla, and toggle light/dark. Bangla text is readable.
   - Note: the Latin font (Geist) is bundled by shadcn. Bangla uses the fonts each OS ships (`Kohinoor Bangla`, `Nirmala UI`, `Noto Sans Bengali`); bundling a Bangla font is Q6.
-  - Not verified: checked in a headless browser against the dev server (navigation, both languages, both themes, choice kept after reload). The same check inside the real app window is still to do, because the screen was locked during the session.
+  - Verified 2026-11-30 in the real app window: all five pages open, Bangla and dark theme switch on, and the choice is kept after a reload.
 - [x] **0.4 Lint, format, typecheck, test**: eslint, prettier, `tsc --noEmit`, vitest (with the i18n key-parity test), `cargo fmt`, `clippy -D warnings`. Add `pnpm check` that runs all of them.
   - Accept: `pnpm check` passes on a clean checkout and fails when a key is removed from `bn.json`. An ESLint rule also fails any `@tauri-apps/*` import outside `src/lib/api.ts`.
 - [x] **0.5 CI** (GitHub Actions): run the checks and unit tests on macOS, Windows and Linux (Linux installs the Tauri system packages).
@@ -252,14 +252,18 @@ Rules that apply across the steps:
   - Version 2.0 breaks the front end, the REST API and WP-CLI (everything except wp-admin and the login page), so it exercises `--skip-plugins` and the rescue mu-plugin.
   - Accept: both sites load in a browser, `ssh -p 2222 fleet@localhost` works with the dev key, and `wp plugin list` shows updates available **including `fp-breaker` 1.0 → 2.0**. Installing 2.0 by hand produces the fatal error; putting 1.0 back fixes it.
   - Verified 2026-11-30: `./dev/verify.sh` reports 24 passed, 0 failed.
-- [ ] **0.7 Tauri security baseline**: strict CSP in `tauri.conf.json` (also in dev), minimal `capabilities/default.json`, no remote URLs.
+- [x] **0.7 Tauri security baseline**: strict CSP in `tauri.conf.json` (also in dev), minimal `capabilities/default.json`, no remote URLs.
   - Accept: the built config has no `unsafe-eval`, no remote origins in `default-src`/`script-src`/`font-src`, and the capability file lists only what the app shell uses. The app still runs in dev with the CSP on.
+  - Note: the dev policy (`devCsp`, also sent by the Vite dev server) differs from the production one in two ways only, both needed by Vite: inline scripts are allowed and the hot-reload websocket is allowed. `style-src` allows inline styles in both, which UI libraries need for positioning.
+  - Verified 2026-11-30: the app renders and reads its version over IPC both in `pnpm tauri dev` and as a built app (`pnpm tauri build --debug --no-bundle`) running under the production policy. The only capability granted is `core:app:allow-version`.
 
 **Phase exit**
-- [ ] `pnpm check` and `cargo test --workspace` pass.
-- [ ] `pnpm tauri dev` shows the shell; navigation, language and theme toggles work.
-- [ ] Docker sites are up and the 0.6 acceptance line passes.
-- [ ] Tracker row updated.
+- [x] `pnpm check` and `cargo test --workspace` pass.
+- [x] `pnpm tauri dev` shows the shell; navigation, language and theme toggles work.
+- [x] Docker sites are up and the 0.6 acceptance line passes.
+- [x] Tracker row updated.
+
+Left open from Phase 0: CI has not run on GitHub yet (no remote), see 0.5.
 
 ## Phase 1: Data layer, secrets, settings
 
