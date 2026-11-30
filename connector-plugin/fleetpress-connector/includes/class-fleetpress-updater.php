@@ -411,6 +411,28 @@ class FleetPress_Updater {
 	}
 
 	/**
+	 * Makes sure WordPress knows about the update on offer for one plugin or theme.
+	 *
+	 * WordPress forgets its whole list of available updates every time it finishes an
+	 * upgrade. Without this, the second update in a row would be answered with
+	 * "already at the latest version".
+	 *
+	 * @param string $kind plugin or theme.
+	 * @param string $key  Plugin file or theme folder name.
+	 */
+	private static function refresh_offer( $kind, $key ) {
+		$updates = get_site_transient( 'plugin' === $kind ? 'update_plugins' : 'update_themes' );
+		if ( is_object( $updates ) && isset( $updates->response[ $key ] ) ) {
+			return;
+		}
+		if ( 'plugin' === $kind ) {
+			wp_update_plugins();
+		} else {
+			wp_update_themes();
+		}
+	}
+
+	/**
 	 * Updates one plugin.
 	 *
 	 * @param mixed $slug      Plugin slug.
@@ -436,6 +458,7 @@ class FleetPress_Updater {
 			$backup_id,
 			$version,
 			static function ( $skin ) use ( $file ) {
+				self::refresh_offer( 'plugin', $file );
 				$upgrader = new Plugin_Upgrader( $skin );
 				return $upgrader->upgrade( $file );
 			},
@@ -469,6 +492,7 @@ class FleetPress_Updater {
 				return (string) wp_get_theme( $slug )->get( 'Version' );
 			},
 			static function ( $skin ) use ( $slug ) {
+				self::refresh_offer( 'theme', $slug );
 				$upgrader = new Theme_Upgrader( $skin );
 				return $upgrader->upgrade( $slug );
 			}
