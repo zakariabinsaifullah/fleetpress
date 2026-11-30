@@ -89,11 +89,41 @@ pub mod code {
     pub const INVALID_BACKUP_RETENTION: &str = "invalid_backup_retention";
     pub const DUPLICATE_SITE_URL: &str = "duplicate_site_url";
     pub const HOST_ALREADY_TRUSTED: &str = "host_already_trusted";
+    pub const INVALID_SITE_NAME: &str = "invalid_site_name";
+    pub const INVALID_SITE_URL: &str = "invalid_site_url";
+    pub const CONNECTOR_NEEDS_HTTPS: &str = "connector_needs_https";
+    pub const INVALID_TAGS: &str = "invalid_tags";
+    pub const INVALID_NOTES: &str = "invalid_notes";
+    pub const INVALID_SLUG: &str = "invalid_slug";
+    pub const INVALID_EXTRA_URLS: &str = "invalid_extra_urls";
+    pub const INVALID_SSH_HOST: &str = "invalid_ssh_host";
+    pub const INVALID_SSH_PORT: &str = "invalid_ssh_port";
+    pub const INVALID_SSH_USER: &str = "invalid_ssh_user";
+    pub const INVALID_WP_PATH: &str = "invalid_wp_path";
+    pub const INVALID_CONNECTION_MODE: &str = "invalid_connection_mode";
+    pub const CSV_INVALID: &str = "csv_invalid";
+    pub const CSV_MISSING_COLUMNS: &str = "csv_missing_columns";
+    pub const CSV_TOO_LARGE: &str = "csv_too_large";
 
     pub const ALL: &[&str] = &[
         INVALID_BACKUP_RETENTION,
         DUPLICATE_SITE_URL,
         HOST_ALREADY_TRUSTED,
+        INVALID_SITE_NAME,
+        INVALID_SITE_URL,
+        CONNECTOR_NEEDS_HTTPS,
+        INVALID_TAGS,
+        INVALID_NOTES,
+        INVALID_SLUG,
+        INVALID_EXTRA_URLS,
+        INVALID_SSH_HOST,
+        INVALID_SSH_PORT,
+        INVALID_SSH_USER,
+        INVALID_WP_PATH,
+        INVALID_CONNECTION_MODE,
+        CSV_INVALID,
+        CSV_MISSING_COLUMNS,
+        CSV_TOO_LARGE,
     ];
 }
 

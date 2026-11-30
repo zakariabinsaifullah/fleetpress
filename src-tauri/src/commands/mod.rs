@@ -2,3 +2,4 @@
 //! No SQL, SSH or HTTP here.
 
 pub mod settings;
+pub mod sites;

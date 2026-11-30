@@ -145,6 +145,14 @@ pub async fn find(db: &Db, id: &str) -> AppResult<Option<Site>> {
         .await?)
 }
 
+/// Finds a site by its (normalized) address.
+pub async fn find_by_url(db: &Db, url: &str) -> AppResult<Option<Site>> {
+    Ok(sqlx::query_as("SELECT * FROM sites WHERE url = ?")
+        .bind(url)
+        .fetch_optional(db.pool())
+        .await?)
+}
+
 pub async fn get(db: &Db, id: &str) -> AppResult<Site> {
     find(db, id).await?.ok_or_else(not_found)
 }
@@ -181,6 +189,31 @@ pub async fn update_details(db: &Db, id: &str, details: &SiteDetails) -> AppResu
 pub async fn set_connection_status(db: &Db, id: &str, status: ConnectionStatus) -> AppResult<()> {
     let result = sqlx::query("UPDATE sites SET connection_status = ?, updated_at = ? WHERE id = ?")
         .bind(status)
+        .bind(clock::now())
+        .bind(id)
+        .execute(db.pool())
+        .await?;
+    require_one(result.rows_affected())
+}
+
+/// Changes how a site connects. The new connection still has to be set up, so the
+/// site goes back to `pending`.
+pub async fn set_connection_mode(db: &Db, id: &str, mode: ConnectionMode) -> AppResult<()> {
+    let result = sqlx::query(
+        "UPDATE sites SET connection_mode = ?, connection_status = 'pending', updated_at = ? WHERE id = ?",
+    )
+    .bind(mode)
+    .bind(clock::now())
+    .bind(id)
+    .execute(db.pool())
+    .await?;
+    require_one(result.rows_affected())
+}
+
+/// Records (or clears) where the connector signing key is kept in the keychain.
+pub async fn set_connector_key_ref(db: &Db, id: &str, key_ref: Option<&str>) -> AppResult<()> {
+    let result = sqlx::query("UPDATE sites SET connector_key_ref = ?, updated_at = ? WHERE id = ?")
+        .bind(key_ref)
         .bind(clock::now())
         .bind(id)
         .execute(db.pool())
@@ -372,6 +405,46 @@ pub(crate) mod tests {
             .await
             .expect("clear");
         assert_eq!(get(&db, &site.id).await.expect("get").needs_attention, None);
+    }
+
+    #[tokio::test]
+    async fn finds_by_address_and_switches_connection_mode() {
+        let db = Db::in_memory().await.expect("db");
+        let site = insert(&db, &new_site("Alpha", ConnectionMode::Ssh))
+            .await
+            .expect("insert");
+        set_connection_status(&db, &site.id, ConnectionStatus::Connected)
+            .await
+            .expect("status");
+
+        assert_eq!(
+            find_by_url(&db, "https://alpha.example")
+                .await
+                .expect("find")
+                .map(|found| found.id),
+            Some(site.id.clone())
+        );
+        assert_eq!(
+            find_by_url(&db, "https://other.example")
+                .await
+                .expect("find"),
+            None
+        );
+
+        set_connection_mode(&db, &site.id, ConnectionMode::Connector)
+            .await
+            .expect("switch");
+        set_connector_key_ref(&db, &site.id, Some("connector:abc"))
+            .await
+            .expect("key ref");
+        let switched = get(&db, &site.id).await.expect("get");
+        assert_eq!(switched.connection_mode, ConnectionMode::Connector);
+        assert_eq!(
+            switched.connection_status,
+            ConnectionStatus::Pending,
+            "a new connection must be set up again"
+        );
+        assert_eq!(switched.connector_key_ref.as_deref(), Some("connector:abc"));
     }
 
     #[tokio::test]

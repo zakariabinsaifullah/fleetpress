@@ -17,10 +17,6 @@
       "title": "Dashboard",
       "description": "The health of your sites and their available updates will show up here."
     },
-    "sites": {
-      "title": "Sites",
-      "description": "The WordPress sites you add will be listed here."
-    },
     "runs": {
       "title": "Runs",
       "description": "Every check and update you run will be listed here."
@@ -64,7 +60,15 @@
   },
   "common": {
     "technicalDetails": "Show technical details",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "cancel": "Cancel",
+    "back": "Back",
+    "next": "Next",
+    "yes": "Yes",
+    "no": "No",
+    "notSure": "Not sure",
+    "optional": "Optional",
+    "saved": "Saved"
   },
   "errors": {
     "invalid_backup_retention": {
@@ -115,6 +119,281 @@
     "internal": {
       "message": "Something unexpected went wrong inside FleetPress.",
       "hint": "Try again. If it keeps happening, restart FleetPress."
+    },
+    "invalid_site_name": {
+      "message": "Give the site a name of up to 100 characters, so you can recognise it in your list."
+    },
+    "invalid_site_url": {
+      "message": "This does not look like a site address. Try something like https://example.com."
+    },
+    "connector_needs_https": {
+      "message": "The plugin connection needs an address that starts with https://."
+    },
+    "invalid_tags": {
+      "message": "Use up to 20 tags, each 30 characters or fewer and without commas."
+    },
+    "invalid_notes": {
+      "message": "Keep notes to 10,000 characters or fewer."
+    },
+    "invalid_slug": {
+      "message": "A plugin or theme name here can only use a-z, 0-9, dots, dashes and underscores."
+    },
+    "invalid_extra_urls": {
+      "message": "Add 10 extra pages or fewer."
+    },
+    "invalid_ssh_host": {
+      "message": "Enter the server name only, for example ssh.example.com, without ssh:// or a username."
+    },
+    "invalid_ssh_port": {
+      "message": "Enter a port number from 1 to 65535. Most servers use 22."
+    },
+    "invalid_ssh_user": {
+      "message": "An SSH username can only use letters, numbers, dots, dashes and underscores."
+    },
+    "invalid_wp_path": {
+      "message": "Enter the full folder path, starting with / or ~/, for example ~/public_html."
+    },
+    "invalid_connection_mode": {
+      "message": "The mode must be “ssh” or “plugin”."
+    },
+    "csv_invalid": {
+      "message": "This file has a quote that is never closed, so FleetPress cannot read it. Save it again as CSV from your spreadsheet."
+    },
+    "csv_missing_columns": {
+      "message": "The first line must name the columns, including: name, url, mode."
+    },
+    "csv_too_large": {
+      "message": "This file is too large. Import up to 1,000 sites at a time."
     }
+  },
+  "sites": {
+    "title": "Sites",
+    "add": "Add site",
+    "import": "Import from a file",
+    "empty": {
+      "title": "No sites yet",
+      "message": "Add your first WordPress site to start keeping it updated."
+    },
+    "noMatches": "No sites match your search.",
+    "search": "Search by name, address or tag",
+    "filter": {
+      "connection": "Connection",
+      "all": "All",
+      "tag": "Tag",
+      "allTags": "All tags"
+    },
+    "mode": {
+      "ssh": "SSH",
+      "connector": "Plugin"
+    },
+    "modeHint": {
+      "ssh": "Connects over SSH with WP-CLI. SSH is a secure way to log in to your server, and WP-CLI is a tool that lets FleetPress update WordPress over SSH.",
+      "connector": "Connects through the FleetPress Connector, a small plugin installed on the site."
+    },
+    "status": {
+      "pending": "Not connected yet",
+      "connected": "Connected",
+      "error": "Connection problem"
+    },
+    "health": {
+      "ok": "Healthy",
+      "warn": "Needs a look",
+      "fail": "Not loading",
+      "unknown": "Not checked yet"
+    },
+    "updates_one": "{{count}} update",
+    "updates_other": "{{count}} updates",
+    "wpVersion": "WordPress {{version}}",
+    "attention": {
+      "interrupted": "An update was interrupted. Check this site."
+    }
+  },
+  "siteDetail": {
+    "back": "All sites",
+    "edit": "Edit",
+    "delete": "Delete site",
+    "tabs": {
+      "overview": "Overview",
+      "updates": "Updates",
+      "history": "History",
+      "connection": "Connection",
+      "notes": "Notes"
+    },
+    "overview": {
+      "health": "Health",
+      "versions": "Versions",
+      "wordpress": "WordPress",
+      "php": "PHP",
+      "unknown": "Not known yet",
+      "lastChecked": "Last checked",
+      "never": "Never",
+      "tags": "Tags",
+      "noTags": "No tags",
+      "address": "Address",
+      "added": "Added",
+      "notChecked": "FleetPress has not checked this site yet. Checks start once the site is connected.",
+      "result": "Result"
+    },
+    "updates": {
+      "empty": "No update information yet. FleetPress lists available updates after the first check.",
+      "count_one": "{{count}} update is available.",
+      "count_other": "{{count}} updates are available."
+    },
+    "history": {
+      "empty": "No runs yet. Checks and updates for this site will be listed here.",
+      "started": "Started",
+      "notStarted": "Not started"
+    },
+    "runStatus": {
+      "queued": "Waiting",
+      "running": "Running",
+      "succeeded": "Succeeded",
+      "partial": "Partly done",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "stopped": "Stopped",
+      "interrupted": "Interrupted"
+    },
+    "connection": {
+      "method": "Connection method",
+      "status": "Status",
+      "sshHost": "Server",
+      "sshUser": "Username",
+      "sshPort": "Port",
+      "wpPath": "WordPress folder",
+      "notSet": "Not set",
+      "pendingTitle": "This site is not connected yet",
+      "pendingMessage": "Connecting is not available in this version of FleetPress yet. Your site details are saved and ready.",
+      "test": "Test connection",
+      "switch": "Switch connection method",
+      "switchTitle": "Switch to {{mode}}?",
+      "switchMessage": "This site will connect with {{mode}} instead. You will need to connect it again afterwards.",
+      "switchConfirm": "Switch"
+    },
+    "notes": {
+      "label": "Notes",
+      "placeholder": "Anything worth remembering about this site",
+      "save": "Save notes"
+    },
+    "editForm": {
+      "title": "Edit site",
+      "name": "Site name",
+      "url": "Site address",
+      "tags": "Tags",
+      "tagsHint": "Separate tags with commas, for example: client, shop",
+      "save": "Save changes"
+    },
+    "deleteDialog": {
+      "title": "Delete {{name}}?",
+      "message": "FleetPress will forget this site and remove its saved keys from this computer. Its run history is kept. Nothing on the website itself changes.",
+      "confirm": "Delete site"
+    }
+  },
+  "wizard": {
+    "title": "Add a site",
+    "stepOf": "Step {{current}} of {{total}}",
+    "steps": {
+      "details": "Site",
+      "method": "Connection",
+      "finish": "Finish"
+    },
+    "details": {
+      "heading": "Which site do you want to add?",
+      "name": "Site name",
+      "nameHint": "Any name that helps you recognise it.",
+      "url": "Site address",
+      "urlHint": "For example https://example.com",
+      "check": "Check address",
+      "continueAnyway": "Continue anyway"
+    },
+    "check": {
+      "checking": "Checking the address…",
+      "ok": "“{{title}}” answered and looks like WordPress.",
+      "okNoTitle": "The site answered and looks like WordPress.",
+      "notWordpress": "The site answered, but it does not look like WordPress. You can still add it.",
+      "timeout": "The site took too long to answer. You can still add it.",
+      "unreachable": "FleetPress could not reach this address. Check the spelling. You can still add it.",
+      "tls": "The site's security certificate was rejected. You can still add it.",
+      "httpError": "The site answered with an error ({{status}}). You can still add it.",
+      "duplicate": "This site is already in FleetPress."
+    },
+    "method": {
+      "heading": "How should FleetPress connect?",
+      "intro": "Both ways update your site safely, with a backup first. Pick the one that fits your hosting. You can switch later.",
+      "choose": "Choose",
+      "chosen": "Chosen",
+      "recommended": "Recommended for you",
+      "needsHttps": "The plugin connection needs an address that starts with https://. This site uses http://.",
+      "ssh": {
+        "title": "SSH",
+        "tagline": "Most powerful",
+        "setup": "Setup: add a key in your hosting panel. FleetPress guides you.",
+        "needs": "Needs SSH access from your hosting.",
+        "point1": "Can fix a site even when it is completely down.",
+        "point2": "Faster when you have many sites.",
+        "explain": "SSH is a secure way to log in to your server. FleetPress uses it to run WP-CLI, a tool that updates WordPress."
+      },
+      "connector": {
+        "title": "FleetPress Connector plugin",
+        "tagline": "Works on any hosting",
+        "setup": "Setup: upload a small plugin and paste a code.",
+        "needs": "Needs permission to install plugins, and an https:// address.",
+        "point1": "No SSH needed.",
+        "point2": "Can rescue a broken site in most cases, but not all.",
+        "explain": "The Connector is a small WordPress plugin. FleetPress talks to it over a secure, signed connection."
+      }
+    },
+    "helper": {
+      "open": "Help me choose",
+      "close": "Hide the questions",
+      "q1": "Does your hosting give you SSH access?",
+      "q2": "Do you want FleetPress to be able to fix a site that is completely down?",
+      "q3": "Are you allowed to install plugins on this site?",
+      "notSureTip": "Look for “SSH access” or “Terminal” in your hosting panel, or ask your host's support. cPanel, Hostinger, SiteGround, Cloudways and Plesk offer it on most plans.",
+      "suggestion": "Our suggestion",
+      "useThis": "Use this",
+      "reason": {
+        "sshRescue": "SSH, because it can fix a site even when it is completely down.",
+        "sshAvailable": "SSH, because your hosting has it and it is the more powerful way.",
+        "sshOnlyOption": "SSH, because the plugin is not possible here. Ask your host whether SSH access is included.",
+        "pluginNoSsh": "The plugin, because it works without SSH.",
+        "pluginRescueLimited": "The plugin, because your hosting has no SSH. It can rescue a broken site in most cases, but not all.",
+        "pluginUnsure": "The plugin, because it works on any hosting. You can switch to SSH later.",
+        "pluginUnsureRescue": "Start with the plugin, which works on any hosting. If your host offers SSH, switch later for the strongest rescue.",
+        "neither": "Neither will work yet. Ask your host for SSH access, or ask the site owner to let you install plugins."
+      }
+    },
+    "finish": {
+      "heading": "Ready to add {{name}}",
+      "pendingNote": "FleetPress will save this site as “Not connected yet”. Connecting is not available in this version of FleetPress yet. Your site details are saved and ready.",
+      "connection": "Connection",
+      "sshHeading": "SSH details",
+      "sshIntro": "If you already know these, fill them in now. You can also add them later.",
+      "sshHost": "Server",
+      "sshHostHint": "For example ssh.example.com",
+      "sshUser": "Username",
+      "sshPort": "Port",
+      "sshPortHint": "Most servers use 22.",
+      "wpPath": "WordPress folder",
+      "wpPathHint": "For example ~/public_html",
+      "tags": "Tags",
+      "tagsHint": "Separate tags with commas, for example: client, shop",
+      "submit": "Add site"
+    }
+  },
+  "importSites": {
+    "title": "Import sites from a file",
+    "intro": "Add many sites at once from a CSV file, which is a spreadsheet saved as text. This is optional: you can also add sites one by one.",
+    "columns": "The first line must name the columns: name, url, mode. You can also include ssh_host, ssh_user, ssh_port and wp_path. Mode is “ssh” or “plugin”.",
+    "example": "Example",
+    "chooseFile": "Choose a CSV file",
+    "paste": "Or paste the text here",
+    "submit": "Import",
+    "imported_one": "{{count}} site was added.",
+    "imported_other": "{{count}} sites were added.",
+    "importedNone": "No sites were added.",
+    "errorsTitle": "Rows that were not added",
+    "line": "Line {{line}}",
+    "done": "Go to sites"
   }
 }

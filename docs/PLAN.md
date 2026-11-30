@@ -17,7 +17,7 @@
 |---|---|---|---|---|
 | 0 | Scaffold and dev environment | 8 / 8 | Done | 2026-11-30 |
 | 1 | Data layer, secrets, settings | 7 / 7 | Done | 2026-11-30 |
-| 2 | Sites UI and Add-site wizard shell | 0 / 6 | Not started | |
+| 2 | Sites UI and Add-site wizard shell | 6 / 6 | Done, one exit check open | |
 | 3 | SSH mode | 0 / 8 | Not started | |
 | 4 | Connector plugin mode | 0 / 13 | Not started | |
 | 5 | Update runner, health, live logs | 0 / 8 | Not started | |
@@ -26,7 +26,7 @@
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
 
-**Current task:** 2.1 (start Phase 2 in a fresh session)
+**Current task:** finish the Phase 2 in-app check, then 3.1 (start Phase 3 in a fresh session)
 
 **Decisions that block a later phase** (see "Open questions"): Q2, Q1 and Q5 before Phase 7. Q3, Q4 and Q6 were decided on 2026-11-30.
 
@@ -296,28 +296,32 @@ Left open from Phase 0: CI has not run on GitHub yet (no remote), see 0.5.
 
 ## Phase 2: Sites UI and "Add site" wizard shell
 
-- [ ] **2.1 Sites list**: cards/table with name, URL, mode badge (SSH / Plugin), connection status, WP version, last health (OK/WARN/FAIL dot), updates-available count, tags, search and filter. Friendly empty state.
+- [x] **2.1 Sites list**: cards/table with name, URL, mode badge (SSH / Plugin), connection status, WP version, last health (OK/WARN/FAIL dot), updates-available count, tags, search and filter. Friendly empty state.
   - Accept: the list shows seeded sites in both modes; search and the mode/tag filters work.
-- [ ] **2.2 Site detail**: Overview (health, versions), Updates (inventory), History (runs), Connection (mode settings, "Test connection", "Switch connection method"), Notes.
+- [x] **2.2 Site detail**: Overview (health, versions), Updates (inventory), History (runs), Connection (mode settings, "Test connection", "Switch connection method"), Notes.
   - Accept: every tab renders for a site in each mode; actions that need Phase 3/4 show a clear "not connected yet" state.
-- [ ] **2.3 Add-site wizard**, step 1: name + URL (normalize it, reject duplicates, and check from Rust that it responds and looks like WordPress).
+- [x] **2.3 Add-site wizard**, step 1: name + URL (normalize it, reject duplicates, and check from Rust that it responds and looks like WordPress).
   - Accept: unit tests cover URL normalization; a non-WordPress or unreachable URL gives a friendly message and still lets the user continue.
-- [ ] **2.4 Wizard step 2, "How should FleetPress connect?"**: two big cards with the comparison table above in plain words, plus a "Help me choose" helper:
+  - Verified 2026-11-30: the live check recognises both docker sites (`cargo test -p fleetpress --lib recognises_the_dev_wordpress_sites -- --ignored`), and in the real app a live `https://` site passed the check and moved on to step 2.
+- [x] **2.4 Wizard step 2, "How should FleetPress connect?"**: two big cards with the comparison table above in plain words, plus a "Help me choose" helper:
   - Q1 "Does your hosting give you SSH access?" (Yes / No / Not sure → link with host-specific tips)
   - Q2 "Do you want FleetPress to be able to fix a site that's completely down?"
   - Q3 "Are you allowed to install plugins on this site?"
   - It recommends a mode with a one-line reason. **The user always makes the final choice.**
   - Accept: the recommendation logic is unit-tested for every answer combination.
-- [ ] **2.5 Edit / delete site** (with confirmation; deleting also removes its keychain secrets and offers "also remove FleetPress from the server", which Phases 3 and 4 implement).
+- [x] **2.5 Edit / delete site** (with confirmation; deleting also removes its keychain secrets and offers "also remove FleetPress from the server", which Phases 3 and 4 implement).
   - Accept: after delete, the site row and its keychain entries are gone and its run history remains.
-- [ ] **2.6 Bulk import** from CSV (name, url, mode, ssh_host, ssh_user, ssh_port, wp_path). Optional; mark it optional in the UI. Imported sites start as `pending`.
+  - Note: the delete dialog says that nothing on the website changes. The "also remove FleetPress from the server" choice is added by 3.8 (SSH) and 4.2.1 (plugin), when there is something on the server to remove. Shared SSH keys are not deleted with a site.
+- [x] **2.6 Bulk import** from CSV (name, url, mode, ssh_host, ssh_user, ssh_port, wp_path). Optional; mark it optional in the UI. Imported sites start as `pending`.
   - Accept: a CSV with one bad row imports the good rows and reports the bad one by line number.
+  - Note: CSV is parsed in Rust (quoted fields, commas and line breaks inside quotes, any column order). Limits: 1 MB and 1,000 rows.
 
 **Phase exit**
-- [ ] Sites can be created in both modes (connection steps stubbed), edited and deleted.
-- [ ] All text is in en + bn; the parity test passes.
-- [ ] Screens checked by hand in `pnpm tauri dev`, in light and dark.
-- [ ] Tracker row updated.
+- [x] Sites can be created in both modes (connection steps stubbed), edited and deleted.
+- [x] All text is in en + bn; the parity test passes.
+- [~] Screens checked by hand in `pnpm tauri dev`, in light and dark.
+  - Not verified: only the wizard (all three steps, light theme) was seen in the real app window. Every other Phase 2 screen and flow (list, search and filters, detail tabs, edit, switch connection, notes, delete, import, Bangla, dark) was checked in a headless browser against a stand-in backend, because the screen was locked and then in use. The real backend behind those flows is covered by unit tests. A full pass in the real app is still to do.
+- [x] Tracker row updated.
 
 ## Phase 3: SSH mode
 
@@ -624,6 +628,8 @@ What the review of revision 1 found, and where it was fixed.
 | 2026-11-30 | AI tables move to migration `0002_ai.sql` | Merged migrations are never edited |
 | 2026-11-30 | Added `tracing-subscriber` and `tracing-appender` (companions of `tracing`) for the log file | `tracing` alone cannot write anywhere |
 | 2026-11-30 | Timestamps are fixed-width UTC text; JSON columns are typed as generic JSON until Phases 3–5 define their shapes | Text timestamps sort correctly and stay readable in the database |
+| 2026-11-30 | Connector sites must use `https://` from the moment they are added (this computer excepted) | The rule from §4.1, enforced early so a site cannot be saved in a state that can never connect |
+| 2026-11-30 | Added `reqwest` features `rustls`, `http2`, `charset`, `gzip`, `system-proxy`; added shadcn input, label, textarea, badge, tabs, dialog and alert-dialog | Needed for the site check and the Phase 2 screens; all within the listed stack |
 | 2026-11-30 | Q3: the connector gets its own PHP database export (task 4.2.13); a core update never runs without a database backup | Keeps the "backup before every change" rule in both modes |
 | 2026-11-30 | Q4: translation updates back up `wp-content/languages` first | No exceptions to the backup rule; the folder is small |
 | 2026-11-30 | Q6: bundle Noto Sans Bengali (`@fontsource-variable/noto-sans-bengali`) | Bangla looks the same on every OS, including Linux without a Bangla font |

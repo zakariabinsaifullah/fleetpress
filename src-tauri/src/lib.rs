@@ -7,6 +7,7 @@ pub mod error;
 pub mod logging;
 pub mod secrets;
 pub mod settings;
+pub mod sites;
 pub mod state;
 pub mod transport;
 
@@ -35,6 +36,15 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::settings::get_settings,
             commands::settings::update_settings,
+            commands::sites::list_sites,
+            commands::sites::get_site,
+            commands::sites::check_site_url,
+            commands::sites::create_site,
+            commands::sites::update_site,
+            commands::sites::switch_site_connection,
+            commands::sites::delete_site,
+            commands::sites::import_sites,
+            commands::sites::site_history,
         ])
         .run(tauri::generate_context!())
         .expect("error while running FleetPress");

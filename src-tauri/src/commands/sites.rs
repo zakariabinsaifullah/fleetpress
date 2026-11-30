@@ -1,0 +1,70 @@
+use tauri::State;
+
+use crate::db::runs::RunSite;
+use crate::db::sites::Site;
+use crate::db::{self};
+use crate::error::AppResult;
+use crate::sites::import::ImportReport;
+use crate::sites::{self, CreateSite, UpdateSite, UrlCheck};
+use crate::state::AppState;
+use crate::transport::ConnectionMode;
+
+/// How many past runs the History tab shows.
+const HISTORY_LIMIT: u32 = 50;
+
+#[tauri::command]
+pub async fn list_sites(state: State<'_, AppState>) -> AppResult<Vec<Site>> {
+    db::sites::list(&state.db).await
+}
+
+#[tauri::command]
+pub async fn get_site(state: State<'_, AppState>, id: String) -> AppResult<Site> {
+    db::sites::get(&state.db, &id).await
+}
+
+#[tauri::command]
+pub async fn check_site_url(
+    state: State<'_, AppState>,
+    url: String,
+    except_site_id: Option<String>,
+) -> AppResult<UrlCheck> {
+    sites::check_url(&state.db, &url, except_site_id.as_deref()).await
+}
+
+#[tauri::command]
+pub async fn create_site(state: State<'_, AppState>, input: CreateSite) -> AppResult<Site> {
+    sites::create(&state.db, input).await
+}
+
+#[tauri::command]
+pub async fn update_site(
+    state: State<'_, AppState>,
+    id: String,
+    input: UpdateSite,
+) -> AppResult<Site> {
+    sites::update(&state.db, &id, input).await
+}
+
+#[tauri::command]
+pub async fn switch_site_connection(
+    state: State<'_, AppState>,
+    id: String,
+    mode: ConnectionMode,
+) -> AppResult<Site> {
+    sites::switch_connection(&state.db, &id, mode).await
+}
+
+#[tauri::command]
+pub async fn delete_site(state: State<'_, AppState>, id: String) -> AppResult<()> {
+    sites::delete(&state.db, state.secrets.as_ref(), &id).await
+}
+
+#[tauri::command]
+pub async fn import_sites(state: State<'_, AppState>, csv: String) -> AppResult<ImportReport> {
+    sites::import::import_csv(&state.db, &csv).await
+}
+
+#[tauri::command]
+pub async fn site_history(state: State<'_, AppState>, id: String) -> AppResult<Vec<RunSite>> {
+    db::runs::history_for_site(&state.db, &id, HISTORY_LIMIT).await
+}
