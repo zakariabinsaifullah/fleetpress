@@ -461,3 +461,151 @@ async fn one_run_updates_a_site_in_each_mode_and_rolls_back_the_plugin_that_brea
     reset(SSH).await;
     reset(PLUGIN).await;
 }
+
+/// The recovery card's buttons, against a site that really is down (task 5.6).
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the dev/ docker sites"]
+async fn a_broken_site_is_recovered_by_rolling_back_or_switching_the_plugin_off() {
+    use crate::db::backups::{self, BackupStatus, NewBackup};
+    use crate::transport::types::BackupTarget;
+
+    let _ssh = crate::transport::ssh::live_tests::TURN.lock().await;
+    let _plugin = crate::transport::connector::live_tests::TURN.lock().await;
+    reset(SSH).await;
+    reset(PLUGIN).await;
+    let state = AppState::with(
+        crate::db::Db::in_memory().await.expect("db"),
+        Arc::new(MemoryStore::default()),
+    );
+    let ssh = connect_ssh(&state).await;
+    let plugin = connect_plugin(&state).await;
+
+    for (site, docker) in [(&ssh, SSH), (&plugin, PLUGIN)] {
+        let now = crate::db::sites::get(&state.db, &site.id)
+            .await
+            .expect("site");
+        let capabilities: crate::transport::types::Capabilities =
+            serde_json::from_value(now.capabilities.clone().expect("tested"))
+                .expect("capabilities");
+        let can_rescue = now.connection_mode == ConnectionMode::Ssh || capabilities.rescue;
+
+        // A backup of the working version, recorded the way a run records it.
+        let backup = connect::open(&state, &now)
+            .await
+            .expect("open")
+            .backup(&BackupTarget::Plugin("fp-breaker".into()))
+            .await
+            .expect("backup");
+        let record = backups::insert(
+            &state.db,
+            &NewBackup {
+                site_id: site.id.clone(),
+                run_id: None,
+                kind: backup.kind,
+                target: backup.target.clone(),
+                version: backup.version.clone(),
+                location: backup.location.clone(),
+                size: backup.size,
+                meta: None,
+            },
+        )
+        .await
+        .expect("record");
+
+        // "Roll back": the site is down, and comes back on the old version.
+        wp(
+            docker,
+            &[
+                "plugin",
+                "install",
+                "/fixtures/dist/fp-breaker-2.0.zip",
+                "--force",
+            ],
+        );
+        wait_for_status(docker, 500).await;
+        let restored = service::restore_backup(&state, &site.id, &record.id).await;
+        if can_rescue {
+            assert_ne!(
+                restored.expect("restore").level,
+                Level::Fail,
+                "{}",
+                docker.0
+            );
+            assert_eq!(version(docker, "fp-breaker"), "1.0.0", "{}", docker.0);
+            assert_eq!(
+                backups::get(&state.db, &record.id)
+                    .await
+                    .expect("row")
+                    .status,
+                BackupStatus::Restored
+            );
+        } else {
+            let error = restored.expect_err(
+                "a plugin site without the rescue helper cannot be reached while it is down",
+            );
+            eprintln!("{}: roll back without rescue -> {}", docker.0, error.code());
+        }
+
+        // "Switch off the plugin": same, without needing a backup.
+        reset(docker).await;
+        wp(
+            docker,
+            &[
+                "plugin",
+                "install",
+                "/fixtures/dist/fp-breaker-2.0.zip",
+                "--force",
+            ],
+        );
+        wait_for_status(docker, 500).await;
+        let disabled = service::disable_plugin(&state, &site.id, "fp-breaker").await;
+        if can_rescue {
+            assert_ne!(
+                disabled.expect("disable").level,
+                Level::Fail,
+                "{}",
+                docker.0
+            );
+            assert_eq!(
+                wp(docker, &["plugin", "get", "fp-breaker", "--field=status"]),
+                "inactive",
+                "{}",
+                docker.0
+            );
+        } else {
+            let error = disabled.expect_err("needs the rescue helper");
+            assert_eq!(error.code(), "not_supported", "{}", docker.0);
+        }
+        eprintln!("{}: rescue available = {can_rescue}", docker.0);
+
+        // Input is checked, and a backup of another site is refused.
+        assert_eq!(
+            service::disable_plugin(&state, &site.id, "../etc")
+                .await
+                .expect_err("slug")
+                .code(),
+            crate::error::code::INVALID_SLUG
+        );
+        let other = if site.id == ssh.id {
+            &plugin.id
+        } else {
+            &ssh.id
+        };
+        assert_eq!(
+            service::restore_backup(&state, other, &record.id)
+                .await
+                .expect_err("other site")
+                .code(),
+            "backup_not_found"
+        );
+        reset(docker).await;
+    }
+    wizard::remove_from_server(
+        &state.db,
+        state.secrets.as_ref(),
+        state.ssh.as_ref(),
+        &ssh.id,
+    )
+    .await
+    .expect("remove key");
+}

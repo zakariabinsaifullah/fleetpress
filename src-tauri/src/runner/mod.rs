@@ -246,7 +246,7 @@ impl Runner {
                 line(LogLevel::Warning, "lock", key::SITE_GONE, json!({})),
             )
             .await?;
-            self.set_status(run_id, site_id, RunStatus::Skipped, None)
+            self.set_status(run_id, site_id, RunStatus::Skipped, Some("site_gone"))
                 .await?;
             return Ok(RunStatus::Skipped);
         };
@@ -267,7 +267,7 @@ impl Runner {
                 line(LogLevel::Warning, "lock", key::LOCKED, name),
             )
             .await?;
-            self.set_status(run_id, site_id, RunStatus::Skipped, None)
+            self.set_status(run_id, site_id, RunStatus::Skipped, Some("locked"))
                 .await?;
             return Ok(RunStatus::Skipped);
         }
