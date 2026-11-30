@@ -365,6 +365,21 @@ pub async fn set_connector_version(db: &Db, id: &str, version: &str) -> AppResul
     require_one(result.rows_affected())
 }
 
+/// Stores the result of a health check.
+pub async fn record_health(db: &Db, id: &str, health: &Value) -> AppResult<()> {
+    let now = clock::now();
+    let result = sqlx::query(
+        "UPDATE sites SET last_health = ?, last_checked_at = ?, updated_at = ? WHERE id = ?",
+    )
+    .bind(Json(health))
+    .bind(&now)
+    .bind(&now)
+    .bind(id)
+    .execute(db.pool())
+    .await?;
+    require_one(result.rows_affected())
+}
+
 /// Sets or clears the "needs attention" reason.
 pub async fn set_needs_attention(db: &Db, id: &str, reason: Option<&str>) -> AppResult<()> {
     let result = sqlx::query("UPDATE sites SET needs_attention = ?, updated_at = ? WHERE id = ?")

@@ -140,7 +140,7 @@ fn analyze(link_header: &str, body: &str) -> PageFacts {
     }
 }
 
-fn title_of(body: &str, lower: &str) -> Option<String> {
+pub(crate) fn title_of(body: &str, lower: &str) -> Option<String> {
     let open = lower.find("<title")?;
     let start = open + lower[open..].find('>')? + 1;
     let end = start + lower[start..].find("</title")?;
