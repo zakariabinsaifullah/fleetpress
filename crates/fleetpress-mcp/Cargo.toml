@@ -1,0 +1,9 @@
+[package]
+name = "fleetpress-mcp"
+description = "FleetPress MCP bridge sidecar (built in Phase 8)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]

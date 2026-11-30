@@ -15,7 +15,7 @@
 
 | Phase | What | Tasks done | Status | Exit verified |
 |---|---|---|---|---|
-| 0 | Scaffold and dev environment | 0 / 8 | Not started | |
+| 0 | Scaffold and dev environment | 3 / 8 | In progress | |
 | 1 | Data layer, secrets, settings | 0 / 7 | Not started | |
 | 2 | Sites UI and Add-site wizard shell | 0 / 6 | Not started | |
 | 3 | SSH mode | 0 / 8 | Not started | |
@@ -26,7 +26,7 @@
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
 
-**Current task:** 0.0
+**Current task:** 0.3
 
 **Decisions that block a later phase** (see "Open questions"): Q3 before task 4.2.4, Q4 before task 5.2, Q2 before Phase 7.
 
@@ -224,11 +224,11 @@ Rules that apply across the steps:
 
 ## Phase 0: Scaffold and dev environment
 
-- [ ] **0.0 Repo bootstrap**: `git init`, this file at `docs/PLAN.md`, `.gitignore`, `.editorconfig`, `rust-toolchain.toml`, pinned `packageManager`.
+- [x] **0.0 Repo bootstrap**: `git init`, this file at `docs/PLAN.md`, `.gitignore`, `.editorconfig`, `rust-toolchain.toml`, pinned `packageManager`.
   - Accept: `git status` is clean after the first commit; no build output or secrets are tracked.
-- [ ] **0.1 Create the Tauri 2 + React + TS project** (`pnpm create tauri-app`, React-TS template), app name `FleetPress`, identifier `me.rasel.fleetpress` (placeholder, see Q1).
+- [x] **0.1 Create the Tauri 2 + React + TS project** (`pnpm create tauri-app`, React-TS template), app name `FleetPress`, identifier `me.rasel.fleetpress` (placeholder, see Q1).
   - Accept: `pnpm tauri dev` opens a window that says "FleetPress".
-- [ ] **0.2 Cargo workspace**: root `Cargo.toml` with members `src-tauri`, `crates/fleetpress-mcp` (empty crate for now).
+- [x] **0.2 Cargo workspace**: root `Cargo.toml` with members `src-tauri`, `crates/fleetpress-mcp` (empty crate for now).
   - Accept: `cargo build --workspace` succeeds from the repo root with one shared `target/` and one `Cargo.lock`.
 - [ ] **0.3 Frontend foundations**: Tailwind, shadcn/ui init, TanStack Query, react-router (hash router), i18next with `en.json` + `bn.json`, light/dark theme, bundled fonts, `src/lib/api.ts` as the only `invoke()` caller, app shell (sidebar: Dashboard, Sites, Runs, Settings, Help).
   - Accept: you can navigate between empty pages, toggle the language between English and Bangla, and toggle light/dark. Bangla text renders in the bundled font.
