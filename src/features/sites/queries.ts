@@ -41,10 +41,16 @@ export function useSwitchConnection(id: string) {
   return useMutation({ mutationFn: (mode: ConnectionMode) => api.switchSiteConnection(id, mode), onSuccess });
 }
 
+/** Deletes a site. With `alsoRemoveFromServer`, FleetPress first removes itself from the server. */
 export function useDeleteSite(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => api.deleteSite(id),
+    mutationFn: async (alsoRemoveFromServer: boolean) => {
+      if (alsoRemoveFromServer) {
+        await api.sshRemoveFromServer(id);
+      }
+      await api.deleteSite(id);
+    },
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: siteKey(id) });
       void queryClient.invalidateQueries({ queryKey: SITES_KEY, exact: true });

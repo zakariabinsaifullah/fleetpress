@@ -25,13 +25,15 @@ export default defineConfig({
   // Vite options tailored for Tauri development.
   // 1. Do not hide Rust errors.
   clearScreen: false,
-  // 2. Tauri expects a fixed port; fail if it is taken.
+  // 2. Tauri expects a fixed port; fail if it is taken. FleetPress uses 1431 rather than
+  //    Tauri's default 1420, so it can run next to other Tauri apps in development.
+  //    The same port is in `devUrl` and `devCsp` in src-tauri/tauri.conf.json.
   server: {
-    port: 1420,
+    port: 1431,
     strictPort: true,
     host: host || false,
     headers: { "Content-Security-Policy": devCsp },
-    hmr: host ? { protocol: "ws", host, port: 1421 } : undefined,
+    hmr: host ? { protocol: "ws", host, port: 1432 } : undefined,
     // 3. Do not watch the Rust side.
     watch: { ignored: ["**/src-tauri/**", "**/target/**"] },
   },

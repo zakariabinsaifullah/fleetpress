@@ -341,7 +341,26 @@
     "updates": {
       "empty": "No update information yet. FleetPress lists available updates after the first check.",
       "count_one": "{{count}} update is available.",
-      "count_other": "{{count}} updates are available."
+      "count_other": "{{count}} updates are available.",
+      "check": "Check for updates",
+      "checking": "Checking…",
+      "checkedAt": "Last checked {{when}}",
+      "core": "WordPress",
+      "plugins": "Plugins",
+      "themes": "Themes",
+      "available": "Update to {{version}}",
+      "upToDate": "Up to date",
+      "inactive": "Inactive",
+      "coreMinor": "Security and maintenance release",
+      "coreMajor": "New major version",
+      "blocked": {
+        "requirements": "Version {{version}} needs a newer WordPress or PHP than this site has.",
+        "licence": "Version {{version}} needs a licence before it can be installed."
+      },
+      "partial": "A plugin is stopping WordPress from loading fully, so this list was read with plugins switched off. Updates for premium plugins may be missing.",
+      "translations_one": "{{count}} translation update is waiting.",
+      "translations_other": "{{count}} translation updates are waiting.",
+      "runningNote": "FleetPress shows what is waiting. Installing updates arrives in a coming version."
     },
     "history": {
       "empty": "No runs yet. Checks and updates for this site will be listed here.",
@@ -372,7 +391,16 @@
       "switch": "Switch connection method",
       "switchTitle": "Switch to {{mode}}?",
       "switchMessage": "This site will connect with {{mode}} instead. You will need to connect it again afterwards.",
-      "switchConfirm": "Switch"
+      "switchConfirm": "Switch",
+      "connect": "Connect this site",
+      "reconnect": "Set up the connection again",
+      "testing": "Testing…",
+      "testOk": "The connection works. WordPress {{wp}}, PHP {{php}}.",
+      "remove": "Remove FleetPress from this server",
+      "removeTitle": "Remove FleetPress from the server?",
+      "removeMessage": "FleetPress will delete its folder on the server (WP-CLI and the backups FleetPress made) and remove its key from the hosting account. The site stays in your list, but you will need to connect it again.",
+      "removeConfirm": "Remove",
+      "pendingMessageSsh": "Connect this site so FleetPress can check it and list its updates."
     },
     "notes": {
       "label": "Notes",
@@ -390,7 +418,8 @@
     "deleteDialog": {
       "title": "Delete {{name}}?",
       "message": "FleetPress will forget this site and remove its saved keys from this computer. Its run history is kept. Nothing on the website itself changes.",
-      "confirm": "Delete site"
+      "confirm": "Delete site",
+      "alsoRemove": "Also remove FleetPress from the server (its folder, backups and key)"
     }
   },
   "wizard": {
@@ -471,18 +500,11 @@
       "heading": "Ready to add {{name}}",
       "pendingNote": "FleetPress will save this site as “Not connected yet”. Connecting is not available in this version of FleetPress yet. Your site details are saved and ready.",
       "connection": "Connection",
-      "sshHeading": "SSH details",
-      "sshIntro": "If you already know these, fill them in now. You can also add them later.",
-      "sshHost": "Server",
-      "sshHostHint": "For example ssh.example.com",
-      "sshUser": "Username",
-      "sshPort": "Port",
-      "sshPortHint": "Most servers use 22.",
-      "wpPath": "WordPress folder",
-      "wpPathHint": "For example ~/public_html",
       "tags": "Tags",
       "tagsHint": "Separate tags with commas, for example: client, shop",
-      "submit": "Add site"
+      "submit": "Add site",
+      "pendingNoteSsh": "Next, FleetPress will help you connect to your server.",
+      "submitSsh": "Add site and connect"
     }
   },
   "importSites": {
@@ -499,5 +521,151 @@
     "errorsTitle": "Rows that were not added",
     "line": "Line {{line}}",
     "done": "Go to sites"
+  },
+  "connect": {
+    "title": "Connect {{name}}",
+    "back": "Back to the site",
+    "steps": {
+      "server": "Server",
+      "trust": "Trust",
+      "key": "Key",
+      "wordpress": "WordPress",
+      "done": "Done"
+    },
+    "pluginIntro": "This site uses the plugin connection.",
+    "server": {
+      "heading": "Where is your site hosted?",
+      "intro": "FleetPress needs the SSH details of your hosting account. You can find them in your hosting panel.",
+      "hostType": "Hosting",
+      "host": "Server",
+      "hostHint": "For example ssh.example.com, or an IP address",
+      "port": "Port",
+      "user": "Username",
+      "submit": "Save and continue",
+      "hosts": {
+        "cpanel": "cPanel",
+        "hostinger": "Hostinger",
+        "siteground": "SiteGround",
+        "cloudways": "Cloudways",
+        "plesk": "Plesk",
+        "other": "VPS or other"
+      },
+      "where": {
+        "cpanel": "The server is usually your domain name, the port is usually 22, and the username is your cPanel username.",
+        "hostinger": "In hPanel open Advanced → SSH Access. It shows the IP address, the port (usually 65002) and the username (it starts with “u”).",
+        "siteground": "In Site Tools open Devs → SSH Keys Manager, then “SSH Credentials”. The port is usually 18765.",
+        "cloudways": "Open your server → Master Credentials. Use the public IP, port 22 and the master username.",
+        "plesk": "Use your server's name or IP and port 22. The username is the system user under Websites & Domains → Web Hosting Access, where SSH access must be allowed.",
+        "other": "Use the server's name or IP address, its SSH port (usually 22) and the user that owns the WordPress files."
+      }
+    },
+    "trust": {
+      "heading": "Is this your server?",
+      "checking": "Asking the server who it is…",
+      "new": "FleetPress is connecting to this server for the first time. A fingerprint is like an ID card for the server: it lets FleetPress notice if another server ever pretends to be yours.",
+      "fingerprint": "Fingerprint",
+      "keyType": "Key type",
+      "compare": "If your hosting panel shows a fingerprint for SSH, it should match this one.",
+      "trustButton": "Trust this server",
+      "trusted": "FleetPress already trusts this server.",
+      "changedTitle": "This server's identity has changed",
+      "changedBody": "FleetPress has blocked the connection. This can happen when your host moves or rebuilds your server, but it can also mean someone is intercepting the connection.",
+      "trustedBefore": "Trusted before",
+      "shownNow": "Shown now",
+      "replace": "My host confirmed the change",
+      "replaceTitle": "Trust the new identity?",
+      "replaceMessage": "Only do this if your hosting company confirmed that they changed or moved your server. FleetPress will forget the old fingerprint and trust the new one.",
+      "replaceConfirm": "Trust the new identity"
+    },
+    "key": {
+      "heading": "Let FleetPress log in",
+      "intro": "FleetPress logs in with a key instead of a password. The key below is the public half, which is safe to share. The private half stays in this computer's secure storage.",
+      "publicKey": "FleetPress public key",
+      "copy": "Copy",
+      "copied": "Copied",
+      "optionPanel": "Paste it into my hosting panel",
+      "optionPassword": "Use my SSH password once",
+      "panelIntro": "Add the key in your hosting panel, then come back and check.",
+      "namesDiffer": "Menu names can differ a little between hosting companies.",
+      "check": "I've added the key. Check",
+      "passwordIntro": "FleetPress logs in once with your SSH password, adds the key for you, and then forgets the password. It is never saved.",
+      "password": "SSH password",
+      "install": "Add the key for me",
+      "working": "Checking the login…",
+      "loggedIn": "FleetPress can log in to your server.",
+      "guide": {
+        "cpanel": {
+          "1": "In cPanel open Security → SSH Access, then Manage SSH Keys.",
+          "2": "Choose Import Key, give it a name, and paste the public key into the public key box.",
+          "3": "Back in the list, click Manage next to the key and choose Authorize."
+        },
+        "hostinger": {
+          "1": "In hPanel open Advanced → SSH Access and make sure SSH is enabled.",
+          "2": "Under SSH keys choose Add SSH key.",
+          "3": "Give it a name, paste the public key, and save."
+        },
+        "siteground": {
+          "1": "In Site Tools open Devs → SSH Keys Manager.",
+          "2": "Open the Import tab.",
+          "3": "Give the key a name, paste the public key, and choose Import."
+        },
+        "cloudways": {
+          "1": "Open your server and go to Master Credentials.",
+          "2": "Choose SSH Public Keys, then Add.",
+          "3": "Give it a label, paste the public key, and submit."
+        },
+        "plesk": {
+          "1": "Under Websites & Domains open Web Hosting Access and allow SSH access with /bin/bash.",
+          "2": "Open SSH Keys (it comes with the SSH Keys Manager extension) and choose Add Key.",
+          "3": "Paste the public key and save."
+        },
+        "other": {
+          "1": "Log in to the server as the user that owns the WordPress files.",
+          "2": "Open the file ~/.ssh/authorized_keys (create it if it does not exist).",
+          "3": "Paste the public key on a new line and save. The file needs permissions 600."
+        }
+      },
+      "own": {
+        "toggle": "Use a key I already have",
+        "hide": "Close",
+        "intro": "Paste your private key, or choose its file. FleetPress keeps it in this computer's secure storage. If the key has a passphrase, FleetPress uses it once to unlock the key and does not store the passphrase.",
+        "keyText": "Private key",
+        "chooseFile": "Choose key file",
+        "passphrase": "Passphrase",
+        "submit": "Use this key",
+        "defaultLabel": "My key",
+        "inUse": "FleetPress will log in with your key. Its public half is shown above."
+      }
+    },
+    "wordpress": {
+      "heading": "Find WordPress on the server",
+      "php": "PHP",
+      "wpCli": "WP-CLI",
+      "wpCliExplain": "WP-CLI is the tool FleetPress uses to update WordPress over SSH.",
+      "found": "Found (version {{version}})",
+      "notFound": "Not found",
+      "installWpCli": "Install WP-CLI for me",
+      "installing": "Installing WP-CLI…",
+      "installNote": "FleetPress downloads WP-CLI into a private folder in your hosting account and checks it against the official checksum. Nothing else on the server changes.",
+      "rootWarning": "You are logged in as root. It works, but files WordPress creates may end up owned by root. A normal hosting user is safer.",
+      "searching": "Looking for WordPress…",
+      "choose": "Which folder is this site in?",
+      "matches": "Matches this site",
+      "otherSite": "Another site: {{url}}",
+      "unknownSite": "FleetPress could not read its address",
+      "noneFound": "FleetPress did not find WordPress in the usual places. Type the folder below.",
+      "manual": "Or type the folder",
+      "manualHint": "For example ~/public_html",
+      "useFolder": "Use this folder",
+      "testing": "Testing the connection…"
+    },
+    "done": {
+      "heading": "{{name}} is connected",
+      "versions": "WordPress {{wp}}, PHP {{php}}.",
+      "updates_one": "{{count}} update is waiting.",
+      "updates_other": "{{count}} updates are waiting.",
+      "noUpdates": "Everything is up to date.",
+      "finish": "Go to the site"
+    }
   }
 }

@@ -1,6 +1,8 @@
-import { History, Info, PackageSearch } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { CircleCheck, History, Info } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
@@ -9,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { ConnectionMode, Site } from "@/lib/api";
+import { api, type ConnectionMode, type Site } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 
 import { toUpdate, useSiteHistory, useSwitchConnection, useUpdateSite } from "./queries";
@@ -35,15 +37,24 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Shown wherever something needs a connection the site does not have yet. */
-function NotConnectedNote() {
+export function NotConnectedNote({ site }: { site: Site }) {
   const { t } = useTranslation();
+  // SSH sites can be connected now. The plugin connection is built in Phase 4.
+  const canConnect = site.connectionMode === "ssh";
   return (
-    <div className="flex gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
-      <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <div>
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+      <Info className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
         <p className="font-medium">{t("siteDetail.connection.pendingTitle")}</p>
-        <p className="mt-1 text-muted-foreground">{t("siteDetail.connection.pendingMessage")}</p>
+        <p className="mt-1 text-muted-foreground">
+          {canConnect ? t("siteDetail.connection.pendingMessageSsh") : t("errors.connector_not_available.message")}
+        </p>
       </div>
+      {canConnect ? (
+        <Button asChild>
+          <Link to={`/sites/${site.id}/connect`}>{t("siteDetail.connection.connect")}</Link>
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -54,7 +65,7 @@ export function OverviewTab({ site }: { site: Site }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {site.connectionStatus === "pending" ? <NotConnectedNote /> : null}
+      {site.connectionStatus === "pending" ? <NotConnectedNote site={site} /> : null}
       <Facts title={t("siteDetail.overview.health")}>
         <Fact label={t("siteDetail.overview.result")}>
           <HealthLabel site={site} />
@@ -88,18 +99,6 @@ export function OverviewTab({ site }: { site: Site }) {
   );
 }
 
-export function UpdatesTab({ site }: { site: Site }) {
-  const { t } = useTranslation();
-  if (site.connectionStatus === "pending") {
-    return <NotConnectedNote />;
-  }
-  if (site.inventoryCheckedAt === null) {
-    return <EmptyState icon={PackageSearch} message={t("siteDetail.updates.empty")} />;
-  }
-  // The list of plugins and themes arrives with the inventory in Phases 3 and 4.
-  return <p className="text-sm">{t("siteDetail.updates.count", { count: site.updatesCount })}</p>;
-}
-
 export function HistoryTab({ site }: { site: Site }) {
   const { t, i18n } = useTranslation();
   const history = useSiteHistory(site.id);
@@ -129,16 +128,31 @@ export function HistoryTab({ site }: { site: Site }) {
 
 export function ConnectionTab({ site }: { site: Site }) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const switchConnection = useSwitchConnection(site.id);
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<"switch" | "remove" | null>(null);
   const other: ConnectionMode = site.connectionMode === "ssh" ? "connector" : "ssh";
   const otherName = t(`sites.mode.${other}`);
   const notSet = <span className="text-muted-foreground">{t("siteDetail.connection.notSet")}</span>;
-  const isConnected = site.connectionStatus === "connected";
+  // "Set up" means the wizard was finished at least once, whatever the last test said.
+  const isSetUp = site.connectionMode === "ssh" && site.wpPath !== null;
+
+  /** Reloads the site after something on the backend changed it. */
+  const reload = () => {
+    void queryClient.invalidateQueries({ queryKey: ["sites"] });
+  };
+  const test = useMutation({ mutationFn: () => api.testSiteConnection(site.id), onSettled: reload });
+  const remove = useMutation({
+    mutationFn: () => api.sshRemoveFromServer(site.id),
+    onSuccess: () => {
+      reload();
+      setConfirming(null);
+    },
+  });
 
   return (
     <div className="flex flex-col gap-4">
-      {site.connectionStatus === "pending" ? <NotConnectedNote /> : null}
+      {site.connectionStatus === "pending" ? <NotConnectedNote site={site} /> : null}
       <Facts title={t("siteDetail.tabs.connection")}>
         <Fact label={t("siteDetail.connection.method")}>
           <ModeBadge mode={site.connectionMode} />
@@ -156,31 +170,69 @@ export function ConnectionTab({ site }: { site: Site }) {
         ) : null}
       </Facts>
 
+      {test.data ? (
+        <p role="status" className="flex items-start gap-2 text-sm">
+          <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+          {t("siteDetail.connection.testOk", { wp: test.data.wpVersion, php: test.data.phpVersion })}
+        </p>
+      ) : null}
+      {test.error ? <ErrorNote error={test.error} /> : null}
+
       <div className="flex flex-wrap gap-2">
-        {/* Testing needs a connection, which Phases 3 and 4 add. */}
-        <Button disabled={!isConnected} title={isConnected ? undefined : t("siteDetail.connection.pendingTitle")}>
-          {t("siteDetail.connection.test")}
+        <Button
+          disabled={!isSetUp || test.isPending}
+          title={isSetUp ? undefined : t("siteDetail.connection.pendingTitle")}
+          onClick={() => test.mutate()}
+        >
+          {test.isPending ? t("siteDetail.connection.testing") : t("siteDetail.connection.test")}
         </Button>
+        {isSetUp ? (
+          <Button variant="outline" asChild>
+            <Link to={`/sites/${site.id}/connect`}>{t("siteDetail.connection.reconnect")}</Link>
+          </Button>
+        ) : null}
         <Button
           variant="outline"
           onClick={() => {
             switchConnection.reset();
-            setConfirming(true);
+            setConfirming("switch");
           }}
         >
           {t("siteDetail.connection.switch")}
         </Button>
+        {isSetUp ? (
+          <Button
+            variant="outline"
+            onClick={() => {
+              remove.reset();
+              setConfirming("remove");
+            }}
+          >
+            {t("siteDetail.connection.remove")}
+          </Button>
+        ) : null}
       </div>
 
       <ConfirmDialog
-        open={confirming}
-        onOpenChange={setConfirming}
+        open={confirming === "switch"}
+        onOpenChange={(open) => setConfirming(open ? "switch" : null)}
         title={t("siteDetail.connection.switchTitle", { mode: otherName })}
         message={t("siteDetail.connection.switchMessage", { mode: otherName })}
         confirmLabel={t("siteDetail.connection.switchConfirm")}
         busy={switchConnection.isPending}
         error={switchConnection.error}
-        onConfirm={() => switchConnection.mutate(other, { onSuccess: () => setConfirming(false) })}
+        onConfirm={() => switchConnection.mutate(other, { onSuccess: () => setConfirming(null) })}
+      />
+      <ConfirmDialog
+        open={confirming === "remove"}
+        onOpenChange={(open) => setConfirming(open ? "remove" : null)}
+        title={t("siteDetail.connection.removeTitle")}
+        message={t("siteDetail.connection.removeMessage")}
+        confirmLabel={t("siteDetail.connection.removeConfirm")}
+        destructive
+        busy={remove.isPending}
+        error={remove.error}
+        onConfirm={() => remove.mutate()}
       />
     </div>
   );

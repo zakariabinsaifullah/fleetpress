@@ -19,33 +19,17 @@ interface StepFinishProps {
 }
 
 /**
- * Step 3: review and save. Connecting (SSH keys, pairing code) is built in Phases 3 and 4,
- * so for now the site is saved as "Not connected yet" with any SSH details already known.
+ * Step 3: review and save. An SSH site then goes straight on to the connect steps.
+ * The plugin connection is built in Phase 4, so a plugin site is saved as "Not connected yet".
  */
 export function StepFinish({ name, url, mode, onBack, onCreated }: StepFinishProps) {
   const { t } = useTranslation();
   const create = useCreateSite();
   const [tags, setTags] = useState("");
-  const [sshHost, setSshHost] = useState("");
-  const [sshUser, setSshUser] = useState("");
-  const [sshPort, setSshPort] = useState("");
-  const [wpPath, setWpPath] = useState("");
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const port = sshPort.trim() === "" ? null : Number(sshPort);
-    create.mutate(
-      {
-        name,
-        url,
-        connectionMode: mode,
-        tags: parseTags(tags),
-        ...(mode === "ssh"
-          ? { sshHost: sshHost || null, sshUser: sshUser || null, sshPort: port, wpPath: wpPath || null }
-          : {}),
-      },
-      { onSuccess: onCreated },
-    );
+    create.mutate({ name, url, connectionMode: mode, tags: parseTags(tags) }, { onSuccess: onCreated });
   };
 
   return (
@@ -63,47 +47,8 @@ export function StepFinish({ name, url, mode, onBack, onCreated }: StepFinishPro
 
       <div className="flex gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
         <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <p>{t("wizard.finish.pendingNote")}</p>
+        <p>{mode === "ssh" ? t("wizard.finish.pendingNoteSsh") : t("wizard.finish.pendingNote")}</p>
       </div>
-
-      {mode === "ssh" ? (
-        <fieldset className="flex flex-col gap-4">
-          <legend className="text-sm font-medium">{t("wizard.finish.sshHeading")}</legend>
-          <p className="text-sm text-muted-foreground">{t("wizard.finish.sshIntro")}</p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label={t("wizard.finish.sshHost")}
-              hint={t("wizard.finish.sshHostHint")}
-              optional
-              value={sshHost}
-              onChange={(event) => setSshHost(event.target.value)}
-            />
-            <Field
-              label={t("wizard.finish.sshUser")}
-              optional
-              value={sshUser}
-              onChange={(event) => setSshUser(event.target.value)}
-            />
-            <Field
-              label={t("wizard.finish.sshPort")}
-              hint={t("wizard.finish.sshPortHint")}
-              optional
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={5}
-              value={sshPort}
-              onChange={(event) => setSshPort(event.target.value.replace(/\D/g, ""))}
-            />
-            <Field
-              label={t("wizard.finish.wpPath")}
-              hint={t("wizard.finish.wpPathHint")}
-              optional
-              value={wpPath}
-              onChange={(event) => setWpPath(event.target.value)}
-            />
-          </div>
-        </fieldset>
-      ) : null}
 
       <Field
         label={t("wizard.finish.tags")}
@@ -120,7 +65,7 @@ export function StepFinish({ name, url, mode, onBack, onCreated }: StepFinishPro
           {t("common.back")}
         </Button>
         <Button type="submit" disabled={create.isPending}>
-          {t("wizard.finish.submit")}
+          {mode === "ssh" ? t("wizard.finish.submitSsh") : t("wizard.finish.submit")}
         </Button>
       </div>
     </form>

@@ -26,12 +26,25 @@ interface ConfirmDialogProps {
   /** Why the action failed, if it did. The dialog stays open to show it. */
   error: unknown;
   onConfirm: () => void;
+  /** Extra choices shown under the message, such as a checkbox. */
+  children?: ReactNode;
 }
 
 /** Asks before an action that is hard to undo. Stays open until the action succeeds. */
 export function ConfirmDialog(props: ConfirmDialogProps) {
   const { t } = useTranslation();
-  const { open, onOpenChange, title, message, confirmLabel, destructive = false, busy, error, onConfirm } = props;
+  const {
+    open,
+    onOpenChange,
+    title,
+    message,
+    confirmLabel,
+    destructive = false,
+    busy,
+    error,
+    onConfirm,
+    children,
+  } = props;
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -40,6 +53,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{message}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         {error ? <ErrorNote error={error} /> : null}
         <AlertDialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>

@@ -66,8 +66,8 @@ export interface Site {
   notes: string;
   extraCheckUrls: string[];
   excludedSlugs: string[];
-  capabilities: unknown;
-  inventory: unknown;
+  capabilities: Capabilities | null;
+  inventory: Inventory | null;
   inventoryCheckedAt: string | null;
   updatesCount: number;
   lastHealth: unknown;
@@ -79,6 +79,107 @@ export interface Site {
   lockedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Mirrors `transport::types::Capabilities`: what a connection can do. */
+export interface Capabilities {
+  dbBackup: boolean;
+  rescue: boolean;
+  coreRollback: boolean;
+  fileAccess: boolean;
+  loopback: boolean;
+  selfUpdate: boolean;
+}
+
+/** Mirrors `transport::types::ConnectionReport`: the result of "Test connection". */
+export interface ConnectionReport {
+  wpVersion: string;
+  phpVersion: string;
+  siteUrl: string;
+  multisite: boolean;
+  freeDiskKb: number | null;
+  capabilities: Capabilities;
+}
+
+/** Mirrors `transport::types::BlockedReason`: why an update exists but cannot be installed. */
+export type BlockedReason = "requirements" | "licence";
+
+/** Mirrors `transport::types::ExtensionInfo`: a plugin or a theme. */
+export interface ExtensionInfo {
+  slug: string;
+  name: string;
+  version: string;
+  updateVersion: string | null;
+  active: boolean;
+  autoUpdate: boolean;
+  updateBlockedReason: BlockedReason | null;
+}
+
+/** Mirrors `transport::types::CoreInfo`. */
+export interface CoreInfo {
+  version: string;
+  updateVersion: string | null;
+  updateKind: "minor" | "major" | null;
+  minorUpdateVersion: string | null;
+}
+
+/** Mirrors `transport::types::Inventory`. */
+export interface Inventory {
+  core: CoreInfo;
+  plugins: ExtensionInfo[];
+  themes: ExtensionInfo[];
+  translationUpdates: number;
+  /** Read with plugins switched off because one was breaking WordPress. */
+  partial: boolean;
+}
+
+/** Mirrors `transport::types::BackupRef`: a backup that exists on the site. */
+export interface BackupRef {
+  kind: "plugin" | "theme" | "languages" | "db" | "file";
+  target: string;
+  version: string | null;
+  location: string;
+  size: number | null;
+}
+
+/** Mirrors `db::ssh_keys::SshKey`. Only the public half ever reaches the frontend. */
+export interface SshKey {
+  id: string;
+  label: string;
+  publicKey: string;
+  fingerprint: string;
+  createdAt: string;
+}
+
+/** Mirrors `transport::ssh::wizard::ServerDetails`. */
+export interface ServerDetails {
+  host: string;
+  port: number;
+  user: string;
+  keyId?: string | null;
+}
+
+/** Mirrors `transport::ssh::wizard::HostKeyScan`: who a server says it is. */
+export interface HostKeyScan {
+  status: "new" | "trusted" | "changed";
+  keyType: string;
+  fingerprint: string;
+  trustedFingerprint: string | null;
+}
+
+/** Mirrors `transport::ssh::wpcli::ServerInfo`: what was found on the server. */
+export interface ServerInfo {
+  phpVersion: string | null;
+  systemWpCli: string | null;
+  installedWpCli: string | null;
+  isRoot: boolean;
+}
+
+/** Mirrors `transport::ssh::discover::WpCandidate`: a WordPress folder on the server. */
+export interface WpCandidate {
+  path: string;
+  siteUrl: string | null;
+  matches: boolean;
 }
 
 /** Mirrors `sites::CreateSite`. */
@@ -190,4 +291,28 @@ export const api = {
   deleteSite: (id: string): Promise<void> => invoke("delete_site", { id }),
   importSites: (csv: string): Promise<ImportReport> => invoke("import_sites", { csv }),
   siteHistory: (id: string): Promise<RunSite[]> => invoke("site_history", { id }),
+
+  // --- Connecting over SSH (the steps of the connect wizard) ---
+  sshPublicKey: (id: string): Promise<SshKey> => invoke("ssh_public_key", { id }),
+  sshImportKey: (label: string, keyText: string, passphrase: string | null): Promise<SshKey> =>
+    invoke("ssh_import_key", { label, keyText, passphrase }),
+  sshSaveServer: (id: string, server: ServerDetails): Promise<Site> => invoke("ssh_save_server", { id, server }),
+  sshScanHost: (id: string): Promise<HostKeyScan> => invoke("ssh_scan_host", { id }),
+  /** `replaceChanged` must only be true after the user explicitly confirmed a changed server identity. */
+  sshTrustHost: (id: string, fingerprint: string, replaceChanged: boolean): Promise<HostKeyScan> =>
+    invoke("ssh_trust_host", { id, fingerprint, replaceChanged }),
+  /** The password is used once by the backend and is never stored. */
+  sshInstallKey: (id: string, password: string): Promise<void> => invoke("ssh_install_key", { id, password }),
+  sshCheckServer: (id: string): Promise<ServerInfo> => invoke("ssh_check_server", { id }),
+  sshInstallWpCli: (id: string): Promise<ServerInfo> => invoke("ssh_install_wp_cli", { id }),
+  sshFindWordpress: (id: string): Promise<WpCandidate[]> => invoke("ssh_find_wordpress", { id }),
+  sshChooseWordpress: (id: string, path: string): Promise<Site> => invoke("ssh_choose_wordpress", { id, path }),
+  sshRemoveFromServer: (id: string): Promise<Site> => invoke("ssh_remove_from_server", { id }),
+
+  // --- Using a connection (both modes) ---
+  testSiteConnection: (id: string): Promise<ConnectionReport> => invoke("test_site_connection", { id }),
+  refreshSiteInventory: (id: string): Promise<Site> => invoke("refresh_site_inventory", { id }),
+  listSiteBackups: (id: string): Promise<BackupRef[]> => invoke("list_site_backups", { id }),
+  deleteSiteBackup: (id: string, backup: BackupRef): Promise<void> => invoke("delete_site_backup", { id, backup }),
+  cleanSiteBackups: (id: string): Promise<number> => invoke("clean_site_backups", { id }),
 };

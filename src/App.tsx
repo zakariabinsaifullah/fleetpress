@@ -3,6 +3,7 @@ import { HashRouter, Navigate, Route, Routes } from "react-router";
 
 import { AppShell } from "@/app/AppShell";
 import { AddSitePage } from "@/app/pages/AddSitePage";
+import { ConnectSitePage } from "@/app/pages/ConnectSitePage";
 import { DashboardPage } from "@/app/pages/DashboardPage";
 import { HelpPage } from "@/app/pages/HelpPage";
 import { ImportSitesPage } from "@/app/pages/ImportSitesPage";
@@ -31,6 +32,7 @@ export default function App() {
               <Route path="sites/new" element={<AddSitePage />} />
               <Route path="sites/import" element={<ImportSitesPage />} />
               <Route path="sites/:id" element={<SiteDetailPage />} />
+              <Route path="sites/:id/connect" element={<ConnectSitePage />} />
               <Route path="runs" element={<RunsPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="help" element={<HelpPage />} />

@@ -10,7 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EditSiteDialog } from "@/features/sites/EditSiteDialog";
 import { useDeleteSite, useSite } from "@/features/sites/queries";
 import { HealthLabel, ModeBadge, StatusLabel } from "@/features/sites/SiteBadges";
-import { ConnectionTab, HistoryTab, NotesTab, OverviewTab, UpdatesTab } from "@/features/sites/SiteDetailTabs";
+import { ConnectionTab, HistoryTab, NotConnectedNote, NotesTab, OverviewTab } from "@/features/sites/SiteDetailTabs";
+import { UpdatesTab } from "@/features/sites/UpdatesTab";
 import type { Site } from "@/lib/api";
 
 const TABS = ["overview", "updates", "history", "connection", "notes"] as const;
@@ -49,6 +50,9 @@ function SiteDetail({ site }: { site: Site }) {
   const remove = useDeleteSite(site.id);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [alsoRemove, setAlsoRemove] = useState(false);
+  // There is something on the server to remove only once an SSH site has been set up.
+  const canRemoveFromServer = site.connectionMode === "ssh" && site.wpPath !== null;
 
   return (
     <>
@@ -92,7 +96,7 @@ function SiteDetail({ site }: { site: Site }) {
           <OverviewTab site={site} />
         </TabsContent>
         <TabsContent value="updates">
-          <UpdatesTab site={site} />
+          {site.connectionStatus === "pending" ? <NotConnectedNote site={site} /> : <UpdatesTab site={site} />}
         </TabsContent>
         <TabsContent value="history">
           <HistoryTab site={site} />
@@ -115,8 +119,20 @@ function SiteDetail({ site }: { site: Site }) {
         destructive
         busy={remove.isPending}
         error={remove.error}
-        onConfirm={() => remove.mutate(undefined, { onSuccess: () => void navigate("/sites") })}
-      />
+        onConfirm={() => remove.mutate(canRemoveFromServer && alsoRemove, { onSuccess: () => void navigate("/sites") })}
+      >
+        {canRemoveFromServer ? (
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5 accent-primary"
+              checked={alsoRemove}
+              onChange={(event) => setAlsoRemove(event.target.checked)}
+            />
+            {t("siteDetail.deleteDialog.alsoRemove")}
+          </label>
+        ) : null}
+      </ConfirmDialog>
     </>
   );
 }

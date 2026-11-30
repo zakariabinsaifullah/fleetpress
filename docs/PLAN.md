@@ -18,7 +18,7 @@
 | 0 | Scaffold and dev environment | 8 / 8 | Done | 2026-11-30 |
 | 1 | Data layer, secrets, settings | 7 / 7 | Done | 2026-11-30 |
 | 2 | Sites UI and Add-site wizard shell | 6 / 6 | Done, one exit check open | |
-| 3 | SSH mode | 0 / 8 | Not started | |
+| 3 | SSH mode | 8 / 8 | Done, in-app click-through open | 2026-11-30 |
 | 4 | Connector plugin mode | 0 / 13 | Not started | |
 | 5 | Update runner, health, live logs | 0 / 8 | Not started | |
 | 6 | History, dashboard, beginner polish | 0 / 8 | Not started | |
@@ -26,7 +26,7 @@
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
 
-**Current task:** finish the Phase 2 in-app check, then 3.1 (start Phase 3 in a fresh session)
+**Current task:** in-app click-through of Phases 2 and 3, then 4.2.1 (start Phase 4 in a fresh session)
 
 **Decisions that block a later phase** (see "Open questions"): Q2, Q1 and Q5 before Phase 7. Q3, Q4 and Q6 were decided on 2026-11-30.
 
@@ -325,22 +325,28 @@ Left open from Phase 0: CI has not run on GitHub yet (no remote), see 0.5.
 
 ## Phase 3: SSH mode
 
-- [ ] **3.1 SSH client** (`transport/ssh/client.rs`, russh): a connection pool keyed by site, with keepalive and reconnect. `exec(cmd) -> {stdout, stderr, exit}` with a timeout. One command-builder helper that shell-escapes every argument.
+- [x] **3.1 SSH client** (`transport/ssh/client.rs`, russh): a connection pool keyed by site, with keepalive and reconnect. `exec(cmd) -> {stdout, stderr, exit}` with a timeout. One command-builder helper that shell-escapes every argument.
   - Accept: unit tests feed hostile slugs and paths (`; rm -rf`, quotes, newlines, `$()`) through the builder and the output is inert.
-- [ ] **3.2 Key management**: generate an Ed25519 key in the app (private key → keychain, public key + fingerprint → db). Also import an existing key file (with passphrase support; the passphrase is used once and never stored). Copy the public key with one click.
+  - Note: connections are pooled per site and reopened when they have dropped. A command that fails because the connection was lost is not re-run automatically, since re-running an update is not safe; the caller decides. Home-folder paths are written as `"$HOME"/…` because `~` does not expand inside quotes.
+- [x] **3.2 Key management**: generate an Ed25519 key in the app (private key → keychain, public key + fingerprint → db). Also import an existing key file (with passphrase support; the passphrase is used once and never stored). Copy the public key with one click.
   - Accept: a generated key authenticates against `wp-ssh`; no private key material appears in SQLite or logs.
-- [ ] **3.3 Wizard, SSH branch**:
+  - Note: one FleetPress key is created on first use and shared by all sites. An imported key is stored decrypted in the keychain (the keychain is its protection from then on); its passphrase is used once and never stored.
+- [x] **3.3 Wizard, SSH branch**:
   1. Host, port, username (with host-specific hints: cPanel, Hostinger, SiteGround, Cloudways, Plesk, generic VPS).
   2. Choose how to install the key:
      - **(a) "Paste this key into your hosting panel"**, with a step-by-step guide per host.
      - **(b) "Enter your SSH password once"**: the app appends the public key to `~/.ssh/authorized_keys` with correct permissions (700/600), then forgets the password. Supports password and keyboard-interactive auth.
   3. **Host key check**: show the fingerprint on first use and ask "Trust this server?". Store it. A later mismatch → block with a red warning.
   - Accept: both key-install options complete against `wp-ssh`.
-- [ ] **3.4 Find WordPress**: search for `wp-load.php` in `~/public_html`, `~/www`, `~/htdocs`, `~/domains/*/public_html`, `/var/www/*` (max depth 3, short timeout). Match the right install by `siteurl`. Let the user pick if there are several, or type a path.
+  - Verified 2026-11-30 by the live test `the_wizard_connects_a_site_with_either_way_of_installing_the_key`.
+  - Not verified: keyboard-interactive password login is implemented but the test server only offers plain password login. The per-host guides (cPanel, Hostinger, SiteGround, Cloudways, Plesk) are written from general knowledge of those panels and have not been checked against each host's current screens.
+  - Note: a changed host key is blocked everywhere. It can be replaced only from the Trust step, behind a separate confirmation ("My host confirmed the change"), and the server must still show exactly the fingerprint the user was shown.
+- [x] **3.4 Find WordPress**: search for `wp-load.php` in `~/public_html`, `~/www`, `~/htdocs`, `~/domains/*/public_html`, `/var/www/*` (max depth 3, short timeout). Match the right install by `siteurl`. Let the user pick if there are several, or type a path.
   - Accept: finds the `wp-ssh` install and rejects a typed path that has no `wp-load.php`.
-- [ ] **3.5 WP-CLI detection**: try `wp --version`. If it's missing, offer "Install WP-CLI for me": download `wp-cli.phar` to `~/.fleetpress/wp-cli.phar`, **verify its published SHA-512 checksum**, and use `php -d memory_limit=512M ~/.fleetpress/wp-cli.phar`. Store the chosen `wp_cli_cmd`. If PHP CLI is missing, say so and suggest the plugin mode. If the SSH user is root, warn and add `--allow-root`.
+- [x] **3.5 WP-CLI detection**: try `wp --version`. If it's missing, offer "Install WP-CLI for me": download `wp-cli.phar` to `~/.fleetpress/wp-cli.phar`, **verify its published SHA-512 checksum**, and use `php -d memory_limit=512M ~/.fleetpress/wp-cli.phar`. Store the chosen `wp_cli_cmd`. If PHP CLI is missing, say so and suggest the plugin mode. If the SSH user is root, warn and add `--allow-root`.
   - Accept: works on `wp-ssh` both with the system `wp` and with the downloaded phar; a corrupted download is rejected.
-- [ ] **3.6 Implement `SshConnection`**:
+  - Note: WP-CLI 2.12.0 is pinned. The checksum is fetched by this computer and compared with a hash computed on the server, so the two copies travel separately. `sites.wp_cli_cmd` stores only `wp` or `phar`, never a free-form command.
+- [x] **3.6 Implement `SshConnection`**:
   - test: also reports multisite (`wp core is-installed --network`) and free disk space.
   - inventory: `wp core version`, `wp core check-update --format=json`, `wp plugin list --format=json`, `wp theme list --format=json`. Run it normally first, because premium plugins announce their updates from their own code; if that fails, run it again with `--skip-plugins --skip-themes` so a broken plugin can't block it, and say that some premium updates may be missing.
   - backup (plugin/theme): `tar -czf ~/.fleetpress/backups/<kind>-<slug>-<version>-<ts>.tgz -C wp-content/<plugins|themes> <slug>`. Check free disk space first.
@@ -354,16 +360,25 @@ Left open from Phase 0: CI has not run on GitHub yet (no remote), see 0.5.
   - clear_maintenance_mode: remove `<wp_path>/.maintenance`.
   - All commands run as `cd <wp_path> && <wp_cli_cmd> ... --no-color`.
   - Accept: integration tests against `wp-ssh` cover inventory, backup → update → restore of `fp-breaker`, db backup, and rescue while the site shows a fatal error.
-- [ ] **3.7 Friendly error mapping**: permission denied (publickey), host unreachable, timeout, WP-CLI memory exhausted (retry with a higher memory limit), "not a WordPress install", disk full, multisite. Each gets a `hint`.
+  - Verified 2026-11-30: 12 live tests pass (`cargo test -p fleetpress --lib -- --ignored`).
+  - Note: backups live in `~/.fleetpress/backups/<site id>/` and are named `<kind>@<slug>@<version>@<time>.tgz`. A backup is addressed by file name only, and the name must parse as one FleetPress made. The database backup is `wp db export` then `gzip` (no pipe, so a failed export cannot look like a success).
+  - Not verified: `install_plugin_zip`, `update_core` with a real update, `update_theme` and `update_translations` are implemented but have no live test yet; they are exercised by the runner tests in Phase 5.
+- [x] **3.7 Friendly error mapping**: permission denied (publickey), host unreachable, timeout, WP-CLI memory exhausted (retry with a higher memory limit), "not a WordPress install", disk full, multisite. Each gets a `hint`.
   - Accept: unit tests map sample stderr output to the right error code and hint.
-- [ ] **3.8 Server cleanup**: apply backup retention on the server, list/delete backups, and "Remove FleetPress from this server" (deletes `~/.fleetpress` and the app's line in `authorized_keys`, after confirmation).
+  - Not done: the automatic retry with a higher memory limit. A memory error is reported with a hint instead. To do in Phase 5 with the runner, where retries are decided.
+- [x] **3.8 Server cleanup**: apply backup retention on the server, list/delete backups, and "Remove FleetPress from this server" (deletes `~/.fleetpress` and the app's line in `authorized_keys`, after confirmation).
   - Accept: after cleanup, `~/.fleetpress` is gone and the key no longer authenticates.
+  - Note: "Remove FleetPress from this server" is on the Connection tab and offered as a checkbox when deleting a site. Listing, deleting and cleaning up backups have commands but no screen until the Backups screen in 6.7.
 
 **Phase exit**
-- [ ] Against `wp-ssh`: wizard completes with both key-install options, Test connection passes, inventory shows the outdated plugins.
-- [ ] Changing the server host key blocks the connection with the red warning.
-- [ ] `cargo test --workspace -- --ignored` passes for the SSH tests.
-- [ ] Tracker row updated.
+- [x] Against `wp-ssh`: wizard completes with both key-install options, Test connection passes, inventory shows the outdated plugins.
+- [x] Changing the server host key blocks the connection with the red warning.
+- [x] `cargo test --workspace -- --ignored` passes for the SSH tests.
+- [x] Tracker row updated.
+
+Left open from Phase 3: the connect screens were checked in a headless browser against a stand-in backend, and the
+real backend flow was checked by the live tests, but the two were not clicked through together in the real app
+window, because the window was in use. That click-through against `wp-ssh` is still to do.
 
 ## Phase 4: Connector plugin mode
 
@@ -609,6 +624,10 @@ What the review of revision 1 found, and where it was fixed.
 | 31 | Found while building the dev sites: an update can exist but be blocked because it needs a newer WordPress or PHP | `update_blocked_reason` (§1.1) |
 | 32 | Found while building the dev sites: `--skip-plugins` hides updates that premium plugins announce from their own code | Inventory order in 3.6 |
 | 33 | Found while building the dev sites: opcache serves old code for about 2 seconds after a change | Wait before the first quick check (§1.4) |
+| 34 | Found in Phase 3: WP-CLI JSON is loose about types (`"update": false` on must-use plugins) | Tolerant parsing in `transport/ssh/inventory.rs`; the connector's JSON (Phase 4) should be strict on the PHP side |
+| 35 | Found in Phase 3: newer OpenSSH servers penalise an address after failed logins (`PerSourcePenalties`), which looks like a dropped connection | Hint on `ssh_disconnected`; the wizard never retries a failed login by itself |
+| 36 | Run log messages are written in English by the backend, so a Bangla user would read English logs | Decide in 5.3: store a message key and its values with each log line and translate when shown, keeping the English text as a fallback |
+| 37 | Tauri's default dev port 1420 clashes with other Tauri projects on the same machine | FleetPress uses 1431 |
 
 ## Decision log
 
@@ -630,6 +649,9 @@ What the review of revision 1 found, and where it was fixed.
 | 2026-11-30 | Timestamps are fixed-width UTC text; JSON columns are typed as generic JSON until Phases 3–5 define their shapes | Text timestamps sort correctly and stay readable in the database |
 | 2026-11-30 | Connector sites must use `https://` from the moment they are added (this computer excepted) | The rule from §4.1, enforced early so a site cannot be saved in a state that can never connect |
 | 2026-11-30 | Added `reqwest` features `rustls`, `http2`, `charset`, `gzip`, `system-proxy`; added shadcn input, label, textarea, badge, tabs, dialog and alert-dialog | Needed for the site check and the Phase 2 screens; all within the listed stack |
+| 2026-11-30 | Added `russh`, `async-trait`, `shell-escape`, `sha2`, `base64`, `rand` (for key generation) | The SSH stack from the tech list; `rand` is what `russh` itself uses to create keys |
+| 2026-11-30 | Dev server port is 1431, not Tauri's default 1420 | Another Tauri project on this machine uses 1420 |
+| 2026-11-30 | Trust-on-first-use is a separate wizard step that scans the server before any login | The user sees the fingerprint before a key or password is ever sent |
 | 2026-11-30 | Q3: the connector gets its own PHP database export (task 4.2.13); a core update never runs without a database backup | Keeps the "backup before every change" rule in both modes |
 | 2026-11-30 | Q4: translation updates back up `wp-content/languages` first | No exceptions to the backup rule; the folder is small |
 | 2026-11-30 | Q6: bundle Noto Sans Bengali (`@fontsource-variable/noto-sans-bengali`) | Bangla looks the same on every OS, including Linux without a Bangla font |
