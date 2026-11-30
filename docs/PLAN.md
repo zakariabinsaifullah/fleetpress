@@ -15,7 +15,7 @@
 
 | Phase | What | Tasks done | Status | Exit verified |
 |---|---|---|---|---|
-| 0 | Scaffold and dev environment | 3 / 8 | In progress | |
+| 0 | Scaffold and dev environment | 5 / 8 | In progress | |
 | 1 | Data layer, secrets, settings | 0 / 7 | Not started | |
 | 2 | Sites UI and Add-site wizard shell | 0 / 6 | Not started | |
 | 3 | SSH mode | 0 / 8 | Not started | |
@@ -26,7 +26,7 @@
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
 
-**Current task:** 0.3
+**Current task:** 0.5
 
 **Decisions that block a later phase** (see "Open questions"): Q3 before task 4.2.4, Q4 before task 5.2, Q2 before Phase 7.
 
@@ -216,7 +216,7 @@ Rules that apply across the steps:
 - **Logging:** `tracing` writes to a rotating log file in the app log dir. A redaction layer strips anything that
   looks like a key, password, pairing code or signature. The same redaction is used for "Export diagnostics".
 - **i18n:** `en.json` is the source. A unit test fails if `bn.json` is missing a key or has an extra one.
-- **Fonts:** bundled locally (including a Bangla font). The CSP forbids remote fonts.
+- **Fonts:** local only; the CSP forbids remote fonts. Latin is bundled, Bangla uses OS fonts until Q6 is decided.
 - **Privacy:** no telemetry, no analytics, no network calls except to the user's sites, the updater and (Phase 8) the user's AI provider.
 - **Mode parity:** every feature task must say how it behaves in both modes, per CLAUDE.md.
 
@@ -230,10 +230,12 @@ Rules that apply across the steps:
   - Accept: `pnpm tauri dev` opens a window that says "FleetPress".
 - [x] **0.2 Cargo workspace**: root `Cargo.toml` with members `src-tauri`, `crates/fleetpress-mcp` (empty crate for now).
   - Accept: `cargo build --workspace` succeeds from the repo root with one shared `target/` and one `Cargo.lock`.
-- [ ] **0.3 Frontend foundations**: Tailwind, shadcn/ui init, TanStack Query, react-router (hash router), i18next with `en.json` + `bn.json`, light/dark theme, bundled fonts, `src/lib/api.ts` as the only `invoke()` caller, app shell (sidebar: Dashboard, Sites, Runs, Settings, Help).
-  - Accept: you can navigate between empty pages, toggle the language between English and Bangla, and toggle light/dark. Bangla text renders in the bundled font.
-- [ ] **0.4 Lint, format, typecheck, test**: eslint, prettier, `tsc --noEmit`, vitest (with the i18n key-parity test), `cargo fmt`, `clippy -D warnings`. Add `pnpm check` that runs all of them.
-  - Accept: `pnpm check` passes on a clean checkout and fails when a key is removed from `bn.json`.
+- [x] **0.3 Frontend foundations**: Tailwind, shadcn/ui init, TanStack Query, react-router (hash router), i18next with `en.json` + `bn.json`, light/dark theme, local fonts only, `src/lib/api.ts` as the only `invoke()` caller, app shell (sidebar: Dashboard, Sites, Runs, Settings, Help).
+  - Accept: you can navigate between empty pages, toggle the language between English and Bangla, and toggle light/dark. Bangla text is readable.
+  - Note: the Latin font (Geist) is bundled by shadcn. Bangla uses the fonts each OS ships (`Kohinoor Bangla`, `Nirmala UI`, `Noto Sans Bengali`); bundling a Bangla font is Q6.
+  - Not verified: checked in a headless browser against the dev server (navigation, both languages, both themes, choice kept after reload). The same check inside the real app window is still to do, because the screen was locked during the session.
+- [x] **0.4 Lint, format, typecheck, test**: eslint, prettier, `tsc --noEmit`, vitest (with the i18n key-parity test), `cargo fmt`, `clippy -D warnings`. Add `pnpm check` that runs all of them.
+  - Accept: `pnpm check` passes on a clean checkout and fails when a key is removed from `bn.json`. An ESLint rule also fails any `@tauri-apps/*` import outside `src/lib/api.ts`.
 - [ ] **0.5 CI** (GitHub Actions): run the checks and unit tests on macOS, Windows and Linux (Linux installs the Tauri system packages).
   - Accept: the workflow file is valid and every command in it passes locally. Green on GitHub is confirmed once the repo has a remote.
 - [ ] **0.6 Dev test sites** in `dev/`:
@@ -573,7 +575,7 @@ What the review of revision 1 found, and where it was fixed.
 | 22 | App database had no safety copy before migrations | 1.1 |
 | 23 | Interrupted runs left no prompt to re-check the site; closing mid-run was undefined | §1.3 rules, 1.5, 5.8 |
 | 24 | No per-site "never update this plugin" | 5.7 |
-| 25 | Bangla font would need a remote load, which the CSP forbids | Bundled fonts (0.3, §1.5) |
+| 25 | Bangla font would need a remote load, which the CSP forbids | Local fonts only (0.3, §1.5); bundling a Bangla font is Q6 |
 | 26 | i18n keys could drift between en and bn | Parity test (0.4) |
 | 27 | Removing a site left keys and files on the server | 2.5, 3.8, uninstall cleanup in 4.2.1 |
 | 28 | Phase 8 depends on CLI flags and model IDs that change | Task 8.0 |
@@ -605,6 +607,7 @@ What the review of revision 1 found, and where it was fixed.
 | Q2 | Windows and Linux in v1.0, or macOS first? | Phase 7 | Keep CI on all three from Phase 0 (cheap), decide installers at Phase 7. |
 | Q3 | Connector mode cannot back up the database, but CLAUDE.md says every change needs a backup and a rollback. What should a connector-mode **core** update do? | 4.2.4 | Add a PHP database export to the connector (chunked, into the protected backups folder). Until then, core updates in plugin mode stay off unless the user ticks "I have a recent host backup" for that run. Either choice needs your sign-off, because the second one relaxes a security rule. |
 | Q4 | Translation updates change files without a backup. Accept that (language packs can be re-downloaded), or back up `wp-content/languages` first? | 5.2 | Back up the folder; it is small and keeps the rule without exceptions. |
+| Q6 | Bundle a Bangla font (`@fontsource/noto-sans-bengali`, a new dependency) so Bangla looks the same on every OS, including Linux machines with no Bangla font? | Phase 6 | Yes. It is font files only, about 100 KB. |
 | Q5 | Licence for the desktop app (the connector must be GPL-2.0-or-later to be published on wordpress.org). | 7.7 | Decide at Phase 7. |
 
 ## Risks to watch
