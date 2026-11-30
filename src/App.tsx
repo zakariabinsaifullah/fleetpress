@@ -8,6 +8,7 @@ import { RunsPage } from "@/app/pages/RunsPage";
 import { SettingsPage } from "@/app/pages/SettingsPage";
 import { SitesPage } from "@/app/pages/SitesPage";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { SettingsSync } from "@/features/settings/SettingsSync";
 
 const queryClient = new QueryClient({
   // Data comes from the local backend, not a network API.
@@ -18,6 +19,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
+        <SettingsSync />
         <HashRouter>
           <Routes>
             <Route element={<AppShell />}>

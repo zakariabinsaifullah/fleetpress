@@ -32,7 +32,7 @@
   },
   "settings": {
     "title": "Settings",
-    "description": "Choose how FleetPress looks and which language it uses.",
+    "description": "Choose how FleetPress looks, which language it uses, and how careful it is with updates.",
     "language": {
       "label": "Language",
       "description": "The language FleetPress uses on every screen."
@@ -43,10 +43,78 @@
       "light": "Light",
       "dark": "Dark",
       "system": "Same as computer"
+    },
+    "corePolicy": {
+      "label": "WordPress updates",
+      "description": "Which new versions of WordPress itself FleetPress may install. Plugins and themes are not affected.",
+      "none": "Never",
+      "minor": "Security fixes only",
+      "major": "All versions"
+    },
+    "backupRetention": {
+      "label": "Backups to keep",
+      "description": "How many backups FleetPress keeps for each plugin or theme. Older ones are removed.",
+      "decrease": "Keep fewer backups",
+      "increase": "Keep more backups"
     }
   },
   "languages": {
     "en": "English",
     "bn": "বাংলা"
+  },
+  "common": {
+    "technicalDetails": "Show technical details",
+    "loading": "Loading…"
+  },
+  "errors": {
+    "invalid_backup_retention": {
+      "message": "Choose how many backups to keep, from 1 to 20."
+    },
+    "duplicate_site_url": {
+      "message": "A site with this address is already in FleetPress."
+    },
+    "host_already_trusted": {
+      "message": "A key for this server is already trusted."
+    },
+    "site_not_found": {
+      "message": "This site was not found. It may have been deleted."
+    },
+    "ssh_key_not_found": {
+      "message": "This SSH key was not found. It may have been deleted."
+    },
+    "run_not_found": {
+      "message": "This run was not found. It may have been deleted."
+    },
+    "backup_not_found": {
+      "message": "This backup was not found. It may have been deleted."
+    },
+    "not_supported": {
+      "message": "This is not available with this site's connection method.",
+      "hint": "You can switch the connection method in the site's Connection tab."
+    },
+    "keychain_unavailable": {
+      "message": "FleetPress could not reach your computer's secure password storage.",
+      "hint": "On Linux, install and unlock a keyring such as GNOME Keyring or KWallet, then restart FleetPress. On macOS or Windows, restart your computer and try again."
+    },
+    "keychain": {
+      "message": "FleetPress could not read or save a secret in your computer's secure password storage.",
+      "hint": "If your computer asked for permission, choose Allow. Then try again."
+    },
+    "database": {
+      "message": "FleetPress could not read or save its data.",
+      "hint": "Try again. If it keeps happening, restart FleetPress."
+    },
+    "database_upgrade": {
+      "message": "FleetPress could not update its database to this version.",
+      "hint": "Your data is safe: FleetPress made a copy before changing anything. Install the latest version of FleetPress and start it again."
+    },
+    "io": {
+      "message": "FleetPress could not read or write a file on this computer.",
+      "hint": "Check that your disk is not full and that FleetPress may write to its data folder."
+    },
+    "internal": {
+      "message": "Something unexpected went wrong inside FleetPress.",
+      "hint": "Try again. If it keeps happening, restart FleetPress."
+    }
   }
 }

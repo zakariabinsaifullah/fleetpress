@@ -16,7 +16,7 @@
 | Phase | What | Tasks done | Status | Exit verified |
 |---|---|---|---|---|
 | 0 | Scaffold and dev environment | 8 / 8 | Done | 2026-11-30 |
-| 1 | Data layer, secrets, settings | 0 / 7 | In progress | |
+| 1 | Data layer, secrets, settings | 7 / 7 | Done | 2026-11-30 |
 | 2 | Sites UI and Add-site wizard shell | 0 / 6 | Not started | |
 | 3 | SSH mode | 0 / 8 | Not started | |
 | 4 | Connector plugin mode | 0 / 13 | Not started | |
@@ -26,7 +26,7 @@
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
 
-**Current task:** 1.1
+**Current task:** 2.1 (start Phase 2 in a fresh session)
 
 **Decisions that block a later phase** (see "Open questions"): Q2, Q1 and Q5 before Phase 7. Q3, Q4 and Q6 were decided on 2026-11-30.
 
@@ -268,25 +268,31 @@ Left open from Phase 0: CI has not run on GitHub yet (no remote), see 0.5.
 
 ## Phase 1: Data layer, secrets, settings
 
-- [ ] **1.1 SQLite pool** at `app_data_dir()/fleetpress.db`, pragmas from §1.2, `sqlx::migrate!` on startup. Write migration `0001_init.sql`. Before applying pending migrations to an existing database, copy the file to `fleetpress.db.bak-<version>`.
+- [x] **1.1 SQLite pool** at `app_data_dir()/fleetpress.db`, pragmas from §1.2, `sqlx::migrate!` on startup. Write migration `0001_init.sql`. Before applying pending migrations to an existing database, copy the file to `fleetpress.db.bak-<version>`.
   - Accept: first start creates the database; a second start applies nothing; a test proves the pre-migration copy is made.
-- [ ] **1.2 Repositories** in `db/`: `sites`, `ssh_keys`, `known_hosts`, `runs`, `run_logs`, `backups`, `settings`. Typed structs, no SQL outside `db/`.
+  - Note: the copy is made with `VACUUM INTO`, so it is complete even while changes sit in the WAL file.
+- [x] **1.2 Repositories** in `db/`: `sites`, `ssh_keys`, `known_hosts`, `runs`, `run_logs`, `backups`, `settings`. Typed structs, no SQL outside `db/`.
   - Accept: unit tests (in-memory SQLite) cover create/read/update/delete for each repository.
-- [ ] **1.3 `AppError`**: serializable to the frontend as `{ code, message, hint?, detail? }`. `hint` is a beginner-friendly next step. Includes `NotSupported { mode, feature }`. Mirrored in `api.ts`.
+- [x] **1.3 `AppError`**: serializable to the frontend as `{ code, message, hint?, detail? }`. `hint` is a beginner-friendly next step. Includes `NotSupported { mode, feature }`. Mirrored in `api.ts`.
   - Accept: a test serializes each variant and checks the JSON shape; `detail` never contains a secret.
-- [ ] **1.4 `secrets.rs`**: `put/get/delete(ref)` on the OS keychain (service `FleetPress`) behind a trait. Unit-test it with a mock backend. A missing keychain service (some Linux setups) gives a clear error with a hint.
+  - Note: every error has a specific `code` (for example `duplicate_site_url`, `site_not_found`). The frontend translates by code, and a Rust test fails if a code has no message in `en.json` or `bn.json`. `not_supported` still shows a generic translated message; naming the feature in both languages comes with the feature list in Phase 3.
+- [x] **1.4 `secrets.rs`**: `put/get/delete(ref)` on the OS keychain (service `FleetPress`) behind a trait. Unit-test it with a mock backend. A missing keychain service (some Linux setups) gives a clear error with a hint.
   - Accept: mock-backed unit tests pass; a manual round trip works on this machine's real keychain.
-- [ ] **1.5 Startup recovery**: mark `running` runs as `interrupted`, clear stale locks, set `needs_attention` on sites that were mid-update.
+  - Verified 2026-11-30 on the macOS keychain: `cargo test -p fleetpress --lib keychain_round_trip -- --ignored`. Windows and Linux stores are untested.
+- [x] **1.5 Startup recovery**: mark `running` runs as `interrupted`, clear stale locks, set `needs_attention` on sites that were mid-update.
   - Accept: unit test seeds a running run with a locked site and checks all three effects.
-- [ ] **1.6 Settings**: language, theme, core update policy, backup retention (default: keep the last 5 per plugin), PageSpeed key ref, AI provider (Phase 8). Settings screen wired to the backend.
+- [x] **1.6 Settings**: language, theme, core update policy, backup retention (default: keep the last 5 per plugin), PageSpeed key ref, AI provider (Phase 8). Settings screen wired to the backend.
   - Accept: settings survive an app restart; lock semantics (two lockers, one wins) are unit-tested.
-- [ ] **1.7 App logging**: `tracing` to a rotating file with the redaction layer from §1.5.
+  - Verified 2026-11-30 in the real app: language, theme, WordPress update policy and backups-to-keep were changed, the app was restarted, and all four were still set.
+  - Note: PageSpeed key and AI provider are stored and typed but have no controls yet; those arrive with Phase 8.
+- [x] **1.7 App logging**: `tracing` to a rotating file with the redaction layer from §1.5.
   - Accept: unit test feeds a private key, a password and a pairing code through the redactor and none appear in the output.
+  - Note: the redactor removes private-key blocks, values after secret-sounding names, and long mixed letter-and-digit tokens. It is a safety net; an unlabelled short secret (such as a bare 8-character pairing code) is not detectable, so the rule stays "never log secrets". Run-log `detail` and every error `detail` pass through it too.
 
 **Phase exit**
-- [ ] `cargo test --workspace` and `pnpm check` pass.
-- [ ] Language and theme chosen in Settings are still set after restarting the app.
-- [ ] Tracker row updated.
+- [x] `cargo test --workspace` and `pnpm check` pass (57 backend tests, 12 frontend tests).
+- [x] Language and theme chosen in Settings are still set after restarting the app.
+- [x] Tracker row updated.
 
 ## Phase 2: Sites UI and "Add site" wizard shell
 
@@ -616,6 +622,8 @@ What the review of revision 1 found, and where it was fixed.
 | 2026-11-30 | sqlx without compile-time query macros | Builds and CI need no database |
 | 2026-11-30 | One active run at a time in v1; multisite and basic-auth sites out of scope | Keeps locking and recovery simple; parallel runs are a Phase 9 option |
 | 2026-11-30 | AI tables move to migration `0002_ai.sql` | Merged migrations are never edited |
+| 2026-11-30 | Added `tracing-subscriber` and `tracing-appender` (companions of `tracing`) for the log file | `tracing` alone cannot write anywhere |
+| 2026-11-30 | Timestamps are fixed-width UTC text; JSON columns are typed as generic JSON until Phases 3–5 define their shapes | Text timestamps sort correctly and stay readable in the database |
 | 2026-11-30 | Q3: the connector gets its own PHP database export (task 4.2.13); a core update never runs without a database backup | Keeps the "backup before every change" rule in both modes |
 | 2026-11-30 | Q4: translation updates back up `wp-content/languages` first | No exceptions to the backup rule; the folder is small |
 | 2026-11-30 | Q6: bundle Noto Sans Bengali (`@fontsource-variable/noto-sans-bengali`) | Bangla looks the same on every OS, including Linux without a Bangla font |

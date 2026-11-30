@@ -1,0 +1,470 @@
+//! The `sites` table, including the per-site run lock.
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sqlx::types::Json;
+
+use super::{Db, conflict_or_database, new_id};
+use crate::clock;
+use crate::error::{AppError, AppResult, Entity, code};
+use crate::transport::ConnectionMode;
+
+const DUPLICATE_URL: &str = "A site with this address is already in FleetPress.";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
+#[serde(rename_all = "lowercase")]
+#[sqlx(type_name = "TEXT", rename_all = "lowercase")]
+pub enum ConnectionStatus {
+    /// Added, but the connection has not been set up yet.
+    Pending,
+    Connected,
+    Error,
+}
+
+/// Which URL style reaches the connector's REST API on this site.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
+#[serde(rename_all = "lowercase")]
+#[sqlx(type_name = "TEXT", rename_all = "lowercase")]
+pub enum RouteStyle {
+    /// `/wp-json/fleetpress/v1/…`
+    Pretty,
+    /// `/?rest_route=/fleetpress/v1/…`
+    Query,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct Site {
+    pub id: String,
+    pub name: String,
+    pub url: String,
+    pub connection_mode: ConnectionMode,
+    pub connection_status: ConnectionStatus,
+    pub ssh_host: Option<String>,
+    pub ssh_port: u16,
+    pub ssh_user: Option<String>,
+    pub ssh_key_id: Option<String>,
+    pub wp_path: Option<String>,
+    pub wp_cli_cmd: Option<String>,
+    /// Keychain reference of the connector signing key. Stays in the backend.
+    #[serde(skip_serializing)]
+    pub connector_key_ref: Option<String>,
+    pub connector_key_id: Option<String>,
+    pub connector_site_id: Option<String>,
+    pub connector_version: Option<String>,
+    pub connector_route_style: Option<RouteStyle>,
+    #[sqlx(json)]
+    pub tags: Vec<String>,
+    pub notes: String,
+    #[sqlx(json)]
+    pub extra_check_urls: Vec<String>,
+    #[sqlx(json)]
+    pub excluded_slugs: Vec<String>,
+    #[sqlx(json(nullable))]
+    pub capabilities: Option<Value>,
+    #[sqlx(json(nullable))]
+    pub inventory: Option<Value>,
+    pub inventory_checked_at: Option<String>,
+    pub updates_count: u32,
+    #[sqlx(json(nullable))]
+    pub last_health: Option<Value>,
+    pub last_checked_at: Option<String>,
+    pub wp_version: Option<String>,
+    pub php_version: Option<String>,
+    /// Why the site needs a look, for example `interrupted` after a run was cut short.
+    pub needs_attention: Option<String>,
+    pub locked_by_run_id: Option<String>,
+    pub locked_at: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// What is needed to add a site. It starts as `pending` until its connection is set up.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewSite {
+    pub name: String,
+    pub url: String,
+    pub connection_mode: ConnectionMode,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub notes: String,
+    #[serde(default)]
+    pub ssh_host: Option<String>,
+    #[serde(default)]
+    pub ssh_port: Option<u16>,
+    #[serde(default)]
+    pub ssh_user: Option<String>,
+    #[serde(default)]
+    pub wp_path: Option<String>,
+}
+
+/// The fields a user edits directly.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SiteDetails {
+    pub name: String,
+    pub url: String,
+    pub tags: Vec<String>,
+    pub notes: String,
+    pub extra_check_urls: Vec<String>,
+    pub excluded_slugs: Vec<String>,
+}
+
+pub async fn insert(db: &Db, new: &NewSite) -> AppResult<Site> {
+    let id = new_id();
+    let now = clock::now();
+    sqlx::query(
+        "INSERT INTO sites (id, name, url, connection_mode, tags, notes, ssh_host, ssh_port, ssh_user, wp_path,
+                            created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    )
+    .bind(&id)
+    .bind(&new.name)
+    .bind(&new.url)
+    .bind(new.connection_mode)
+    .bind(Json(&new.tags))
+    .bind(&new.notes)
+    .bind(&new.ssh_host)
+    .bind(new.ssh_port.unwrap_or(22))
+    .bind(&new.ssh_user)
+    .bind(&new.wp_path)
+    .bind(&now)
+    .bind(&now)
+    .execute(db.pool())
+    .await
+    .map_err(|error| conflict_or_database(error, code::DUPLICATE_SITE_URL, DUPLICATE_URL))?;
+    get(db, &id).await
+}
+
+pub async fn find(db: &Db, id: &str) -> AppResult<Option<Site>> {
+    Ok(sqlx::query_as("SELECT * FROM sites WHERE id = ?")
+        .bind(id)
+        .fetch_optional(db.pool())
+        .await?)
+}
+
+pub async fn get(db: &Db, id: &str) -> AppResult<Site> {
+    find(db, id).await?.ok_or_else(not_found)
+}
+
+pub async fn list(db: &Db) -> AppResult<Vec<Site>> {
+    Ok(
+        sqlx::query_as("SELECT * FROM sites ORDER BY name COLLATE NOCASE, id")
+            .fetch_all(db.pool())
+            .await?,
+    )
+}
+
+pub async fn update_details(db: &Db, id: &str, details: &SiteDetails) -> AppResult<Site> {
+    let result = sqlx::query(
+        "UPDATE sites SET name = ?, url = ?, tags = ?, notes = ?, extra_check_urls = ?, excluded_slugs = ?,
+                          updated_at = ?
+         WHERE id = ?",
+    )
+    .bind(&details.name)
+    .bind(&details.url)
+    .bind(Json(&details.tags))
+    .bind(&details.notes)
+    .bind(Json(&details.extra_check_urls))
+    .bind(Json(&details.excluded_slugs))
+    .bind(clock::now())
+    .bind(id)
+    .execute(db.pool())
+    .await
+    .map_err(|error| conflict_or_database(error, code::DUPLICATE_SITE_URL, DUPLICATE_URL))?;
+    require_one(result.rows_affected())?;
+    get(db, id).await
+}
+
+pub async fn set_connection_status(db: &Db, id: &str, status: ConnectionStatus) -> AppResult<()> {
+    let result = sqlx::query("UPDATE sites SET connection_status = ?, updated_at = ? WHERE id = ?")
+        .bind(status)
+        .bind(clock::now())
+        .bind(id)
+        .execute(db.pool())
+        .await?;
+    require_one(result.rows_affected())
+}
+
+/// Sets or clears the "needs attention" reason.
+pub async fn set_needs_attention(db: &Db, id: &str, reason: Option<&str>) -> AppResult<()> {
+    let result = sqlx::query("UPDATE sites SET needs_attention = ?, updated_at = ? WHERE id = ?")
+        .bind(reason)
+        .bind(clock::now())
+        .bind(id)
+        .execute(db.pool())
+        .await?;
+    require_one(result.rows_affected())
+}
+
+/// Deletes a site and returns it, so the caller can remove its keychain secrets.
+/// Its `backups` rows go with it; its run history stays.
+pub async fn delete(db: &Db, id: &str) -> AppResult<Site> {
+    let site = get(db, id).await?;
+    sqlx::query("DELETE FROM sites WHERE id = ?")
+        .bind(id)
+        .execute(db.pool())
+        .await?;
+    Ok(site)
+}
+
+/// Tries to lock a site for a run. Returns `false` if another run holds the lock.
+///
+/// The check and the write are one atomic statement, so two runs can never both win.
+pub async fn try_lock(db: &Db, site_id: &str, run_id: &str) -> AppResult<bool> {
+    let result =
+        sqlx::query("UPDATE sites SET locked_by_run_id = ?, locked_at = ? WHERE id = ? AND locked_by_run_id IS NULL")
+            .bind(run_id)
+            .bind(clock::now())
+            .bind(site_id)
+            .execute(db.pool())
+            .await?;
+    Ok(result.rows_affected() == 1)
+}
+
+/// Releases a site's lock. Only the run that holds the lock can release it;
+/// returns `false` if this run did not hold it.
+pub async fn unlock(db: &Db, site_id: &str, run_id: &str) -> AppResult<bool> {
+    let result = sqlx::query(
+        "UPDATE sites SET locked_by_run_id = NULL, locked_at = NULL WHERE id = ? AND locked_by_run_id = ?",
+    )
+    .bind(site_id)
+    .bind(run_id)
+    .execute(db.pool())
+    .await?;
+    Ok(result.rows_affected() == 1)
+}
+
+fn not_found() -> AppError {
+    AppError::NotFound(Entity::Site)
+}
+
+fn require_one(rows_affected: u64) -> AppResult<()> {
+    if rows_affected == 1 {
+        Ok(())
+    } else {
+        Err(not_found())
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+
+    pub(crate) fn new_site(name: &str, mode: ConnectionMode) -> NewSite {
+        NewSite {
+            name: name.to_owned(),
+            url: format!("https://{}.example", name.to_lowercase().replace(' ', "-")),
+            connection_mode: mode,
+            tags: vec!["client".into()],
+            notes: String::new(),
+            ssh_host: None,
+            ssh_port: None,
+            ssh_user: None,
+            wp_path: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn creates_and_reads_a_site_in_each_mode() {
+        let db = Db::in_memory().await.expect("db");
+
+        let ssh = insert(
+            &db,
+            &NewSite {
+                ssh_host: Some("ssh.example".into()),
+                ssh_port: Some(2222),
+                ssh_user: Some("fleet".into()),
+                ..new_site("Alpha", ConnectionMode::Ssh)
+            },
+        )
+        .await
+        .expect("insert ssh");
+        let plugin = insert(&db, &new_site("Beta", ConnectionMode::Connector))
+            .await
+            .expect("insert connector");
+
+        assert_eq!(ssh.connection_mode, ConnectionMode::Ssh);
+        assert_eq!(
+            (
+                ssh.ssh_host.as_deref(),
+                ssh.ssh_port,
+                ssh.ssh_user.as_deref()
+            ),
+            (Some("ssh.example"), 2222, Some("fleet"))
+        );
+        assert_eq!(plugin.connection_mode, ConnectionMode::Connector);
+        assert_eq!(plugin.ssh_port, 22);
+        assert_eq!(plugin.connection_status, ConnectionStatus::Pending);
+        assert_eq!(plugin.tags, ["client"]);
+        assert_eq!(plugin.updates_count, 0);
+        assert!(plugin.capabilities.is_none() && plugin.locked_by_run_id.is_none());
+        assert_eq!(get(&db, &ssh.id).await.expect("get"), ssh);
+    }
+
+    #[tokio::test]
+    async fn lists_sites_by_name_ignoring_case() {
+        let db = Db::in_memory().await.expect("db");
+        for name in ["zeta", "Alpha", "beta"] {
+            insert(&db, &new_site(name, ConnectionMode::Ssh))
+                .await
+                .expect("insert");
+        }
+        let names: Vec<String> = list(&db)
+            .await
+            .expect("list")
+            .into_iter()
+            .map(|site| site.name)
+            .collect();
+        assert_eq!(names, ["Alpha", "beta", "zeta"]);
+    }
+
+    #[tokio::test]
+    async fn rejects_a_duplicate_address_with_a_friendly_conflict() {
+        let db = Db::in_memory().await.expect("db");
+        insert(&db, &new_site("Alpha", ConnectionMode::Ssh))
+            .await
+            .expect("first");
+        let error = insert(&db, &new_site("Alpha", ConnectionMode::Connector))
+            .await
+            .expect_err("duplicate");
+        assert_eq!(error.code(), "duplicate_site_url");
+        assert_eq!(error.to_string(), DUPLICATE_URL);
+    }
+
+    #[tokio::test]
+    async fn updates_details_status_and_attention() {
+        let db = Db::in_memory().await.expect("db");
+        let site = insert(&db, &new_site("Alpha", ConnectionMode::Ssh))
+            .await
+            .expect("insert");
+
+        let details = SiteDetails {
+            name: "Alpha Shop".into(),
+            url: "https://shop.example".into(),
+            tags: vec!["shop".into(), "vip".into()],
+            notes: "Ask before core updates".into(),
+            extra_check_urls: vec!["https://shop.example/cart".into()],
+            excluded_slugs: vec!["woocommerce".into()],
+        };
+        let updated = update_details(&db, &site.id, &details)
+            .await
+            .expect("update");
+        assert_eq!(updated.name, "Alpha Shop");
+        assert_eq!(updated.tags, ["shop", "vip"]);
+        assert_eq!(updated.extra_check_urls, ["https://shop.example/cart"]);
+        assert_eq!(updated.excluded_slugs, ["woocommerce"]);
+        assert!(updated.updated_at >= site.updated_at);
+
+        set_connection_status(&db, &site.id, ConnectionStatus::Connected)
+            .await
+            .expect("status");
+        set_needs_attention(&db, &site.id, Some("interrupted"))
+            .await
+            .expect("flag");
+        let site = get(&db, &site.id).await.expect("get");
+        assert_eq!(site.connection_status, ConnectionStatus::Connected);
+        assert_eq!(site.needs_attention.as_deref(), Some("interrupted"));
+
+        set_needs_attention(&db, &site.id, None)
+            .await
+            .expect("clear");
+        assert_eq!(get(&db, &site.id).await.expect("get").needs_attention, None);
+    }
+
+    #[tokio::test]
+    async fn deletes_a_site_and_reports_missing_ones() {
+        let db = Db::in_memory().await.expect("db");
+        let site = insert(&db, &new_site("Alpha", ConnectionMode::Ssh))
+            .await
+            .expect("insert");
+
+        assert_eq!(delete(&db, &site.id).await.expect("delete").id, site.id);
+        assert_eq!(find(&db, &site.id).await.expect("find"), None);
+        assert_eq!(
+            get(&db, &site.id).await.expect_err("gone").code(),
+            "site_not_found"
+        );
+        assert_eq!(
+            delete(&db, &site.id).await.expect_err("gone").code(),
+            "site_not_found"
+        );
+        assert_eq!(
+            set_connection_status(&db, &site.id, ConnectionStatus::Error)
+                .await
+                .expect_err("gone")
+                .code(),
+            "site_not_found"
+        );
+    }
+
+    #[tokio::test]
+    async fn only_one_run_can_lock_a_site() {
+        let db = Db::in_memory().await.expect("db");
+        let site = insert(&db, &new_site("Alpha", ConnectionMode::Ssh))
+            .await
+            .expect("insert");
+
+        assert!(try_lock(&db, &site.id, "run-1").await.expect("first lock"));
+        assert!(
+            !try_lock(&db, &site.id, "run-2").await.expect("second lock"),
+            "the second locker must lose"
+        );
+        assert!(
+            !try_lock(&db, &site.id, "run-1").await.expect("relock"),
+            "locks are not re-entrant"
+        );
+
+        let locked = get(&db, &site.id).await.expect("get");
+        assert_eq!(locked.locked_by_run_id.as_deref(), Some("run-1"));
+        assert!(locked.locked_at.is_some());
+
+        assert!(
+            !unlock(&db, &site.id, "run-2").await.expect("wrong owner"),
+            "only the holder may unlock"
+        );
+        assert!(unlock(&db, &site.id, "run-1").await.expect("unlock"));
+        assert!(
+            try_lock(&db, &site.id, "run-2")
+                .await
+                .expect("lock after release")
+        );
+    }
+
+    #[tokio::test]
+    async fn two_lockers_racing_have_exactly_one_winner() {
+        let dir =
+            std::env::temp_dir().join(format!("fleetpress-lock-test-{}", uuid::Uuid::now_v7()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        // A file database, so the two lockers really use separate connections.
+        let db = Db::open(&dir.join("fleetpress.db")).await.expect("db");
+        let site = insert(&db, &new_site("Alpha", ConnectionMode::Ssh))
+            .await
+            .expect("insert");
+
+        let mut attempts = Vec::new();
+        for run in 0..8 {
+            let (db, site_id) = (db.clone(), site.id.clone());
+            attempts.push(tokio::spawn(async move {
+                try_lock(&db, &site_id, &format!("run-{run}")).await
+            }));
+        }
+        let mut winners = 0;
+        for attempt in attempts {
+            if attempt.await.expect("task").expect("lock query") {
+                winners += 1;
+            }
+        }
+        db.close().await;
+        std::fs::remove_dir_all(&dir).expect("cleanup");
+        assert_eq!(winners, 1);
+    }
+
+    #[tokio::test]
+    async fn locking_a_missing_site_fails_quietly() {
+        let db = Db::in_memory().await.expect("db");
+        assert!(!try_lock(&db, "no-such-site", "run-1").await.expect("lock"));
+    }
+}
