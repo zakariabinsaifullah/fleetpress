@@ -3,6 +3,8 @@
 pub mod clock;
 pub mod commands;
 pub mod db;
+#[cfg(debug_assertions)]
+mod dev_seed;
 pub mod error;
 pub mod health;
 pub mod logging;
@@ -16,6 +18,17 @@ pub mod transport;
 use tauri::{Emitter, Manager};
 
 use crate::state::AppState;
+
+/// Where the database lives. In development builds only, `FLEETPRESS_DATA_DIR` points the
+/// app at another folder, so the docker test sites can be tried without touching real data.
+fn data_dir(default: std::path::PathBuf) -> std::path::PathBuf {
+    if cfg!(debug_assertions)
+        && let Some(custom) = std::env::var_os("FLEETPRESS_DATA_DIR")
+    {
+        return custom.into();
+    }
+    default
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -31,9 +44,14 @@ pub fn run() {
             }
             tracing::info!(version = %app.package_info().version, "FleetPress is starting");
 
-            let state = tauri::async_runtime::block_on(AppState::start(&paths.app_data_dir()?)).inspect_err(
+            let state = tauri::async_runtime::block_on(AppState::start(&data_dir(paths.app_data_dir()?))).inspect_err(
                 |error| tracing::error!(code = error.code(), detail = ?error, "FleetPress could not start"),
             )?;
+            #[cfg(debug_assertions)]
+            {
+                let state = state.clone();
+                tauri::async_runtime::spawn(async move { dev_seed::run_if_asked(&state).await });
+            }
             app.manage(state);
             Ok(())
         })
