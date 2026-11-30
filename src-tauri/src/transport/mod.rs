@@ -3,6 +3,7 @@
 //! `SiteConnection` is the core abstraction: the runner, health checks and UI only use
 //! this trait. Mode-specific code stays in `ssh/` (Phase 3) and `connector/` (Phase 4).
 
+pub mod connector;
 pub mod ssh;
 pub mod types;
 

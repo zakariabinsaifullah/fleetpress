@@ -1,0 +1,530 @@
+<?php
+/**
+ * Reading what is installed, and installing updates with WordPress's own upgraders.
+ *
+ * @package FleetPress_Connector
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Inventory and updates.
+ */
+class FleetPress_Updater {
+
+	/** Text WordPress shows when a page is broken. */
+	const FATAL_MARKERS = array( 'There has been a critical error', 'Fatal error', 'Error establishing a database connection' );
+
+	/**
+	 * Loads the wp-admin code the upgraders need.
+	 */
+	public static function load_admin() {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/misc.php';
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		require_once ABSPATH . 'wp-admin/includes/theme.php';
+		require_once ABSPATH . 'wp-admin/includes/update.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		require_once FLEETPRESS_CONNECTOR_DIR . 'includes/class-fleetpress-upgrader-skin.php';
+	}
+
+	/**
+	 * Gives a long update room to finish even if the app's connection drops.
+	 */
+	private static function prepare_for_long_work() {
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, Squiz.PHP.DiscouragedFunctions.Discouraged -- Hosts may forbid it; that is fine.
+		@set_time_limit( 300 );
+		ignore_user_abort( true );
+	}
+
+	/**
+	 * Whether WordPress can write files itself. If it needs FTP details, FleetPress cannot update.
+	 *
+	 * @return true|WP_Error
+	 */
+	public static function filesystem_ready() {
+		self::load_admin();
+		if ( 'direct' !== get_filesystem_method() || ! WP_Filesystem() ) {
+			return new WP_Error(
+				'fleetpress_filesystem_credentials_required',
+				__( 'WordPress on this site asks for FTP details before it can change files, so FleetPress cannot update it.', 'fleetpress-connector' ),
+				array( 'status' => 409 )
+			);
+		}
+		return true;
+	}
+
+	/**
+	 * Requests this site's own home page, to see whether the site still loads.
+	 *
+	 * @return array{works: bool, ok: bool, status: int}
+	 *               `works` is false when the site cannot reach itself at all (some hosts block that).
+	 */
+	public static function loopback() {
+		$response = wp_remote_get(
+			add_query_arg( 'fp', time(), home_url( '/' ) ),
+			array(
+				'timeout'     => 15,
+				'redirection' => 3,
+				'sslverify'   => false,
+				'cookies'     => array(),
+				'headers'     => array( 'Cache-Control' => 'no-cache' ),
+			)
+		);
+		if ( is_wp_error( $response ) ) {
+			return array(
+				'works'  => false,
+				'ok'     => false,
+				'status' => 0,
+			);
+		}
+		$status = (int) wp_remote_retrieve_response_code( $response );
+		$body   = (string) wp_remote_retrieve_body( $response );
+		$broken = $status >= 500;
+		foreach ( self::FATAL_MARKERS as $marker ) {
+			$broken = $broken || false !== strpos( $body, $marker );
+		}
+		return array(
+			'works'  => true,
+			'ok'     => ! $broken,
+			'status' => $status,
+		);
+	}
+
+	/**
+	 * Whether this site can check itself, remembered for an hour.
+	 *
+	 * @return bool
+	 */
+	public static function loopback_works() {
+		$known = get_option( FleetPress_Store::OPTION_LOOPBACK );
+		if ( is_array( $known ) && isset( $known['at'], $known['works'] ) && ( time() - (int) $known['at'] ) < HOUR_IN_SECONDS ) {
+			return (bool) $known['works'];
+		}
+		$check = self::loopback();
+		update_option(
+			FleetPress_Store::OPTION_LOOPBACK,
+			array(
+				'at'    => time(),
+				'works' => $check['works'],
+			),
+			false
+		);
+		return $check['works'];
+	}
+
+	/**
+	 * The plugin file (`folder/file.php`) for a slug, or null.
+	 *
+	 * @param string $slug Plugin slug.
+	 * @return string|null
+	 */
+	public static function plugin_file( $slug ) {
+		self::load_admin();
+		foreach ( array_keys( get_plugins() ) as $file ) {
+			if ( self::plugin_slug( $file ) === $slug ) {
+				return $file;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The slug of a plugin file: its folder, or the file name for single-file plugins.
+	 *
+	 * @param string $file Plugin file, such as `akismet/akismet.php` or `hello.php`.
+	 * @return string
+	 */
+	public static function plugin_slug( $file ) {
+		return ( false === strpos( $file, '/' ) ) ? basename( $file, '.php' ) : dirname( $file );
+	}
+
+	/**
+	 * Why an offered update cannot be installed, or null if it can.
+	 *
+	 * @param object|array $offer The update WordPress knows about.
+	 * @return string|null `requirements` or `licence`.
+	 */
+	private static function blocked_reason( $offer ) {
+		$offer = (array) $offer;
+		if ( ! empty( $offer['requires'] ) && ! is_wp_version_compatible( $offer['requires'] ) ) {
+			return 'requirements';
+		}
+		if ( ! empty( $offer['requires_php'] ) && ! is_php_version_compatible( $offer['requires_php'] ) ) {
+			return 'requirements';
+		}
+		// An update with no download is a premium plugin waiting for a licence.
+		if ( empty( $offer['package'] ) ) {
+			return 'licence';
+		}
+		return null;
+	}
+
+	/**
+	 * The WordPress core updates on offer: array( newest version, kind, newest minor version ).
+	 *
+	 * @return array{version: string|null, kind: string|null, minor: string|null}
+	 */
+	private static function core_offers() {
+		$current = get_bloginfo( 'version' );
+		$branch  = implode( '.', array_slice( explode( '.', $current ), 0, 2 ) );
+		$major   = null;
+		$minor   = null;
+		foreach ( (array) get_core_updates() as $update ) {
+			if ( ! isset( $update->response, $update->version ) || 'upgrade' !== $update->response || version_compare( $update->version, $current, '<=' ) ) {
+				continue;
+			}
+			$same_branch = ( 0 === strpos( $update->version . '.', $branch . '.' ) );
+			if ( $same_branch ) {
+				$minor = ( null === $minor || version_compare( $update->version, $minor, '>' ) ) ? $update->version : $minor;
+			} else {
+				$major = ( null === $major || version_compare( $update->version, $major, '>' ) ) ? $update->version : $major;
+			}
+		}
+		return array(
+			'version' => ( null !== $major ) ? $major : $minor,
+			'kind'    => ( null !== $major ) ? 'major' : ( ( null !== $minor ) ? 'minor' : null ),
+			'minor'   => ( null !== $major ) ? $minor : null,
+		);
+	}
+
+	/**
+	 * Core, plugins, themes and translations, with the updates on offer.
+	 * Every value has a fixed type, so the app never has to guess.
+	 *
+	 * @param bool $refresh Ask wordpress.org (and premium plugins) for fresh update information first.
+	 * @return array
+	 */
+	public static function inventory( $refresh ) {
+		self::load_admin();
+		if ( $refresh ) {
+			wp_clean_update_cache();
+			wp_version_check();
+			wp_update_plugins();
+			wp_update_themes();
+		}
+
+		$core           = self::core_offers();
+		$plugin_updates = get_site_transient( 'update_plugins' );
+		$theme_updates  = get_site_transient( 'update_themes' );
+		$auto_plugins   = (array) get_site_option( 'auto_update_plugins', array() );
+		$auto_themes    = (array) get_site_option( 'auto_update_themes', array() );
+
+		$plugins = array();
+		foreach ( get_plugins() as $file => $data ) {
+			$offer     = isset( $plugin_updates->response[ $file ] ) ? $plugin_updates->response[ $file ] : null;
+			$plugins[] = array(
+				'slug'                  => self::plugin_slug( $file ),
+				'name'                  => (string) $data['Name'],
+				'version'               => (string) $data['Version'],
+				'update_version'        => $offer && ! empty( $offer->new_version ) ? (string) $offer->new_version : null,
+				'active'                => is_plugin_active( $file ),
+				'auto_update'           => in_array( $file, $auto_plugins, true ),
+				'update_blocked_reason' => $offer ? self::blocked_reason( $offer ) : null,
+			);
+		}
+
+		$themes = array();
+		$active = get_stylesheet();
+		$parent = get_template();
+		foreach ( wp_get_themes() as $stylesheet => $theme ) {
+			$offer    = isset( $theme_updates->response[ $stylesheet ] ) ? $theme_updates->response[ $stylesheet ] : null;
+			$themes[] = array(
+				'slug'                  => (string) $stylesheet,
+				'name'                  => (string) $theme->get( 'Name' ),
+				'version'               => (string) $theme->get( 'Version' ),
+				'update_version'        => $offer && ! empty( $offer['new_version'] ) ? (string) $offer['new_version'] : null,
+				'active'                => ( $stylesheet === $active || $stylesheet === $parent ),
+				'auto_update'           => in_array( $stylesheet, $auto_themes, true ),
+				'update_blocked_reason' => $offer ? self::blocked_reason( $offer ) : null,
+			);
+		}
+
+		return array(
+			'core'                => array(
+				'version'              => (string) get_bloginfo( 'version' ),
+				'update_version'       => $core['version'],
+				'update_kind'          => $core['kind'],
+				'minor_update_version' => $core['minor'],
+			),
+			'plugins'             => $plugins,
+			'themes'              => $themes,
+			'translation_updates' => count( wp_get_translation_updates() ),
+			'partial'             => false,
+		);
+	}
+
+	/**
+	 * Checks that a backup ID names an existing backup of exactly this thing.
+	 *
+	 * @param mixed  $backup_id Backup file name.
+	 * @param string $kind      plugin, theme, languages or db.
+	 * @param string $target    Slug, or empty.
+	 * @return true|WP_Error
+	 */
+	public static function require_backup( $backup_id, $kind, $target ) {
+		$parts = FleetPress_Backups::parse_name( $backup_id );
+		if ( null === $parts || $parts['kind'] !== $kind || $parts['target'] !== $target || is_wp_error( FleetPress_Backups::path( $backup_id ) ) ) {
+			return new WP_Error( 'fleetpress_backup_required', __( 'FleetPress only updates after a backup of the same thing has been made.', 'fleetpress-connector' ), array( 'status' => 400 ) );
+		}
+		return true;
+	}
+
+	/**
+	 * Builds the result of an update.
+	 *
+	 * @param bool        $success     Whether the new version is installed and the site loads.
+	 * @param bool        $rolled_back Whether the old version was put back.
+	 * @param string|null $from        Version before.
+	 * @param string|null $to          Version after.
+	 * @param string      $message     Plain description.
+	 * @param string      $detail      Technical messages.
+	 * @return array
+	 */
+	private static function result( $success, $rolled_back, $from, $to, $message, $detail ) {
+		return array(
+			'success'     => (bool) $success,
+			'rolled_back' => (bool) $rolled_back,
+			'from'        => $from,
+			'to'          => $to,
+			'message'     => $message,
+			'detail'      => $detail,
+		);
+	}
+
+	/**
+	 * Updates a plugin or theme, checks that the site still loads, and puts the old
+	 * version back from the given backup if it does not.
+	 *
+	 * @param string   $kind      plugin or theme.
+	 * @param string   $slug      Slug.
+	 * @param mixed    $backup_id The backup made just before, by the app.
+	 * @param callable $version   Returns the installed version.
+	 * @param callable $upgrade   Runs the upgrader with the given skin and returns its result.
+	 * @return array|WP_Error
+	 */
+	private static function update_with_rollback( $kind, $slug, $backup_id, callable $version, callable $upgrade ) {
+		$ready  = self::filesystem_ready();
+		$backup = self::require_backup( $backup_id, $kind, $slug );
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
+		}
+		if ( is_wp_error( $backup ) ) {
+			return $backup;
+		}
+		self::prepare_for_long_work();
+
+		$from      = call_user_func( $version );
+		// Only trust the after-check if the site could check itself, and was fine, before.
+		$can_check = self::loopback_works();
+		$before    = $can_check ? self::loopback() : array( 'ok' => false );
+		$skin      = new FleetPress_Upgrader_Skin();
+		$outcome   = call_user_func( $upgrade, $skin );
+		wp_clean_plugins_cache( false );
+		wp_clean_themes_cache( false );
+		$to     = call_user_func( $version );
+		$detail = $skin->detail();
+
+		if ( true !== $outcome || $skin->errors || $to === $from ) {
+			if ( is_wp_error( $outcome ) ) {
+				$detail = trim( $detail . "\n" . implode( "\n", $outcome->get_error_messages() ) );
+			}
+			return self::result( false, false, $from, $from, __( 'The update did not go through.', 'fleetpress-connector' ), $detail );
+		}
+
+		if ( $can_check && $before['ok'] ) {
+			$after = self::loopback();
+			if ( $after['works'] && ! $after['ok'] ) {
+				$restored = FleetPress_Backups::restore( $backup_id );
+				$detail   = trim( $detail . "\n" . sprintf( 'The site answered %d after the update.', $after['status'] ) );
+				if ( is_wp_error( $restored ) ) {
+					return self::result( false, false, $from, $to, __( 'The update broke the site and the old version could not be put back.', 'fleetpress-connector' ), $detail );
+				}
+				wp_clean_plugins_cache( false );
+				wp_clean_themes_cache( false );
+				return self::result( false, true, $from, $to, __( 'The update broke the site, so the old version was put back.', 'fleetpress-connector' ), $detail );
+			}
+		}
+		return self::result( true, false, $from, $to, __( 'Updated.', 'fleetpress-connector' ), $detail );
+	}
+
+	/**
+	 * Updates one plugin.
+	 *
+	 * @param mixed $slug      Plugin slug.
+	 * @param mixed $backup_id Backup of this plugin.
+	 * @return array|WP_Error
+	 */
+	public static function update_plugin( $slug, $backup_id ) {
+		if ( ! FleetPress_Backups::is_slug( $slug ) ) {
+			return new WP_Error( 'fleetpress_invalid_slug', __( 'That is not a valid plugin name.', 'fleetpress-connector' ), array( 'status' => 400 ) );
+		}
+		$file = self::plugin_file( $slug );
+		if ( null === $file ) {
+			return new WP_Error( 'fleetpress_not_found', __( 'That plugin is not installed on this site.', 'fleetpress-connector' ), array( 'status' => 404 ) );
+		}
+		$was_active = is_plugin_active( $file );
+		$version    = static function () use ( $file ) {
+			$data = get_plugin_data( WP_PLUGIN_DIR . '/' . $file, false, false );
+			return (string) $data['Version'];
+		};
+		$result = self::update_with_rollback(
+			'plugin',
+			$slug,
+			$backup_id,
+			$version,
+			static function ( $skin ) use ( $file ) {
+				$upgrader = new Plugin_Upgrader( $skin );
+				return $upgrader->upgrade( $file );
+			}
+		);
+		// A plugin that was switched on stays switched on.
+		if ( ! is_wp_error( $result ) && $was_active && ! is_plugin_active( $file ) && ( $result['success'] || $result['rolled_back'] ) ) {
+			activate_plugin( $file, '', false, true );
+		}
+		return $result;
+	}
+
+	/**
+	 * Updates one theme.
+	 *
+	 * @param mixed $slug      Theme folder name.
+	 * @param mixed $backup_id Backup of this theme.
+	 * @return array|WP_Error
+	 */
+	public static function update_theme( $slug, $backup_id ) {
+		if ( ! FleetPress_Backups::is_slug( $slug ) || ! wp_get_theme( $slug )->exists() ) {
+			return new WP_Error( 'fleetpress_not_found', __( 'That theme is not installed on this site.', 'fleetpress-connector' ), array( 'status' => 404 ) );
+		}
+		return self::update_with_rollback(
+			'theme',
+			$slug,
+			$backup_id,
+			static function () use ( $slug ) {
+				wp_clean_themes_cache( false );
+				return (string) wp_get_theme( $slug )->get( 'Version' );
+			},
+			static function ( $skin ) use ( $slug ) {
+				$upgrader = new Theme_Upgrader( $skin );
+				return $upgrader->upgrade( $slug );
+			}
+		);
+	}
+
+	/**
+	 * Updates WordPress itself. Needs a database backup made just before.
+	 *
+	 * @param mixed $policy    `minor` (security and maintenance releases) or `major` (any).
+	 * @param mixed $backup_id Database backup.
+	 * @return array|WP_Error
+	 */
+	public static function update_core( $policy, $backup_id ) {
+		$ready  = self::filesystem_ready();
+		$backup = self::require_backup( $backup_id, 'db', '' );
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
+		}
+		if ( is_wp_error( $backup ) ) {
+			return $backup;
+		}
+		self::prepare_for_long_work();
+		wp_version_check();
+
+		$from   = (string) get_bloginfo( 'version' );
+		$offers = self::core_offers();
+		$wanted = ( 'major' === $policy ) ? $offers['version'] : ( ( 'minor' === $offers['kind'] ) ? $offers['version'] : $offers['minor'] );
+		if ( null === $wanted ) {
+			return self::result( true, false, $from, $from, __( 'WordPress was already up to date.', 'fleetpress-connector' ), '' );
+		}
+		$update = null;
+		foreach ( (array) get_core_updates() as $candidate ) {
+			if ( isset( $candidate->version, $candidate->response ) && $candidate->version === $wanted && 'upgrade' === $candidate->response ) {
+				$update = $candidate;
+				break;
+			}
+		}
+		if ( null === $update ) {
+			return self::result( false, false, $from, $from, __( 'WordPress could not be updated.', 'fleetpress-connector' ), 'The update offer disappeared.' );
+		}
+
+		$skin     = new FleetPress_Upgrader_Skin();
+		$upgrader = new Core_Upgrader( $skin );
+		$outcome  = $upgrader->upgrade( $update );
+		$detail   = $skin->detail();
+		if ( is_wp_error( $outcome ) || ! $outcome ) {
+			if ( is_wp_error( $outcome ) ) {
+				$detail = trim( $detail . "\n" . implode( "\n", $outcome->get_error_messages() ) );
+			}
+			return self::result( false, false, $from, $from, __( 'WordPress could not be updated.', 'fleetpress-connector' ), $detail );
+		}
+		// The new files may need the database tables brought up to date. This request still
+		// runs the old code, so that is done by the app's next request (see /update/core/database).
+		return self::result( true, false, $from, (string) $outcome, __( 'WordPress was updated.', 'fleetpress-connector' ), $detail );
+	}
+
+	/**
+	 * Brings the database tables up to date after a core update. Runs in its own request,
+	 * so that it uses the new WordPress code.
+	 *
+	 * @return array
+	 */
+	public static function upgrade_database() {
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		wp_upgrade();
+		return array( 'db_version' => (int) get_option( 'db_version' ) );
+	}
+
+	/**
+	 * Updates translations.
+	 *
+	 * @return array|WP_Error
+	 */
+	public static function update_translations() {
+		$ready = self::filesystem_ready();
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
+		}
+		self::prepare_for_long_work();
+		$skin     = new FleetPress_Upgrader_Skin();
+		$upgrader = new Language_Pack_Upgrader( $skin );
+		$outcome  = $upgrader->bulk_upgrade();
+		$failed   = is_wp_error( $outcome ) || $skin->errors;
+		return self::result( ! $failed, false, null, null, $failed ? __( 'Some translations could not be updated.', 'fleetpress-connector' ) : __( 'Translations are up to date.', 'fleetpress-connector' ), $skin->detail() );
+	}
+
+	/**
+	 * Installs (or replaces) a plugin from zip bytes sent by the app.
+	 *
+	 * @param string $bytes    The zip file's contents.
+	 * @param bool   $activate Whether to switch the plugin on afterwards.
+	 * @return array|WP_Error
+	 */
+	public static function install_zip( $bytes, $activate ) {
+		$ready = self::filesystem_ready();
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
+		}
+		if ( '' === $bytes || 'PK' !== substr( $bytes, 0, 2 ) ) {
+			return new WP_Error( 'fleetpress_invalid_zip', __( 'That file is not a plugin zip.', 'fleetpress-connector' ), array( 'status' => 400 ) );
+		}
+		self::prepare_for_long_work();
+		$temp = wp_tempnam( 'fleetpress-plugin.zip' );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file made by wp_tempnam().
+		if ( ! $temp || false === file_put_contents( $temp, $bytes ) ) {
+			return new WP_Error( 'fleetpress_failed', __( 'The site could not save the plugin file.', 'fleetpress-connector' ), array( 'status' => 500 ) );
+		}
+		$skin     = new FleetPress_Upgrader_Skin();
+		$upgrader = new Plugin_Upgrader( $skin );
+		$outcome  = $upgrader->install( $temp, array( 'overwrite_package' => true ) );
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink -- The upgrader usually removes it already.
+		@unlink( $temp );
+		wp_clean_plugins_cache( false );
+		$file    = ( true === $outcome ) ? $upgrader->plugin_info() : false;
+		$success = ( true === $outcome ) && $file && ! $skin->errors;
+		if ( $success && $activate && ! is_plugin_active( $file ) ) {
+			$activated = activate_plugin( $file );
+			$success   = ! is_wp_error( $activated );
+		}
+		return self::result( $success, false, null, null, $success ? __( 'The plugin was installed.', 'fleetpress-connector' ) : __( 'The plugin could not be installed.', 'fleetpress-connector' ), $skin->detail() );
+	}
+}
