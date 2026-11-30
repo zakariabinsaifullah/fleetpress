@@ -19,6 +19,7 @@ src-tauri/gen/schemas
 dev/.keys/
 
 # Generated fixtures and packages
+src-tauri/resources/fleetpress-connector.zip
 dev/fixtures/dist/
 connector-plugin/*.zip
 

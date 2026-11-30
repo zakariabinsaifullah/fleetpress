@@ -4,10 +4,11 @@ import { Link, useParams } from "react-router";
 
 import { ErrorNote } from "@/components/ErrorNote";
 import { PageHeader } from "@/components/PageHeader";
+import { ConnectPlugin } from "@/features/connect/ConnectPlugin";
 import { ConnectSsh } from "@/features/connect/ConnectSsh";
 import { useSite } from "@/features/sites/queries";
 
-/** Connects a saved site. SSH has a guided flow; the plugin flow arrives in Phase 4. */
+/** Connects a saved site, with the guided flow for its connection method. */
 export function ConnectSitePage() {
   const { t } = useTranslation();
   const { id = "" } = useParams();
@@ -31,7 +32,7 @@ export function ConnectSitePage() {
             // Keyed by id so the flow starts fresh for another site.
             <ConnectSsh key={site.data.id} site={site.data} />
           ) : (
-            <ErrorNote error={{ code: "connector_not_available", message: "" }} />
+            <ConnectPlugin key={site.data.id} site={site.data} />
           )}
         </>
       ) : null}

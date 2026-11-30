@@ -265,9 +265,73 @@
       "message": "This backup's file name is not one FleetPress created.",
       "hint": "Refresh the list of backups and try again."
     },
-    "connector_not_available": {
-      "message": "Connecting with the plugin is not available in this version of FleetPress yet.",
-      "hint": "You can switch this site to SSH in its Connection tab, or wait for the plugin connection in a coming version."
+    "connector_not_paired": {
+      "message": "This site is not connected to the FleetPress Connector plugin yet.",
+      "hint": "Open the site's Connection tab and finish connecting."
+    },
+    "connector_unauthorized": {
+      "message": "The site no longer accepts this FleetPress app.",
+      "hint": "Someone may have disconnected the app in WordPress, or the administrator who connected it was removed. Connect the site again with a new pairing code."
+    },
+    "connector_clock_wrong": {
+      "message": "This computer's clock and the site's clock disagree, so the site refused the request.",
+      "hint": "Set this computer's date and time to automatic, then try again."
+    },
+    "connector_not_installed": {
+      "message": "FleetPress could not find the Connector plugin on this site.",
+      "hint": "In WordPress, check under Plugins that FleetPress Connector is installed and activated."
+    },
+    "connector_blocked": {
+      "message": "Something on the site is blocking FleetPress.",
+      "hint": "A security plugin or the host's firewall is probably blocking the WordPress REST API. Allow requests to /wp-json/fleetpress/ in that plugin, or ask your host."
+    },
+    "connector_busy": {
+      "message": "The site is still busy with FleetPress's previous request.",
+      "hint": "Wait a minute and try again."
+    },
+    "connector_timeout": {
+      "message": "The site took too long to answer.",
+      "hint": "Try again. Slow hosting can need a second attempt."
+    },
+    "connector_unreachable": {
+      "message": "FleetPress could not reach the site.",
+      "hint": "Check your internet connection and that the site's address is right."
+    },
+    "connector_redirected": {
+      "message": "The site sent FleetPress to a different address.",
+      "hint": "The site's address may have changed (for example to www or https). Edit the site and use the address shown in the technical details."
+    },
+    "connector_too_old": {
+      "message": "The Connector plugin on this site is too old for this version of FleetPress.",
+      "hint": "Update the FleetPress Connector plugin on the site."
+    },
+    "connector_error": {
+      "message": "The site reported a problem while FleetPress was working.",
+      "hint": "Open the technical details to see what the site said."
+    },
+    "filesystem_credentials_required": {
+      "message": "WordPress on this site asks for FTP details before it can change files, so FleetPress cannot update it.",
+      "hint": "Ask your host to let WordPress write its own files, or connect this site over SSH instead."
+    },
+    "pairing_failed": {
+      "message": "That pairing code did not work.",
+      "hint": "Codes work once and for ten minutes. In WordPress, open Tools → FleetPress, create a new code and type it in."
+    },
+    "pairing_rate_limited": {
+      "message": "Too many pairing attempts.",
+      "hint": "Wait ten minutes, create a new code in WordPress, and try again."
+    },
+    "upload_too_large": {
+      "message": "This file is larger than the site accepts.",
+      "hint": "Ask your host to raise the upload limit (post_max_size), or install the plugin from WordPress itself."
+    },
+    "site_in_maintenance": {
+      "message": "The site is showing WordPress's “briefly unavailable for scheduled maintenance” page.",
+      "hint": "This clears by itself within ten minutes of an update. Try again shortly."
+    },
+    "site_broken": {
+      "message": "The site is showing an error instead of answering FleetPress.",
+      "hint": "Open the site in a browser. If it shows a critical error, a plugin or theme is broken; FleetPress's rescue can switch it off."
     }
   },
   "sites": {
@@ -386,7 +450,6 @@
       "wpPath": "WordPress folder",
       "notSet": "Not set",
       "pendingTitle": "This site is not connected yet",
-      "pendingMessage": "Connecting is not available in this version of FleetPress yet. Your site details are saved and ready.",
       "test": "Test connection",
       "switch": "Switch connection method",
       "switchTitle": "Switch to {{mode}}?",
@@ -400,7 +463,16 @@
       "removeTitle": "Remove FleetPress from the server?",
       "removeMessage": "FleetPress will delete its folder on the server (WP-CLI and the backups FleetPress made) and remove its key from the hosting account. The site stays in your list, but you will need to connect it again.",
       "removeConfirm": "Remove",
-      "pendingMessageSsh": "Connect this site so FleetPress can check it and list its updates."
+      "pendingMessageSsh": "Connect this site so FleetPress can check it and list its updates.",
+      "pendingMessagePlugin": "Connect this site so FleetPress can check it and list its updates.",
+      "connectorVersion": "Connector version",
+      "rescue": "Rescue",
+      "rescueReady": "Ready",
+      "rescueMissing": "Not available",
+      "disconnect": "Disconnect this app",
+      "disconnectTitle": "Disconnect from this site?",
+      "disconnectMessage": "FleetPress will tell the site to forget this app and remove its key from this computer. The plugin stays installed. You will need a new pairing code to connect again.",
+      "disconnectConfirm": "Disconnect"
     },
     "notes": {
       "label": "Notes",
@@ -498,13 +570,12 @@
     },
     "finish": {
       "heading": "Ready to add {{name}}",
-      "pendingNote": "FleetPress will save this site as “Not connected yet”. Connecting is not available in this version of FleetPress yet. Your site details are saved and ready.",
+      "pendingNote": "Next, FleetPress will help you install its plugin on the site and connect.",
       "connection": "Connection",
       "tags": "Tags",
       "tagsHint": "Separate tags with commas, for example: client, shop",
-      "submit": "Add site",
-      "pendingNoteSsh": "Next, FleetPress will help you connect to your server.",
-      "submitSsh": "Add site and connect"
+      "submit": "Add site and connect",
+      "pendingNoteSsh": "Next, FleetPress will help you connect to your server."
     }
   },
   "importSites": {
@@ -532,7 +603,6 @@
       "wordpress": "WordPress",
       "done": "Done"
     },
-    "pluginIntro": "This site uses the plugin connection.",
     "server": {
       "heading": "Where is your site hosted?",
       "intro": "FleetPress needs the SSH details of your hosting account. You can find them in your hosting panel.",
@@ -666,6 +736,37 @@
       "updates_other": "{{count}} updates are waiting.",
       "noUpdates": "Everything is up to date.",
       "finish": "Go to the site"
+    },
+    "plugin": {
+      "steps": {
+        "install": "Plugin",
+        "code": "Code",
+        "done": "Done"
+      },
+      "install": {
+        "heading": "Install the FleetPress Connector on your site",
+        "intro": "The Connector is a small WordPress plugin. It lets FleetPress work with your site over a secure, signed connection, without SSH.",
+        "step1": "Save the plugin file to this computer.",
+        "save": "Save the plugin to Downloads",
+        "saved": "Saved to your Downloads folder as {{name}}.",
+        "step2": "In WordPress, open Plugins → Add New → Upload Plugin. Choose the file, click Install Now, then Activate.",
+        "openUpload": "Open the upload page in WordPress",
+        "next": "The plugin is activated"
+      },
+      "code": {
+        "heading": "Enter the pairing code",
+        "intro": "In WordPress, open Tools → FleetPress and click “Connect a FleetPress app”. Type the code it shows here.",
+        "openTools": "Open Tools → FleetPress",
+        "label": "Pairing code",
+        "hint": "8 letters and numbers, for example ABCD-2345. It works once, for ten minutes.",
+        "submit": "Connect",
+        "connecting": "Connecting…"
+      },
+      "done": {
+        "rescueReady": "Rescue is ready: FleetPress can switch off a broken plugin even when the site is down.",
+        "rescueMissing": "Rescue is not available on this site, because WordPress could not write to its must-use plugins folder. Updates still work, but if an update takes the site fully down you would fix it by hand. The Tools → FleetPress page in WordPress has a “Try again” button.",
+        "dbBackupMissing": "This site cannot back up its database, so FleetPress will not update WordPress itself here. Plugins and themes can still be updated."
+      }
     }
   }
 }

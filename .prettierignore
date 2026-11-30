@@ -5,3 +5,5 @@ pnpm-lock.yaml
 src-tauri/gen
 src/components/ui
 *.md
+dev/fixtures/signing-vectors.json
+src-tauri/resources

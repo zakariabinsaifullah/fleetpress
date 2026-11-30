@@ -52,12 +52,14 @@ pub async fn switch_site_connection(
     mode: ConnectionMode,
 ) -> AppResult<Site> {
     state.ssh.forget(&id).await;
+    forget_on_site(&state, &id).await;
     sites::switch_connection(&state.db, &id, mode).await
 }
 
 #[tauri::command]
 pub async fn delete_site(state: State<'_, AppState>, id: String) -> AppResult<()> {
     state.ssh.forget(&id).await;
+    forget_on_site(&state, &id).await;
     sites::delete(&state.db, state.secrets.as_ref(), &id).await
 }
 
@@ -69,4 +71,26 @@ pub async fn import_sites(state: State<'_, AppState>, csv: String) -> AppResult<
 #[tauri::command]
 pub async fn site_history(state: State<'_, AppState>, id: String) -> AppResult<Vec<RunSite>> {
     db::runs::history_for_site(&state.db, &id, HISTORY_LIMIT).await
+}
+
+/// Before a plugin site is deleted or switched to SSH: tell the site to forget this app
+/// and remove the signing key. Best effort; an unreachable site does not block the change.
+async fn forget_on_site(state: &AppState, id: &str) {
+    let is_paired = db::sites::find(&state.db, id)
+        .await
+        .ok()
+        .flatten()
+        .is_some_and(|site| {
+            site.connection_mode == ConnectionMode::Connector && site.connector_key_ref.is_some()
+        });
+    if is_paired
+        && let Err(error) =
+            crate::transport::connector::pair::unpair(&state.db, state.secrets.as_ref(), id).await
+    {
+        tracing::warn!(
+            site_id = id,
+            code = error.code(),
+            "could not unpair before the change"
+        );
+    }
 }

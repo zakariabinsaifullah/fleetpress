@@ -140,7 +140,24 @@ pub mod code {
     pub const BACKUP_FAILED: &str = "backup_failed";
     pub const RESTORE_FAILED: &str = "restore_failed";
     pub const INVALID_BACKUP: &str = "invalid_backup";
-    pub const CONNECTOR_NOT_AVAILABLE: &str = "connector_not_available";
+
+    pub const CONNECTOR_NOT_PAIRED: &str = "connector_not_paired";
+    pub const CONNECTOR_UNAUTHORIZED: &str = "connector_unauthorized";
+    pub const CONNECTOR_CLOCK_WRONG: &str = "connector_clock_wrong";
+    pub const CONNECTOR_NOT_INSTALLED: &str = "connector_not_installed";
+    pub const CONNECTOR_BLOCKED: &str = "connector_blocked";
+    pub const CONNECTOR_BUSY: &str = "connector_busy";
+    pub const CONNECTOR_TIMEOUT: &str = "connector_timeout";
+    pub const CONNECTOR_UNREACHABLE: &str = "connector_unreachable";
+    pub const CONNECTOR_REDIRECTED: &str = "connector_redirected";
+    pub const CONNECTOR_TOO_OLD: &str = "connector_too_old";
+    pub const CONNECTOR_ERROR: &str = "connector_error";
+    pub const FILESYSTEM_CREDENTIALS_REQUIRED: &str = "filesystem_credentials_required";
+    pub const PAIRING_FAILED: &str = "pairing_failed";
+    pub const PAIRING_RATE_LIMITED: &str = "pairing_rate_limited";
+    pub const UPLOAD_TOO_LARGE: &str = "upload_too_large";
+    pub const SITE_IN_MAINTENANCE: &str = "site_in_maintenance";
+    pub const SITE_BROKEN: &str = "site_broken";
 
     pub const ALL: &[&str] = &[
         INVALID_BACKUP_RETENTION,
@@ -186,7 +203,23 @@ pub mod code {
         BACKUP_FAILED,
         RESTORE_FAILED,
         INVALID_BACKUP,
-        CONNECTOR_NOT_AVAILABLE,
+        CONNECTOR_NOT_PAIRED,
+        CONNECTOR_UNAUTHORIZED,
+        CONNECTOR_CLOCK_WRONG,
+        CONNECTOR_NOT_INSTALLED,
+        CONNECTOR_BLOCKED,
+        CONNECTOR_BUSY,
+        CONNECTOR_TIMEOUT,
+        CONNECTOR_UNREACHABLE,
+        CONNECTOR_REDIRECTED,
+        CONNECTOR_TOO_OLD,
+        CONNECTOR_ERROR,
+        FILESYSTEM_CREDENTIALS_REQUIRED,
+        PAIRING_FAILED,
+        PAIRING_RATE_LIMITED,
+        UPLOAD_TOO_LARGE,
+        SITE_IN_MAINTENANCE,
+        SITE_BROKEN,
     ];
 }
 

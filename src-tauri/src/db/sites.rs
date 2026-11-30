@@ -309,6 +309,62 @@ pub async fn record_inventory(
     require_one(result.rows_affected())
 }
 
+/// What pairing with the connector plugin produced.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConnectorPairing<'a> {
+    /// Where the signing key is in the keychain.
+    pub key_ref: &'a str,
+    pub key_id: &'a str,
+    pub site_id: &'a str,
+    pub version: &'a str,
+    pub route_style: RouteStyle,
+}
+
+/// Stores the result of pairing with the connector plugin.
+pub async fn set_connector(db: &Db, id: &str, pairing: &ConnectorPairing<'_>) -> AppResult<()> {
+    let result = sqlx::query(
+        "UPDATE sites SET connector_key_ref = ?, connector_key_id = ?, connector_site_id = ?, connector_version = ?,
+                          connector_route_style = ?, updated_at = ?
+         WHERE id = ?",
+    )
+    .bind(pairing.key_ref)
+    .bind(pairing.key_id)
+    .bind(pairing.site_id)
+    .bind(pairing.version)
+    .bind(pairing.route_style)
+    .bind(clock::now())
+    .bind(id)
+    .execute(db.pool())
+    .await?;
+    require_one(result.rows_affected())
+}
+
+/// Forgets the pairing. The site goes back to "not connected yet".
+pub async fn clear_connector(db: &Db, id: &str) -> AppResult<()> {
+    let result = sqlx::query(
+        "UPDATE sites SET connector_key_ref = NULL, connector_key_id = NULL, connector_site_id = NULL,
+                          connector_version = NULL, connector_route_style = NULL, connection_status = 'pending',
+                          updated_at = ?
+         WHERE id = ?",
+    )
+    .bind(clock::now())
+    .bind(id)
+    .execute(db.pool())
+    .await?;
+    require_one(result.rows_affected())
+}
+
+/// Records the connector version a site reports.
+pub async fn set_connector_version(db: &Db, id: &str, version: &str) -> AppResult<()> {
+    let result = sqlx::query("UPDATE sites SET connector_version = ?, updated_at = ? WHERE id = ?")
+        .bind(version)
+        .bind(clock::now())
+        .bind(id)
+        .execute(db.pool())
+        .await?;
+    require_one(result.rows_affected())
+}
+
 /// Sets or clears the "needs attention" reason.
 pub async fn set_needs_attention(db: &Db, id: &str, reason: Option<&str>) -> AppResult<()> {
     let result = sqlx::query("UPDATE sites SET needs_attention = ?, updated_at = ? WHERE id = ?")
@@ -591,6 +647,51 @@ pub(crate) mod tests {
             ),
             (4, true, true)
         );
+    }
+
+    #[tokio::test]
+    async fn stores_and_clears_a_connector_pairing() {
+        let db = Db::in_memory().await.expect("db");
+        let site = insert(&db, &new_site("Beta", ConnectionMode::Connector))
+            .await
+            .expect("insert");
+        let pairing = ConnectorPairing {
+            key_ref: "connector:beta",
+            key_id: "0123456789abcdef",
+            site_id: "1033a674-8f5a-46fa-aad2-01b3ddf30678",
+            version: "0.1.0",
+            route_style: RouteStyle::Query,
+        };
+        set_connector(&db, &site.id, &pairing).await.expect("pair");
+        set_connection_status(&db, &site.id, ConnectionStatus::Connected)
+            .await
+            .expect("status");
+        set_connector_version(&db, &site.id, "0.2.0")
+            .await
+            .expect("version");
+
+        let paired = get(&db, &site.id).await.expect("get");
+        assert_eq!(paired.connector_key_ref.as_deref(), Some("connector:beta"));
+        assert_eq!(
+            (
+                paired.connector_key_id.as_deref(),
+                paired.connector_version.as_deref()
+            ),
+            (Some("0123456789abcdef"), Some("0.2.0"))
+        );
+        assert_eq!(paired.connector_route_style, Some(RouteStyle::Query));
+
+        clear_connector(&db, &site.id).await.expect("unpair");
+        let cleared = get(&db, &site.id).await.expect("get");
+        assert_eq!(
+            (
+                cleared.connector_key_ref,
+                cleared.connector_key_id,
+                cleared.connector_route_style
+            ),
+            (None, None, None)
+        );
+        assert_eq!(cleared.connection_status, ConnectionStatus::Pending);
     }
 
     #[tokio::test]

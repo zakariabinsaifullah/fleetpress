@@ -92,6 +92,35 @@ class FleetPress_Updater {
 	}
 
 	/**
+	 * Checks the site after its code changed.
+	 *
+	 * PHP's opcache can keep serving the old code for a few seconds after files change
+	 * (`opcache.revalidate_freq`), so a check made at once can pass while the site is
+	 * about to break. The cache is told to forget the changed files, and a check that
+	 * passes is made a second time after that window.
+	 *
+	 * @param string $changed_dir A folder whose PHP files changed.
+	 * @return array{works: bool, ok: bool, status: int}
+	 */
+	public static function loopback_after_change( $changed_dir ) {
+		if ( function_exists( 'wp_opcache_invalidate_directory' ) && is_dir( $changed_dir . '/plugins' ) ) {
+			// Cheap and targeted: WordPress already did this for the folder it replaced.
+			clearstatcache();
+		}
+		$check = self::loopback();
+		if ( ! $check['works'] || ! $check['ok'] ) {
+			return $check;
+		}
+		$opcache_on = function_exists( 'opcache_get_status' ) && filter_var( ini_get( 'opcache.enable' ), FILTER_VALIDATE_BOOLEAN );
+		if ( $opcache_on ) {
+			$window = max( (int) ini_get( 'opcache.revalidate_freq' ), (int) ini_get( 'opcache.file_update_protection' ) );
+			sleep( min( 5, max( 1, $window + 1 ) ) );
+			$check = self::loopback();
+		}
+		return $check;
+	}
+
+	/**
 	 * Whether this site can check itself, remembered for an hour.
 	 *
 	 * @return bool
@@ -161,6 +190,32 @@ class FleetPress_Updater {
 	}
 
 	/**
+	 * The update WordPress knows about for a plugin or theme, if it is newer than what is installed.
+	 *
+	 * Updates that can be installed are under `response`. Updates WordPress holds back,
+	 * because they need a newer WordPress or PHP, are under `no_update` with the newer
+	 * version number; those are reported too, marked as blocked.
+	 *
+	 * @param object|false $updates   The `update_plugins` or `update_themes` site transient.
+	 * @param string       $key       Plugin file or theme stylesheet.
+	 * @param string       $installed Installed version.
+	 * @return object|array|null
+	 */
+	private static function offer_for( $updates, $key, $installed ) {
+		if ( isset( $updates->response[ $key ] ) ) {
+			return $updates->response[ $key ];
+		}
+		if ( isset( $updates->no_update[ $key ] ) ) {
+			$held    = (array) $updates->no_update[ $key ];
+			$version = isset( $held['new_version'] ) ? (string) $held['new_version'] : '';
+			if ( '' !== $version && version_compare( $version, $installed, '>' ) ) {
+				return $updates->no_update[ $key ];
+			}
+		}
+		return null;
+	}
+
+	/**
 	 * The WordPress core updates on offer: array( newest version, kind, newest minor version ).
 	 *
 	 * @return array{version: string|null, kind: string|null, minor: string|null}
@@ -212,7 +267,7 @@ class FleetPress_Updater {
 
 		$plugins = array();
 		foreach ( get_plugins() as $file => $data ) {
-			$offer     = isset( $plugin_updates->response[ $file ] ) ? $plugin_updates->response[ $file ] : null;
+			$offer     = self::offer_for( $plugin_updates, $file, (string) $data['Version'] );
 			$plugins[] = array(
 				'slug'                  => self::plugin_slug( $file ),
 				'name'                  => (string) $data['Name'],
@@ -228,7 +283,8 @@ class FleetPress_Updater {
 		$active = get_stylesheet();
 		$parent = get_template();
 		foreach ( wp_get_themes() as $stylesheet => $theme ) {
-			$offer    = isset( $theme_updates->response[ $stylesheet ] ) ? $theme_updates->response[ $stylesheet ] : null;
+			$offer    = self::offer_for( $theme_updates, $stylesheet, (string) $theme->get( 'Version' ) );
+			$offer    = ( null === $offer ) ? null : (array) $offer;
 			$themes[] = array(
 				'slug'                  => (string) $stylesheet,
 				'name'                  => (string) $theme->get( 'Name' ),
@@ -299,11 +355,13 @@ class FleetPress_Updater {
 	 * @param string   $kind      plugin or theme.
 	 * @param string   $slug      Slug.
 	 * @param mixed    $backup_id The backup made just before, by the app.
-	 * @param callable $version   Returns the installed version.
-	 * @param callable $upgrade   Runs the upgrader with the given skin and returns its result.
+	 * @param callable      $version   Returns the installed version.
+	 * @param callable      $upgrade   Runs the upgrader with the given skin and returns its result.
+	 * @param callable|null $settle    Runs right after the upgrade and before the site is checked,
+	 *                                 to put things back the way they were (a plugin switched on again).
 	 * @return array|WP_Error
 	 */
-	private static function update_with_rollback( $kind, $slug, $backup_id, callable $version, callable $upgrade ) {
+	private static function update_with_rollback( $kind, $slug, $backup_id, callable $version, callable $upgrade, $settle = null ) {
 		$ready  = self::filesystem_ready();
 		$backup = self::require_backup( $backup_id, $kind, $slug );
 		if ( is_wp_error( $ready ) ) {
@@ -322,6 +380,10 @@ class FleetPress_Updater {
 		$outcome   = call_user_func( $upgrade, $skin );
 		wp_clean_plugins_cache( false );
 		wp_clean_themes_cache( false );
+		if ( is_callable( $settle ) ) {
+			// Before the check below, so that the check sees the site as visitors will.
+			call_user_func( $settle );
+		}
 		$to     = call_user_func( $version );
 		$detail = $skin->detail();
 
@@ -333,7 +395,7 @@ class FleetPress_Updater {
 		}
 
 		if ( $can_check && $before['ok'] ) {
-			$after = self::loopback();
+			$after = self::loopback_after_change( WP_CONTENT_DIR );
 			if ( $after['works'] && ! $after['ok'] ) {
 				$restored = FleetPress_Backups::restore( $backup_id );
 				$detail   = trim( $detail . "\n" . sprintf( 'The site answered %d after the update.', $after['status'] ) );
@@ -368,7 +430,7 @@ class FleetPress_Updater {
 			$data = get_plugin_data( WP_PLUGIN_DIR . '/' . $file, false, false );
 			return (string) $data['Version'];
 		};
-		$result = self::update_with_rollback(
+		return self::update_with_rollback(
 			'plugin',
 			$slug,
 			$backup_id,
@@ -376,13 +438,15 @@ class FleetPress_Updater {
 			static function ( $skin ) use ( $file ) {
 				$upgrader = new Plugin_Upgrader( $skin );
 				return $upgrader->upgrade( $file );
+			},
+			// WordPress switches an active plugin off before updating it. Switch it back on
+			// (quietly: it was already activated once) so the new version really runs.
+			static function () use ( $file, $was_active ) {
+				if ( $was_active && ! is_plugin_active( $file ) && file_exists( WP_PLUGIN_DIR . '/' . $file ) ) {
+					activate_plugin( $file, '', false, true );
+				}
 			}
 		);
-		// A plugin that was switched on stays switched on.
-		if ( ! is_wp_error( $result ) && $was_active && ! is_plugin_active( $file ) && ( $result['success'] || $result['rolled_back'] ) ) {
-			activate_plugin( $file, '', false, true );
-		}
-		return $result;
 	}
 
 	/**

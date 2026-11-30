@@ -752,8 +752,13 @@ async fn backs_up_the_database_themes_and_clears_maintenance_mode() {
         "no cache plugins are installed on the test site"
     );
 
+    let wrong_backup = site
+        .update_core(CorePolicy::None, &theme_backup)
+        .await
+        .expect_err("needs a database backup");
+    assert_eq!(wrong_backup.code(), "internal");
     let off = site
-        .update_core(CorePolicy::None)
+        .update_core(CorePolicy::None, &database)
         .await
         .expect("core updates off");
     assert!(

@@ -58,8 +58,9 @@ pub trait SiteConnection: Send + Sync {
     async fn list_backups(&self) -> AppResult<Vec<BackupRef>>;
     async fn delete_backup(&self, backup: &BackupRef) -> AppResult<()>;
 
-    async fn update_core(&self, policy: CorePolicy) -> AppResult<UpdateResult>;
-    /// Updating takes the backup made just before, so "backup first" cannot be skipped.
+    /// Every update takes the backup made just before, so "backup first" cannot be skipped.
+    /// A core update takes a database backup.
+    async fn update_core(&self, policy: CorePolicy, backup: &BackupRef) -> AppResult<UpdateResult>;
     async fn update_plugin(&self, slug: &str, backup: &BackupRef) -> AppResult<UpdateResult>;
     async fn update_theme(&self, slug: &str, backup: &BackupRef) -> AppResult<UpdateResult>;
     async fn update_translations(&self) -> AppResult<UpdateResult>;

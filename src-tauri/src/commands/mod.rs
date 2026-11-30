@@ -2,5 +2,6 @@
 //! No SQL, SSH or HTTP here.
 
 pub mod connection;
+pub mod connector;
 pub mod settings;
 pub mod sites;

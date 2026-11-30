@@ -10,7 +10,7 @@ use crate::error::{AppError, AppResult, code};
 use crate::settings;
 use crate::state::AppState;
 use crate::transport::types::{BackupRef, ConnectionReport};
-use crate::transport::{ConnectionMode, SiteConnection, ssh};
+use crate::transport::{ConnectionMode, SiteConnection, connector, ssh};
 
 /// Opens the right kind of connection for a site.
 pub async fn open(state: &AppState, site: &Site) -> AppResult<Box<dyn SiteConnection>> {
@@ -21,16 +21,19 @@ pub async fn open(state: &AppState, site: &Site) -> AppResult<Box<dyn SiteConnec
                 .site(&state.db, state.secrets.as_ref(), site)
                 .await?,
         )),
-        ConnectionMode::Connector => Err(AppError::Site {
-            code: code::CONNECTOR_NOT_AVAILABLE,
-            message:
-                "Connecting with the plugin is not available in this version of FleetPress yet."
-                    .into(),
-            hint: Some(
-                "You can switch this site to SSH in its Connection tab, or wait for the plugin connection in a coming version.",
-            ),
-            detail: None,
-        }),
+        ConnectionMode::Connector => {
+            let client = connector::pair::client_for(state.secrets.as_ref(), site)?;
+            // What the site reported at its last test; conservative until then.
+            let capabilities = site
+                .capabilities
+                .clone()
+                .and_then(|stored| serde_json::from_value(stored).ok())
+                .unwrap_or(connector::connection::BASE_CAPABILITIES);
+            Ok(Box::new(connector::connection::ConnectorConnection::new(
+                client,
+                capabilities,
+            )))
+        }
     }
 }
 
@@ -63,7 +66,7 @@ pub async fn test(state: &AppState, site_id: &str) -> AppResult<ConnectionReport
             // A site that was never set up stays "not connected yet" rather than "problem".
             let never_set_up = matches!(
                 error.code(),
-                code::SSH_NOT_CONFIGURED | code::CONNECTOR_NOT_AVAILABLE
+                code::SSH_NOT_CONFIGURED | code::CONNECTOR_NOT_PAIRED
             );
             if !never_set_up {
                 db::sites::set_connection_status(&state.db, site_id, ConnectionStatus::Error)

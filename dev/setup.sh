@@ -89,6 +89,9 @@ HTACCESS
     wp plugin install "${entry%%:*}" --version="${entry##*:}" --force --activate --skip-plugins
   done
 
+  # Akismet comes with WordPress. Pin it to an old version too, left switched off.
+  wp plugin install akismet --version=5.5 --force --skip-plugins
+
   step "$service: FP Breaker 1.0 and the dev update offer"
   run_in "$service" "$user" sh -c '
     mkdir -p wp-content/mu-plugins wp-content/uploads/fleetpress-fixtures &&
@@ -103,6 +106,12 @@ HTACCESS
 
 setup_site wp-ssh fleet http://localhost:8081 wp_ssh "FleetPress SSH test site"
 setup_site wp-plugin www-data http://localhost:8082 wp_plugin "FleetPress Plugin test site"
+
+step "wp-plugin: activate the FleetPress Connector"
+# The plugin folder is mounted from connector-plugin/fleetpress-connector in this repo.
+run_in wp-plugin www-data wp plugin activate fleetpress-connector --skip-plugins
+# Pairing attempts are limited per address; start each setup with a clean slate.
+run_in wp-plugin www-data wp transient delete --all --skip-plugins >/dev/null
 
 step "wp-ssh: install the dev public key for user fleet"
 compose exec -T -u fleet wp-ssh sh -c '

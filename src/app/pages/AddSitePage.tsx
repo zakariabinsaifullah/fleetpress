@@ -73,11 +73,7 @@ export function AddSitePage() {
           url={checkedUrl}
           mode={mode}
           onBack={() => setStep(1)}
-          onCreated={(site) =>
-            void navigate(site.connectionMode === "ssh" ? `/sites/${site.id}/connect` : `/sites/${site.id}`, {
-              replace: true,
-            })
-          }
+          onCreated={(site) => void navigate(`/sites/${site.id}/connect`, { replace: true })}
         />
       ) : null}
     </div>

@@ -19,8 +19,7 @@ interface StepFinishProps {
 }
 
 /**
- * Step 3: review and save. An SSH site then goes straight on to the connect steps.
- * The plugin connection is built in Phase 4, so a plugin site is saved as "Not connected yet".
+ * Step 3: review and save. The site then goes straight on to the connect steps for its mode.
  */
 export function StepFinish({ name, url, mode, onBack, onCreated }: StepFinishProps) {
   const { t } = useTranslation();
@@ -65,7 +64,7 @@ export function StepFinish({ name, url, mode, onBack, onCreated }: StepFinishPro
           {t("common.back")}
         </Button>
         <Button type="submit" disabled={create.isPending}>
-          {mode === "ssh" ? t("wizard.finish.submitSsh") : t("wizard.finish.submit")}
+          {t("wizard.finish.submit")}
         </Button>
       </div>
     </form>

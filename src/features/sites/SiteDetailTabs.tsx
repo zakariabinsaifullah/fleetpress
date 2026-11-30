@@ -39,22 +39,20 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 /** Shown wherever something needs a connection the site does not have yet. */
 export function NotConnectedNote({ site }: { site: Site }) {
   const { t } = useTranslation();
-  // SSH sites can be connected now. The plugin connection is built in Phase 4.
-  const canConnect = site.connectionMode === "ssh";
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
       <Info className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="font-medium">{t("siteDetail.connection.pendingTitle")}</p>
         <p className="mt-1 text-muted-foreground">
-          {canConnect ? t("siteDetail.connection.pendingMessageSsh") : t("errors.connector_not_available.message")}
+          {site.connectionMode === "ssh"
+            ? t("siteDetail.connection.pendingMessageSsh")
+            : t("siteDetail.connection.pendingMessagePlugin")}
         </p>
       </div>
-      {canConnect ? (
-        <Button asChild>
-          <Link to={`/sites/${site.id}/connect`}>{t("siteDetail.connection.connect")}</Link>
-        </Button>
-      ) : null}
+      <Button asChild>
+        <Link to={`/sites/${site.id}/connect`}>{t("siteDetail.connection.connect")}</Link>
+      </Button>
     </div>
   );
 }
@@ -134,16 +132,18 @@ export function ConnectionTab({ site }: { site: Site }) {
   const other: ConnectionMode = site.connectionMode === "ssh" ? "connector" : "ssh";
   const otherName = t(`sites.mode.${other}`);
   const notSet = <span className="text-muted-foreground">{t("siteDetail.connection.notSet")}</span>;
-  // "Set up" means the wizard was finished at least once, whatever the last test said.
-  const isSetUp = site.connectionMode === "ssh" && site.wpPath !== null;
+  const isSsh = site.connectionMode === "ssh";
+  // "Set up" means the connect steps were finished at least once, whatever the last test said.
+  const isSetUp = isSsh ? site.wpPath !== null : site.connectorKeyId !== null;
 
   /** Reloads the site after something on the backend changed it. */
   const reload = () => {
     void queryClient.invalidateQueries({ queryKey: ["sites"] });
   };
   const test = useMutation({ mutationFn: () => api.testSiteConnection(site.id), onSettled: reload });
+  // SSH: remove FleetPress's folder and key from the server. Plugin: tell the site to forget this app.
   const remove = useMutation({
-    mutationFn: () => api.sshRemoveFromServer(site.id),
+    mutationFn: () => (isSsh ? api.sshRemoveFromServer(site.id) : api.connectorUnpair(site.id)),
     onSuccess: () => {
       reload();
       setConfirming(null);
@@ -160,14 +160,25 @@ export function ConnectionTab({ site }: { site: Site }) {
         <Fact label={t("siteDetail.connection.status")}>
           <StatusLabel status={site.connectionStatus} />
         </Fact>
-        {site.connectionMode === "ssh" ? (
+        {isSsh ? (
           <>
             <Fact label={t("siteDetail.connection.sshHost")}>{site.sshHost ?? notSet}</Fact>
             <Fact label={t("siteDetail.connection.sshUser")}>{site.sshUser ?? notSet}</Fact>
             <Fact label={t("siteDetail.connection.sshPort")}>{site.sshPort}</Fact>
             <Fact label={t("siteDetail.connection.wpPath")}>{site.wpPath ?? notSet}</Fact>
           </>
-        ) : null}
+        ) : (
+          <>
+            <Fact label={t("siteDetail.connection.connectorVersion")}>{site.connectorVersion ?? notSet}</Fact>
+            {site.capabilities ? (
+              <Fact label={t("siteDetail.connection.rescue")}>
+                {site.capabilities.rescue
+                  ? t("siteDetail.connection.rescueReady")
+                  : t("siteDetail.connection.rescueMissing")}
+              </Fact>
+            ) : null}
+          </>
+        )}
       </Facts>
 
       {test.data ? (
@@ -208,7 +219,7 @@ export function ConnectionTab({ site }: { site: Site }) {
               setConfirming("remove");
             }}
           >
-            {t("siteDetail.connection.remove")}
+            {isSsh ? t("siteDetail.connection.remove") : t("siteDetail.connection.disconnect")}
           </Button>
         ) : null}
       </div>
@@ -226,9 +237,9 @@ export function ConnectionTab({ site }: { site: Site }) {
       <ConfirmDialog
         open={confirming === "remove"}
         onOpenChange={(open) => setConfirming(open ? "remove" : null)}
-        title={t("siteDetail.connection.removeTitle")}
-        message={t("siteDetail.connection.removeMessage")}
-        confirmLabel={t("siteDetail.connection.removeConfirm")}
+        title={isSsh ? t("siteDetail.connection.removeTitle") : t("siteDetail.connection.disconnectTitle")}
+        message={isSsh ? t("siteDetail.connection.removeMessage") : t("siteDetail.connection.disconnectMessage")}
+        confirmLabel={isSsh ? t("siteDetail.connection.removeConfirm") : t("siteDetail.connection.disconnectConfirm")}
         destructive
         busy={remove.isPending}
         error={remove.error}

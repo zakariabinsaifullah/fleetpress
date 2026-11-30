@@ -186,7 +186,12 @@ impl SiteConnection for SshSite {
         self.delete_backup_file(backup).await
     }
 
-    async fn update_core(&self, policy: CorePolicy) -> AppResult<UpdateResult> {
+    async fn update_core(&self, policy: CorePolicy, backup: &BackupRef) -> AppResult<UpdateResult> {
+        if backup.kind != BackupKind::Db {
+            return Err(AppError::Internal(
+                "a WordPress update needs a database backup".into(),
+            ));
+        }
         let from = self.core_version().await?;
         let update = match policy {
             CorePolicy::None => {

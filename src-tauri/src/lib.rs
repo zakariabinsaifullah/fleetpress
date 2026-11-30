@@ -18,6 +18,8 @@ use crate::state::AppState;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Used from Rust only (open a wp-admin page, show a saved file); the webview has no permission for it.
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let paths = app.path();
             // Logging comes first so that everything after it is recorded. The app still
@@ -61,6 +63,10 @@ pub fn run() {
             commands::connection::list_site_backups,
             commands::connection::delete_site_backup,
             commands::connection::clean_site_backups,
+            commands::connector::save_connector_plugin,
+            commands::connector::open_site_admin,
+            commands::connector::connector_pair,
+            commands::connector::connector_unpair,
         ])
         .run(tauri::generate_context!())
         .expect("error while running FleetPress");

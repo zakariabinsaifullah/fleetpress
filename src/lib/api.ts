@@ -182,6 +182,15 @@ export interface WpCandidate {
   matches: boolean;
 }
 
+/** Mirrors `commands::connector::SavedPlugin`. */
+export interface SavedPlugin {
+  fileName: string;
+  folder: string;
+}
+
+/** Mirrors `commands::connector::AdminPage`: the wp-admin pages the wizard can open. */
+export type AdminPage = "uploadPlugin" | "fleetpressTools";
+
 /** Mirrors `sites::CreateSite`. */
 export interface CreateSite {
   name: string;
@@ -308,6 +317,14 @@ export const api = {
   sshFindWordpress: (id: string): Promise<WpCandidate[]> => invoke("ssh_find_wordpress", { id }),
   sshChooseWordpress: (id: string, path: string): Promise<Site> => invoke("ssh_choose_wordpress", { id, path }),
   sshRemoveFromServer: (id: string): Promise<Site> => invoke("ssh_remove_from_server", { id }),
+
+  // --- Connecting with the Connector plugin ---
+  /** Saves the bundled plugin zip to the Downloads folder and shows it in the file manager. */
+  saveConnectorPlugin: (): Promise<SavedPlugin> => invoke("save_connector_plugin"),
+  /** Opens one of the site's wp-admin pages in the browser. The address is built by the backend. */
+  openSiteAdmin: (id: string, page: AdminPage): Promise<void> => invoke("open_site_admin", { id, page }),
+  connectorPair: (id: string, code: string): Promise<Site> => invoke("connector_pair", { id, code }),
+  connectorUnpair: (id: string): Promise<Site> => invoke("connector_unpair", { id }),
 
   // --- Using a connection (both modes) ---
   testSiteConnection: (id: string): Promise<ConnectionReport> => invoke("test_site_connection", { id }),
