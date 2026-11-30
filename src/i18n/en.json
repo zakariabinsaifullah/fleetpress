@@ -1,0 +1,52 @@
+{
+  "app": {
+    "name": "FleetPress",
+    "tagline": "Keep your WordPress sites updated and healthy",
+    "version": "Version {{version}}"
+  },
+  "nav": {
+    "label": "Main menu",
+    "dashboard": "Dashboard",
+    "sites": "Sites",
+    "runs": "Runs",
+    "settings": "Settings",
+    "help": "Help"
+  },
+  "pages": {
+    "dashboard": {
+      "title": "Dashboard",
+      "description": "The health of your sites and their available updates will show up here."
+    },
+    "sites": {
+      "title": "Sites",
+      "description": "The WordPress sites you add will be listed here."
+    },
+    "runs": {
+      "title": "Runs",
+      "description": "Every check and update you run will be listed here."
+    },
+    "help": {
+      "title": "Help",
+      "description": "Guides and answers to common questions will live here."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Choose how FleetPress looks and which language it uses.",
+    "language": {
+      "label": "Language",
+      "description": "The language FleetPress uses on every screen."
+    },
+    "theme": {
+      "label": "Appearance",
+      "description": "Light, dark, or the same as your computer.",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "Same as computer"
+    }
+  },
+  "languages": {
+    "en": "English",
+    "bn": "বাংলা"
+  }
+}

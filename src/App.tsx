@@ -1,9 +1,36 @@
-function App() {
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { HashRouter, Navigate, Route, Routes } from "react-router";
+
+import { AppShell } from "@/app/AppShell";
+import { DashboardPage } from "@/app/pages/DashboardPage";
+import { HelpPage } from "@/app/pages/HelpPage";
+import { RunsPage } from "@/app/pages/RunsPage";
+import { SettingsPage } from "@/app/pages/SettingsPage";
+import { SitesPage } from "@/app/pages/SitesPage";
+import { ThemeProvider } from "@/components/ThemeProvider";
+
+const queryClient = new QueryClient({
+  // Data comes from the local backend, not a network API.
+  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+});
+
+export default function App() {
   return (
-    <main>
-      <h1>FleetPress</h1>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <HashRouter>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route index element={<DashboardPage />} />
+              <Route path="sites" element={<SitesPage />} />
+              <Route path="runs" element={<RunsPage />} />
+              <Route path="settings" element={<SettingsPage />} />
+              <Route path="help" element={<HelpPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
+        </HashRouter>
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }
-
-export default App;
