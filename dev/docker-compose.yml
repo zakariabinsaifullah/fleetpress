@@ -1,0 +1,67 @@
+# Local test WordPress sites for FleetPress. Dev only: the passwords here are public.
+# Every port is bound to 127.0.0.1 so nothing is reachable from the network.
+#
+#   docker compose -f dev/docker-compose.yml up -d    then    ./dev/setup.sh
+#   docker compose -f dev/docker-compose.yml down -v  wipes both sites
+name: fleetpress-dev
+
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: fleetpress-dev
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping -uroot -pfleetpress-dev --silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # SSH mode: WordPress + sshd + WP-CLI. SSH user `fleet` on port 2222.
+  wp-ssh:
+    build:
+      context: ./wp
+      target: ssh
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      FP_PORT: "8081"
+    ports:
+      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:2222:22"
+    volumes:
+      - wp-ssh-html:/var/www/html
+      - wp-ssh-home:/home/fleet
+      - ./fixtures:/fixtures:ro
+    healthcheck: &wp-health
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:$${FP_PORT}/wp-admin/install.php"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  # Plugin mode: plain WordPress with the connector plugin folder mounted in.
+  wp-plugin:
+    build:
+      context: ./wp
+      target: base
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      FP_PORT: "8082"
+    ports:
+      - "127.0.0.1:8082:8082"
+    volumes:
+      - wp-plugin-html:/var/www/html
+      - ../connector-plugin/fleetpress-connector:/var/www/html/wp-content/plugins/fleetpress-connector
+      - ./fixtures:/fixtures:ro
+    healthcheck: *wp-health
+
+volumes:
+  db-data:
+  wp-ssh-html:
+  wp-ssh-home:
+  wp-plugin-html:

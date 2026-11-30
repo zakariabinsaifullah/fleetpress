@@ -19,7 +19,7 @@ src-tauri/gen/schemas
 dev/.keys/
 
 # Generated fixtures and packages
-dev/fixtures/*.zip
+dev/fixtures/dist/
 connector-plugin/*.zip
 
 # Logs

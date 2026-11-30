@@ -15,7 +15,7 @@
 
 | Phase | What | Tasks done | Status | Exit verified |
 |---|---|---|---|---|
-| 0 | Scaffold and dev environment | 6 / 8 | In progress | |
+| 0 | Scaffold and dev environment | 7 / 8 | In progress | |
 | 1 | Data layer, secrets, settings | 0 / 7 | Not started | |
 | 2 | Sites UI and Add-site wizard shell | 0 / 6 | Not started | |
 | 3 | SSH mode | 0 / 8 | Not started | |
@@ -26,7 +26,7 @@
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
 
-**Current task:** 0.6
+**Current task:** 0.7
 
 **Decisions that block a later phase** (see "Open questions"): Q3 before task 4.2.4, Q4 before task 5.2, Q2 before Phase 7.
 
@@ -123,8 +123,9 @@ pub trait SiteConnection: Send + Sync {
 - Shared types live in `transport/types.rs`: `Inventory`, `PluginInfo { slug, name, version, update_version, active,
   auto_update, update_blocked_reason }`, `UpdateResult { from, to, success, rolled_back, message, detail }`,
   `BackupRef { id, kind, target, version, location, size, created_at }`.
-- `update_blocked_reason` covers premium plugins whose update needs a licence. The runner reports these as
-  "needs attention", not as failures.
+- `update_blocked_reason` covers updates that exist but cannot be installed: a premium plugin that needs a licence,
+  or a version that needs a newer WordPress or PHP than the site has. The runner reports these as "needs attention",
+  not as failures, and never attempts them.
 
 ### 1.2 Data model (SQLite)
 
@@ -210,6 +211,8 @@ Rules that apply across the steps:
   - **OK**: anything else.
 - A site whose **before** check is already FAIL is "unhealthy before the run" (see step 3).
 - The quick check (steps 6–8) is the home URL only, retried once after 3 seconds before it counts as a failure.
+  PHP's opcache can keep serving the old plugin code for about 2 seconds after an update or a restore, so a check that
+  runs immediately can report the wrong state. The first quick check therefore waits 3 seconds after the change.
 
 ### 1.5 Cross-cutting rules
 
@@ -239,13 +242,16 @@ Rules that apply across the steps:
 - [x] **0.5 CI** (GitHub Actions): run the checks and unit tests on macOS, Windows and Linux (Linux installs the Tauri system packages).
   - Accept: the workflow file is valid and every command in it passes locally. Green on GitHub is confirmed once the repo has a remote.
   - Not verified: the repo has no GitHub remote yet, so the workflow has never run there. The Windows and Linux legs are untested.
-- [ ] **0.6 Dev test sites** in `dev/`:
+- [x] **0.6 Dev test sites** in `dev/`:
   - `docker-compose.yml` with services: `db` (mariadb), `wp-ssh` (WordPress + openssh-server + WP-CLI, SSH user `fleet`, port 2222→22, http 8081), `wp-plugin` (WordPress, http 8082, `connector-plugin/fleetpress-connector` bind-mounted into plugins).
-  - `setup.sh`: installs WP on both sites, installs **older versions** of a few plugins (e.g. `classic-editor`, `contact-form-7`) so updates exist, puts `dev/fixtures/fp-breaker` v1.0 on both, and generates a dev-only SSH key into `dev/.keys/` (git-ignored).
+  - `setup.sh`: installs WP on both sites, installs **older versions** of a few plugins so updates exist, puts `dev/fixtures/fp-breaker` v1.0 on both, and generates a dev-only SSH key into `dev/.keys/` (git-ignored). Running it again resets both sites. `verify.sh` checks the result.
+  - Update states the sites give us: `classic-editor` and `akismet` have normal updates; `contact-form-7` has an update that WordPress marks **unavailable** because it needs a newer WordPress (the "blocked by requirements" case); `fp-breaker` 1.0 → 2.0 breaks the site.
   - `fixtures/fp-breaker/1.0` (fine) and `2.0` (causes a fatal error on the front end), plus zips.
-  - **How 2.0 is offered as an update:** `fp-breaker` is not on wordpress.org, so 1.0 declares an `Update URI` and hooks
+  - **How 2.0 is offered as an update:** `fp-breaker` is not on wordpress.org, so it declares an `Update URI` and the dev mu-plugin `fp-dev-updates.php` hooks
     `update_plugins_{host}` to offer 2.0, with the zip served by each test site itself. Without this the rollback tests in Phases 3–5 cannot run.
+  - Version 2.0 breaks the front end, the REST API and WP-CLI (everything except wp-admin and the login page), so it exercises `--skip-plugins` and the rescue mu-plugin.
   - Accept: both sites load in a browser, `ssh -p 2222 fleet@localhost` works with the dev key, and `wp plugin list` shows updates available **including `fp-breaker` 1.0 → 2.0**. Installing 2.0 by hand produces the fatal error; putting 1.0 back fixes it.
+  - Verified 2026-11-30: `./dev/verify.sh` reports 24 passed, 0 failed.
 - [ ] **0.7 Tauri security baseline**: strict CSP in `tauri.conf.json` (also in dev), minimal `capabilities/default.json`, no remote URLs.
   - Accept: the built config has no `unsafe-eval`, no remote origins in `default-src`/`script-src`/`font-src`, and the capability file lists only what the app shell uses. The app still runs in dev with the CSP on.
 
@@ -321,7 +327,7 @@ Rules that apply across the steps:
   - Accept: works on `wp-ssh` both with the system `wp` and with the downloaded phar; a corrupted download is rejected.
 - [ ] **3.6 Implement `SshConnection`**:
   - test: also reports multisite (`wp core is-installed --network`) and free disk space.
-  - inventory: `wp core version`, `wp core check-update --format=json`, `wp plugin list --format=json`, `wp theme list --format=json`. Use `--skip-plugins --skip-themes` for read-only inventory, so a broken plugin can't block it.
+  - inventory: `wp core version`, `wp core check-update --format=json`, `wp plugin list --format=json`, `wp theme list --format=json`. Run it normally first, because premium plugins announce their updates from their own code; if that fails, run it again with `--skip-plugins --skip-themes` so a broken plugin can't block it, and say that some premium updates may be missing.
   - backup (plugin/theme): `tar -czf ~/.fleetpress/backups/<kind>-<slug>-<version>-<ts>.tgz -C wp-content/<plugins|themes> <slug>`. Check free disk space first.
   - restore: extract to a temp folder next to the target, then swap folders, so a failed extract never leaves the site without the plugin.
   - backup (database): `wp db export - | gzip > ~/.fleetpress/backups/db-<ts>.sql.gz`.
@@ -582,6 +588,9 @@ What the review of revision 1 found, and where it was fixed.
 | 28 | Phase 8 depends on CLI flags and model IDs that change | Task 8.0 |
 | 29 | Release had no privacy, licence or user docs | 7.7 |
 | 30 | Core update rollback was implied but not possible automatically | Stated honestly in the comparison table and 5.6 |
+| 31 | Found while building the dev sites: an update can exist but be blocked because it needs a newer WordPress or PHP | `update_blocked_reason` (§1.1) |
+| 32 | Found while building the dev sites: `--skip-plugins` hides updates that premium plugins announce from their own code | Inventory order in 3.6 |
+| 33 | Found while building the dev sites: opcache serves old code for about 2 seconds after a change | Wait before the first quick check (§1.4) |
 
 ## Decision log
 
