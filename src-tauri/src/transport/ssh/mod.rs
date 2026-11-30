@@ -15,4 +15,4 @@ pub mod wizard;
 pub mod wpcli;
 
 #[cfg(test)]
-mod live_tests;
+pub(crate) mod live_tests;

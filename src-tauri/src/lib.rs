@@ -13,7 +13,7 @@ pub mod sites;
 pub mod state;
 pub mod transport;
 
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 use crate::state::AppState;
 
@@ -36,6 +36,18 @@ pub fn run() {
             )?;
             app.manage(state);
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Closing during a run would cut an update short. Ask first; the window offers
+            // "stop after this step and quit".
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event
+                && window.state::<AppState>().runs.active_run_id().is_some()
+            {
+                api.prevent_close();
+                if let Err(error) = window.emit(runner::emit::CLOSE_REQUESTED, ()) {
+                    tracing::warn!(%error, "could not ask the window to confirm closing");
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::settings::get_settings,
@@ -69,6 +81,16 @@ pub fn run() {
             commands::connector::open_site_admin,
             commands::connector::connector_pair,
             commands::connector::connector_unpair,
+            commands::runs::start_run,
+            commands::runs::stop_run,
+            commands::runs::stop_run_and_quit,
+            commands::runs::active_run,
+            commands::runs::list_runs,
+            commands::runs::get_run,
+            commands::runs::get_run_logs,
+            commands::runs::list_run_backups,
+            commands::runs::restore_site_backup,
+            commands::runs::disable_site_plugin,
         ])
         .run(tauri::generate_context!())
         .expect("error while running FleetPress");

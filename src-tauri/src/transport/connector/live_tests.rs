@@ -26,14 +26,13 @@ use crate::settings::CorePolicy;
 use crate::sites::probe::probe;
 use crate::sites::{self, CreateSite, connect};
 use crate::state::AppState;
-use crate::transport::ssh::connect::SshPool;
 use crate::transport::types::{BackupRef, BackupTarget, BlockedReason};
 use crate::transport::{ConnectionMode, SiteConnection};
 
 const SITE_URL: &str = "http://localhost:8082";
 
 /// One test at a time: they share one WordPress site.
-static TURN: Mutex<()> = Mutex::const_new(());
+pub(crate) static TURN: Mutex<()> = Mutex::const_new(());
 
 fn repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
@@ -134,11 +133,7 @@ fn state() -> AppState {
     let db =
         tokio::task::block_in_place(|| tokio::runtime::Handle::current().block_on(Db::in_memory()))
             .expect("db");
-    AppState {
-        db,
-        secrets: Arc::new(MemoryStore::default()),
-        ssh: SshPool::default(),
-    }
+    AppState::with(db, Arc::new(MemoryStore::default()))
 }
 
 async fn new_site(state: &AppState) -> Site {

@@ -3,5 +3,6 @@
 
 pub mod connection;
 pub mod connector;
+pub mod runs;
 pub mod settings;
 pub mod sites;

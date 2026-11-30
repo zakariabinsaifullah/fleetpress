@@ -8,8 +8,12 @@
 //! The runner talks to sites only through `SiteConnection`, so both connection modes
 //! behave the same. Differences are handled through `capabilities()` and `NotSupported`.
 
+pub mod emit;
+#[cfg(test)]
+mod live_tests;
 pub mod manager;
 pub mod messages;
+pub mod service;
 mod site_run;
 #[cfg(test)]
 mod tests;

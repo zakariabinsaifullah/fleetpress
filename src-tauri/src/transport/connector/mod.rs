@@ -7,4 +7,4 @@ pub mod pair;
 pub mod signing;
 
 #[cfg(test)]
-mod live_tests;
+pub(crate) mod live_tests;

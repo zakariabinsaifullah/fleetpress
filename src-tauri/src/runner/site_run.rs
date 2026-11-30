@@ -461,18 +461,38 @@ impl<'a> SiteRun<'a> {
     }
 
     async fn connect_failed(&mut self, error: AppError) -> AppResult<RunStatus> {
+        let db = &self.runner.db;
+        // Plugin mode cannot reach a site that is down. Look at the site itself, so the
+        // user is told "the site is showing a problem" rather than "could not connect".
+        let health = self.runner.health.full(&self.site).await;
+        let stored = serde_json::to_value(&health).unwrap_or(Value::Null);
+        runs::set_site_result(
+            db,
+            self.run_id,
+            &self.site.id,
+            SiteResult::BeforeHealth(&stored),
+        )
+        .await?;
+        db::sites::record_health(db, &self.site.id, &stored).await?;
+        if health.level == Level::Fail && !self.options.check_only {
+            self.log_detail(
+                LogLevel::Warning,
+                "health_before",
+                key::HEALTH_BEFORE_FAIL,
+                json!({}),
+                detail_of(&error),
+            )
+            .await?;
+            self.error = Some("unhealthy_before".to_owned());
+            return Ok(RunStatus::Skipped);
+        }
         // A site that was never set up stays "not connected yet" rather than "problem".
         let never_set_up = matches!(
             error.code(),
             code::SSH_NOT_CONFIGURED | code::CONNECTOR_NOT_PAIRED
         );
         if !never_set_up {
-            db::sites::set_connection_status(
-                &self.runner.db,
-                &self.site.id,
-                ConnectionStatus::Error,
-            )
-            .await?;
+            db::sites::set_connection_status(db, &self.site.id, ConnectionStatus::Error).await?;
         }
         self.log_detail(
             LogLevel::Error,

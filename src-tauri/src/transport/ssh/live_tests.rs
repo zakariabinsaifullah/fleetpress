@@ -27,7 +27,7 @@ const PASSWORD: &str = "fleetpress-dev";
 const WP_PATH: &str = "/var/www/html";
 
 /// One test at a time: they share one WordPress site.
-static TURN: Mutex<()> = Mutex::const_new(());
+pub(crate) static TURN: Mutex<()> = Mutex::const_new(());
 
 fn target() -> SshTarget {
     SshTarget {
@@ -776,7 +776,6 @@ async fn backs_up_the_database_themes_and_clears_maintenance_mode() {
 #[tokio::test]
 #[ignore = "needs the dev/ docker sites"]
 async fn the_wizard_connects_a_site_with_either_way_of_installing_the_key() {
-    use super::connect::SshPool;
     use super::wizard::{self, HostKeyStatus, ServerDetails};
     use crate::db::sites::ConnectionStatus;
     use crate::db::{self, Db};
@@ -787,12 +786,11 @@ async fn the_wizard_connects_a_site_with_either_way_of_installing_the_key() {
 
     let _turn = TURN.lock().await;
     reset_breaker(&site(WpCli::System).await).await;
-    let state = AppState {
-        db: Db::in_memory().await.expect("db"),
-        secrets: Arc::new(MemoryStore::default()),
-        ssh: SshPool::default(),
-    };
-    let (db, secrets, pool) = (&state.db, state.secrets.as_ref(), &state.ssh);
+    let state = AppState::with(
+        Db::in_memory().await.expect("db"),
+        Arc::new(MemoryStore::default()),
+    );
+    let (db, secrets, pool) = (&state.db, state.secrets.as_ref(), state.ssh.as_ref());
     let created = sites::create(
         db,
         CreateSite {

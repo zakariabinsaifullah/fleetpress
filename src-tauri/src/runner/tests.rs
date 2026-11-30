@@ -1474,6 +1474,20 @@ async fn a_site_that_cannot_be_reached_fails_without_stopping_the_run() {
             .contains("connection refused")
     );
 
+    // A site that cannot be reached because it is down is reported as already having a problem.
+    let harness = Harness::new(&["Broken"], |name, world| {
+        two_plugins(name, world);
+        world.broken.store(true, Ordering::SeqCst);
+        world.connect_error = Some(|| ssh_errors::unreachable("HTTP 500".into()));
+    })
+    .await;
+    let (_, rows) = harness.run(PLUGINS_ONLY).await;
+    assert_eq!(
+        (rows[0].status, rows[0].error.as_deref()),
+        (RunStatus::Skipped, Some("unhealthy_before"))
+    );
+    assert!(rows[0].before_health.is_some() && harness.site("Broken").await.last_health.is_some());
+
     // A site that was never set up stays "not connected yet".
     let harness = Harness::new(&["New"], |_, world| {
         world.connect_error = Some(ssh_errors::not_configured)
