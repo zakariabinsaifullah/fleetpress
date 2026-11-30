@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { api, type ExtensionInfo, type Site } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 
+import { toUpdate, useUpdateSite } from "./queries";
+
 function Row({ name, detail, children }: { name: string; detail: ReactNode; children: ReactNode }) {
   return (
     <li className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
@@ -31,13 +33,22 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** A plugin or theme: its version, and whether an update is waiting, blocked, or not needed. */
-function ExtensionRow({ item }: { item: ExtensionInfo }) {
+interface ExtensionRowProps {
+  item: ExtensionInfo;
+  /** On this site's "never update" list. */
+  excluded: boolean;
+  busy: boolean;
+  onExclude: (excluded: boolean) => void;
+}
+
+/** A plugin or theme: its version, whether an update is waiting, and the "never update" switch. */
+function ExtensionRow({ item, excluded, busy, onExclude }: ExtensionRowProps) {
   const { t } = useTranslation();
   const detail = (
     <>
       {item.version}
       {item.active ? null : ` · ${t("siteDetail.updates.inactive")}`}
+      {excluded ? ` · ${t("siteDetail.updates.neverUpdateOn")}` : null}
       {item.updateVersion && item.updateBlockedReason ? (
         <span className="mt-0.5 block text-amber-700 dark:text-amber-400">
           {t(`siteDetail.updates.blocked.${item.updateBlockedReason}`, { version: item.updateVersion })}
@@ -47,12 +58,26 @@ function ExtensionRow({ item }: { item: ExtensionInfo }) {
   );
   return (
     <Row name={item.name} detail={detail}>
-      {item.updateVersion && !item.updateBlockedReason ? (
-        <Badge>{t("siteDetail.updates.available", { version: item.updateVersion })}</Badge>
-      ) : null}
-      {item.updateVersion ? null : (
-        <span className="text-xs text-muted-foreground">{t("siteDetail.updates.upToDate")}</span>
-      )}
+      <div className="flex items-center justify-end gap-3">
+        {item.updateVersion && !item.updateBlockedReason ? (
+          <Badge variant={excluded ? "outline" : "default"}>
+            {t("siteDetail.updates.available", { version: item.updateVersion })}
+          </Badge>
+        ) : null}
+        {item.updateVersion ? null : (
+          <span className="text-xs text-muted-foreground">{t("siteDetail.updates.upToDate")}</span>
+        )}
+        <Button
+          size="xs"
+          variant={excluded ? "default" : "outline"}
+          aria-pressed={excluded}
+          title={t("siteDetail.updates.neverUpdateHint")}
+          disabled={busy}
+          onClick={() => onExclude(!excluded)}
+        >
+          {t("siteDetail.updates.neverUpdate")}
+        </Button>
+      </div>
     </Row>
   );
 }
@@ -76,6 +101,21 @@ export function UpdatesTab({ site }: { site: Site }) {
     },
   });
   const inventory = site.inventory;
+  const save = useUpdateSite(site.id);
+  /** Adds or removes a plugin or theme from this site's "never update" list. */
+  const exclude = (slug: string, excluded: boolean) => {
+    const others = site.excludedSlugs.filter((existing) => existing !== slug);
+    save.mutate({ ...toUpdate(site), excludedSlugs: excluded ? [...others, slug] : others });
+  };
+  const row = (item: ExtensionInfo) => (
+    <ExtensionRow
+      key={item.slug}
+      item={item}
+      excluded={site.excludedSlugs.includes(item.slug)}
+      busy={save.isPending}
+      onExclude={(excluded) => exclude(item.slug, excluded)}
+    />
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -91,6 +131,7 @@ export function UpdatesTab({ site }: { site: Site }) {
         </Button>
       </div>
       {refresh.error ? <ErrorNote error={refresh.error} /> : null}
+      {save.error ? <ErrorNote error={save.error} /> : null}
 
       {inventory === null ? <EmptyState icon={PackageSearch} message={t("siteDetail.updates.empty")} /> : null}
 
@@ -130,16 +171,8 @@ export function UpdatesTab({ site }: { site: Site }) {
             </Row>
           </Group>
 
-          <Group title={t("siteDetail.updates.plugins")}>
-            {sorted(inventory.plugins).map((plugin) => (
-              <ExtensionRow key={plugin.slug} item={plugin} />
-            ))}
-          </Group>
-          <Group title={t("siteDetail.updates.themes")}>
-            {sorted(inventory.themes).map((theme) => (
-              <ExtensionRow key={theme.slug} item={theme} />
-            ))}
-          </Group>
+          <Group title={t("siteDetail.updates.plugins")}>{sorted(inventory.plugins).map(row)}</Group>
+          <Group title={t("siteDetail.updates.themes")}>{sorted(inventory.themes).map(row)}</Group>
 
           {inventory.translationUpdates > 0 ? (
             <p className="text-sm text-muted-foreground">

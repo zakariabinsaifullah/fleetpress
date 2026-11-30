@@ -7,11 +7,14 @@ import { ConnectSitePage } from "@/app/pages/ConnectSitePage";
 import { DashboardPage } from "@/app/pages/DashboardPage";
 import { HelpPage } from "@/app/pages/HelpPage";
 import { ImportSitesPage } from "@/app/pages/ImportSitesPage";
+import { RunDetailPage } from "@/app/pages/RunDetailPage";
 import { RunsPage } from "@/app/pages/RunsPage";
 import { SettingsPage } from "@/app/pages/SettingsPage";
 import { SiteDetailPage } from "@/app/pages/SiteDetailPage";
 import { SitesPage } from "@/app/pages/SitesPage";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { CloseGuard } from "@/features/runs/CloseGuard";
+import { RunEventsSync } from "@/features/runs/RunEventsSync";
 import { SettingsSync } from "@/features/settings/SettingsSync";
 
 const queryClient = new QueryClient({
@@ -24,6 +27,8 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <SettingsSync />
+        <RunEventsSync />
+        <CloseGuard />
         <HashRouter>
           <Routes>
             <Route element={<AppShell />}>
@@ -34,6 +39,7 @@ export default function App() {
               <Route path="sites/:id" element={<SiteDetailPage />} />
               <Route path="sites/:id/connect" element={<ConnectSitePage />} />
               <Route path="runs" element={<RunsPage />} />
+              <Route path="runs/:id" element={<RunDetailPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="help" element={<HelpPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />

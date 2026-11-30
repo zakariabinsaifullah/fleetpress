@@ -380,7 +380,8 @@
     "updates_other": "{{count}} updates",
     "wpVersion": "WordPress {{version}}",
     "attention": {
-      "interrupted": "An update was interrupted. Check this site."
+      "interrupted": "An update was interrupted. Check this site.",
+      "broken": "This site was not loading after the last run."
     }
   },
   "siteDetail": {
@@ -431,7 +432,10 @@
       "partial": "A plugin is stopping WordPress from loading fully, so this list was read with plugins switched off. Updates for premium plugins may be missing.",
       "translations_one": "{{count}} translation update is waiting.",
       "translations_other": "{{count}} translation updates are waiting.",
-      "runningNote": "FleetPress shows what is waiting. Installing updates arrives in a coming version."
+      "runningNote": "Install them from the Runs page.",
+      "neverUpdate": "Never update",
+      "neverUpdateHint": "Runs leave this alone on this site, even when an update is waiting.",
+      "neverUpdateOn": "Never updated on this site"
     },
     "history": {
       "empty": "No runs yet. Checks and updates for this site will be listed here.",
@@ -774,6 +778,198 @@
         "rescueMissing": "Rescue is not available on this site, because WordPress could not write to its must-use plugins folder. Updates still work, but if an update takes the site fully down you would fix it by hand. The Tools → FleetPress page in WordPress has a “Try again” button.",
         "dbBackupMissing": "This site cannot back up its database, so FleetPress will not update WordPress itself here. Plugins and themes can still be updated."
       }
+    }
+  },
+  "runs": {
+    "new": {
+      "title": "Start a check or an update",
+      "sites": "Which sites?",
+      "selectAll": "Select all",
+      "selectWithUpdates": "Only sites with updates",
+      "selectNone": "Clear",
+      "selectTag": "Select by tag",
+      "selected_one": "{{count}} site selected",
+      "selected_other": "{{count}} sites selected",
+      "notConnected": "Not connected yet",
+      "noSites": "Add a site and connect it first. Then you can check and update it from here.",
+      "what": "What should FleetPress do?",
+      "checkOnly": "Check only",
+      "checkOnlyHint": "Looks at each site's health and which updates are waiting. Changes nothing.",
+      "update": "Install updates",
+      "updateHint": "Backs up each plugin, updates it, checks the site, and puts the old version back if the site breaks.",
+      "includeCore": "Also update WordPress itself",
+      "includeCoreHint": "Within the limit chosen in Settings. The database is backed up first.",
+      "includeCoreOff": "WordPress updates are switched off in Settings.",
+      "includeThemes": "Also update themes",
+      "includeTranslations": "Also update translations",
+      "updateAnyway": "Also update sites that are already showing a problem",
+      "updateAnywayHint": "Normally FleetPress leaves a site alone if it is not loading properly before the run.",
+      "startCheck": "Start check",
+      "startUpdate": "Start update",
+      "starting": "Starting…",
+      "active": "A check or update is in progress. You can start another one when it finishes.",
+      "viewActive": "See progress"
+    },
+    "kind": {
+      "check": "Check",
+      "update": "Update"
+    },
+    "status": {
+      "queued": "Waiting",
+      "running": "In progress",
+      "succeeded": "Done",
+      "partial": "Done, with problems",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "stopped": "Stopped",
+      "interrupted": "Interrupted"
+    },
+    "history": {
+      "title": "Earlier runs",
+      "empty": "Every check and update you run will be listed here.",
+      "sites_one": "{{count}} site",
+      "sites_other": "{{count}} sites"
+    },
+    "detail": {
+      "back": "Back to runs",
+      "started": "Started {{when}}"
+    },
+    "live": {
+      "stop": "Stop",
+      "stopNote": "FleetPress finishes the step it is on, then stops. An update that has started is never cut short.",
+      "stopping": "Stopping after the current step…",
+      "waiting": "Waiting for its turn",
+      "progress": "Progress on {{name}}"
+    },
+    "step": {
+      "lock": "Getting ready",
+      "connect": "Connecting",
+      "health_before": "Checking the site",
+      "inventory": "Looking for updates",
+      "backup_db": "Backing up the database",
+      "core": "Updating WordPress",
+      "plugins": "Updating plugins",
+      "themes": "Updating themes",
+      "translations": "Updating translations",
+      "cache": "Clearing caches",
+      "health_after": "Checking the site again",
+      "done": "Finished"
+    },
+    "summary": {
+      "title": "Results",
+      "copy": "Copy report",
+      "copied": "Copied",
+      "updated": "Updated",
+      "rolledBack": "Rolled back",
+      "failed": "Did not work",
+      "attention": "Needs your attention",
+      "leftAlone": "Left alone, as you asked",
+      "nothing": "Nothing needed changing.",
+      "waiting_one": "{{count}} update is waiting.",
+      "waiting_other": "{{count}} updates are waiting.",
+      "upToDate": "Everything is up to date.",
+      "health": "Site health",
+      "before": "Before",
+      "after": "After",
+      "notChecked": "Not checked",
+      "log": "What happened, step by step"
+    },
+    "change": {
+      "wordpress": "WordPress",
+      "translations": "Translations",
+      "updated": "{{name}}: {{from}} → {{to}}",
+      "updatedPlain": "{{name}}: updated",
+      "rolledBack": "{{name}}: {{to}} broke the site, so {{from}} was put back",
+      "rolledBackDisabled": "{{name}}: {{to}} broke the site and could not be put back, so the plugin was switched off",
+      "failed": {
+        "update_failed": "{{name}}: the update did not go through",
+        "backup_failed": "{{name}}: not updated, because its backup failed",
+        "broke_site": "{{name}} {{to}}: the site stopped loading after this update",
+        "rollback_failed": "{{name}} {{to}}: the update broke the site and could not be undone"
+      },
+      "blocked": {
+        "licence": "{{name}} {{to}}: needs a licence before it can be installed",
+        "requirements": "{{name}} {{to}}: needs a newer WordPress or PHP than this site has"
+      },
+      "excluded": "{{name}}: on this site's “never update” list",
+      "skipped": {
+        "no_db_backup": "{{name}} {{to}}: not updated, because this site cannot back up its database",
+        "backup_failed": "{{name}} {{to}}: not updated, because the database backup failed"
+      }
+    },
+    "siteNote": {
+      "unhealthy_before": "The site was already showing a problem before the run, so nothing was changed.",
+      "locked": "Another run was working on this site, so it was skipped.",
+      "site_gone": "This site was deleted from FleetPress.",
+      "core_broke_site": "The site stopped loading after the WordPress update. See the recovery steps.",
+      "left_broken": "An update broke the site and could not be undone. See the recovery steps.",
+      "interrupted": "FleetPress closed while working on this site. Check it now.",
+      "other": "FleetPress could not finish this site.",
+      "stopped": "Stopped, as you asked. What was left was not started."
+    },
+    "healthReason": {
+      "notLoading": "{{url}} answers with an error",
+      "requestFailed": "{{url}} does not answer",
+      "fatalError": "{{url}} shows a PHP error",
+      "databaseError": "{{url}} cannot reach its database",
+      "maintenance": "{{url}} is stuck on the maintenance page",
+      "titleMissing": "{{url}} lost its page title",
+      "sizeChanged": "{{url}} changed a lot in size",
+      "slower": "{{url}} became much slower",
+      "redirectedElsewhere": "{{url}} now redirects to a different address"
+    },
+    "page": {
+      "answered": "{{status}} · {{ms}} ms",
+      "noAnswer": "No answer"
+    },
+    "report": {
+      "titleCheck": "FleetPress check report",
+      "titleUpdate": "FleetPress update report",
+      "date": "Date: {{when}}",
+      "site": "{{name}}: {{status}}",
+      "health": "Site health: {{before}} before, {{after}} after",
+      "healthOnly": "Site health: {{level}}"
+    },
+    "recovery": {
+      "title": "{{name}} is not loading",
+      "intro": "The last run left this site with a problem. Try these in order.",
+      "lastChange": "The last thing that changed: {{change}}",
+      "rollBack": "Roll back {{name}} to {{version}}",
+      "rollingBack": "Putting the old version back…",
+      "disable": "Switch off {{name}}",
+      "disabling": "Switching it off…",
+      "disableSshOnly": "Switching a plugin off on a broken site is available with SSH, or with the plugin's rescue helper installed.",
+      "noBackup": "FleetPress has no backup from this run to put back.",
+      "fixed": "The site loads again.",
+      "stillBroken": "The site is still not loading. Try the next step.",
+      "manual": "Fix it by hand",
+      "manualSteps": {
+        "email": "WordPress emails the site administrator a “recovery mode” link when a plugin breaks the site. Open that link to switch the plugin off.",
+        "rename": "Or open your hosting's File Manager, go to wp-content/plugins, and rename the plugin's folder (for example add -off to its name). WordPress switches it off and the site loads again.",
+        "host": "If the site still does not load, ask your hosting support to restore yesterday's backup."
+      },
+      "core": "Recover from a WordPress update",
+      "coreSteps": {
+        "ssh1": "Connect to the server over SSH and go to the WordPress folder.",
+        "ssh2": "Put the previous version back: wp core download --version={{version}} --force --skip-content",
+        "ssh3": "If the site still shows an error, restore the database backup FleetPress made: wp db import {{backup}}",
+        "plugin1": "Ask your hosting support to restore the backup from before the update, or use your hosting's own backup tool.",
+        "plugin2": "The database backup FleetPress made before the update is on the site at: {{backup}}",
+        "sshOnly": "Step-by-step commands for this are available with SSH."
+      }
+    },
+    "attention": {
+      "interruptedTitle": "An update was interrupted on this site",
+      "interruptedMessage": "FleetPress closed while it was working here. Check the site to make sure it still loads.",
+      "brokenTitle": "This site was not loading after the last run",
+      "checkNow": "Check this site now"
+    },
+    "close": {
+      "title": "A run is in progress",
+      "message": "Closing now would cut it short. FleetPress can finish the step it is on, stop safely, and then close.",
+      "stopAndQuit": "Stop after this step and quit",
+      "keep": "Keep running",
+      "closing": "FleetPress will close as soon as the current step finishes."
     }
   },
   "runLog": {

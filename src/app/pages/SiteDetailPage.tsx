@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AttentionNote } from "@/features/runs/AttentionNote";
 import { EditSiteDialog } from "@/features/sites/EditSiteDialog";
 import { useDeleteSite, useSite } from "@/features/sites/queries";
 import { HealthLabel, ModeBadge, StatusLabel } from "@/features/sites/SiteBadges";
@@ -84,6 +85,7 @@ function SiteDetail({ site }: { site: Site }) {
         </div>
       </header>
 
+      <AttentionNote site={site} />
       <Tabs defaultValue="overview">
         <TabsList className="mb-4">
           {TABS.map((tab) => (

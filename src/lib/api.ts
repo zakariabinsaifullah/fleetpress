@@ -6,6 +6,7 @@
  */
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 
 import type { Language } from "@/i18n";
 import type { Theme } from "@/lib/theme";
@@ -237,6 +238,85 @@ export interface ImportReport {
   errors: { line: number; code: string; message: string }[];
 }
 
+/** Mirrors `db::runs::RunKind`. A check changes nothing on a site. */
+export type RunKind = "check" | "update";
+
+/** Mirrors `runner::RunOptions`: what the user chose for a run. */
+export interface RunOptions {
+  checkOnly: boolean;
+  includeCore: boolean;
+  includeThemes: boolean;
+  includeTranslations: boolean;
+  updateAnyway: boolean;
+}
+
+/** Mirrors `health::Level`. */
+export type HealthLevel = "ok" | "warn" | "fail";
+
+/** Mirrors `health::ReasonCode`. */
+export type HealthReasonCode =
+  | "notLoading"
+  | "requestFailed"
+  | "fatalError"
+  | "databaseError"
+  | "maintenance"
+  | "titleMissing"
+  | "sizeChanged"
+  | "slower"
+  | "redirectedElsewhere";
+
+/** Mirrors `health::PageCheck`: what one page looked like. */
+export interface PageCheck {
+  url: string;
+  status: number | null;
+  responseMs: number;
+  bytes: number;
+  title: string | null;
+  finalHost: string | null;
+  markers: string[];
+  failure: "timeout" | "unreachable" | "tls" | null;
+  required: boolean;
+}
+
+/** Mirrors `health::HealthReport`: a site's health at one moment. */
+export interface HealthReport {
+  level: HealthLevel;
+  reasons: { code: HealthReasonCode; url: string }[];
+  pages: PageCheck[];
+  checkedAt: string;
+}
+
+/** Mirrors `runner::ChangeKind`. */
+export type ChangeKind = "core" | "plugin" | "theme" | "translations";
+
+/** Mirrors `runner::Outcome`. */
+export type Outcome = "updated" | "rolledBack" | "failed" | "blocked" | "excluded" | "skipped";
+
+/** Mirrors `runner::Change`: one thing a run did, or deliberately did not do, on a site. */
+export interface Change {
+  kind: ChangeKind;
+  slug: string;
+  name: string;
+  from: string | null;
+  to: string | null;
+  outcome: Outcome;
+  reason: string | null;
+  /** Where the backup taken before the change is, if one was taken. */
+  backup: string | null;
+}
+
+/** Mirrors `db::runs::Run`. */
+export interface Run {
+  id: string;
+  kind: RunKind;
+  status: RunStatus;
+  options: Partial<RunOptions>;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  summary: Record<string, number> | null;
+}
+
 /** Mirrors `db::runs::RunSite`: one site's part in one run. */
 export interface RunSite {
   runId: string;
@@ -247,10 +327,48 @@ export interface RunSite {
   currentStep: string | null;
   startedAt: string | null;
   finishedAt: string | null;
+  /** A short code for why the site was skipped or failed. */
   error: string | null;
-  beforeHealth: unknown;
-  afterHealth: unknown;
-  changes: unknown;
+  beforeHealth: HealthReport | null;
+  afterHealth: HealthReport | null;
+  changes: Change[] | null;
+}
+
+/** Mirrors `runner::service::RunDetail`. */
+export interface RunDetail {
+  run: Run;
+  sites: RunSite[];
+}
+
+/** Mirrors `db::run_logs::RunLog`: one line of a run's log. */
+export interface RunLog {
+  id: number;
+  runId: string;
+  siteId: string | null;
+  ts: string;
+  level: "info" | "success" | "warning" | "error";
+  step: string | null;
+  /** English text, used when `key` has no translation. */
+  message: string;
+  /** Raw technical output for "Show technical details". Already redacted. */
+  detail: string | null;
+  /** Translated under `runLog.<key>` with `params`. */
+  key: string | null;
+  params: Record<string, string | number> | null;
+}
+
+/** Mirrors `db::backups::Backup`: a backup FleetPress recorded. */
+export interface Backup {
+  id: string;
+  siteId: string;
+  runId: string | null;
+  kind: BackupRef["kind"];
+  target: string;
+  version: string | null;
+  location: string;
+  size: number | null;
+  status: "available" | "restored" | "deleted" | "missing";
+  createdAt: string;
 }
 
 /** Mirrors `error::ErrorPayload`: what every failed command rejects with. */
@@ -332,4 +450,39 @@ export const api = {
   listSiteBackups: (id: string): Promise<BackupRef[]> => invoke("list_site_backups", { id }),
   deleteSiteBackup: (id: string, backup: BackupRef): Promise<void> => invoke("delete_site_backup", { id, backup }),
   cleanSiteBackups: (id: string): Promise<number> => invoke("clean_site_backups", { id }),
+
+  // --- Checks and update runs ---
+  /** Starts a run over the given sites. Rejects with `run_already_active` if one is in progress. */
+  startRun: (siteIds: string[], options: RunOptions): Promise<Run> => invoke("start_run", { siteIds, options }),
+  /** Asks the run to stop after its current step. */
+  stopRun: (id: string): Promise<boolean> => invoke("stop_run", { id }),
+  /** The id of the run in progress, if any. */
+  activeRun: (): Promise<string | null> => invoke("active_run"),
+  /** Stops the run after its current step, then closes the app. */
+  stopRunAndQuit: (): Promise<void> => invoke("stop_run_and_quit"),
+  listRuns: (): Promise<Run[]> => invoke("list_runs"),
+  getRun: (id: string): Promise<RunDetail> => invoke("get_run", { id }),
+  getRunLogs: (id: string): Promise<RunLog[]> => invoke("get_run_logs", { id }),
+  listRunBackups: (id: string, siteId: string): Promise<Backup[]> => invoke("list_run_backups", { id, siteId }),
+  /** Puts a backup back in place, then checks the site. */
+  restoreSiteBackup: (id: string, backupId: string): Promise<HealthReport> =>
+    invoke("restore_site_backup", { id, backupId }),
+  /** Switches a plugin off on a site that is not loading, then checks the site. */
+  disableSitePlugin: (id: string, slug: string): Promise<HealthReport> => invoke("disable_site_plugin", { id, slug }),
+};
+
+/** Stops listening. */
+export type Unlisten = () => void;
+
+function on<T>(event: string, handler: (payload: T) => void): Promise<Unlisten> {
+  return listen<T>(event, ({ payload }) => handler(payload));
+}
+
+/** Live progress from the backend. Everything sent here is already saved, so nothing is lost if nobody listens. */
+export const events = {
+  onRunLog: (handler: (log: RunLog) => void) => on("run:log", handler),
+  onRunSiteStatus: (handler: (site: RunSite) => void) => on("run:site-status", handler),
+  onRunFinished: (handler: (run: Run) => void) => on("run:finished", handler),
+  /** The user tried to close the window while a run was in progress. */
+  onCloseRequested: (handler: () => void) => on<null>("app:close-requested", handler),
 };

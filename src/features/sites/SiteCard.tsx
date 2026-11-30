@@ -33,10 +33,10 @@ export function SiteCard({ site }: { site: Site }) {
         {site.updatesCount > 0 ? <Badge>{t("sites.updates", { count: site.updatesCount })}</Badge> : null}
       </div>
 
-      {site.needsAttention === "interrupted" ? (
+      {site.needsAttention === "interrupted" || site.needsAttention === "broken" ? (
         <p className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
           <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
-          {t("sites.attention.interrupted")}
+          {t(`sites.attention.${site.needsAttention}`)}
         </p>
       ) : null}
 
