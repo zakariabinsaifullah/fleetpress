@@ -20,13 +20,13 @@
 | 2 | Sites UI and Add-site wizard shell | 6 / 6 | Done, one exit check open | |
 | 3 | SSH mode | 8 / 8 | Done, in-app click-through open | 2026-11-30 |
 | 4 | Connector plugin mode | 12 / 13 | Done except PHPCS (4.2.12) | 2026-11-30 |
-| 5 | Update runner, health, live logs | 0 / 8 | Not started | |
+| 5 | Update runner, health, live logs | 8 / 8 | Done; three items listed under Phase 5 are open | 2026-11-30 |
 | 6 | History, dashboard, beginner polish | 0 / 8 | Not started | |
 | 7 | Packaging and release (v1.0) | 0 / 7 | Not started | |
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
 
-**Current task:** 5.1 (start Phase 5 in a fresh session). Open: PHPCS for 4.2.12, and a click-through of the plugin wizard in the real app
+**Current task:** 6.1 (start Phase 6 in a fresh session). Open from earlier phases: PHPCS for 4.2.12, a click-through of the plugin wizard in the real app, and the three open items listed at the end of Phase 5.
 
 **Decisions that block a later phase** (see "Open questions"): Q2, Q1 and Q5 before Phase 7. Q3, Q4 and Q6 were decided on 2026-11-30.
 
@@ -154,7 +154,7 @@ run_logs(id INTEGER PK AUTOINCREMENT, run_id, site_id, ts, level, step, message,
 backups(id PK, site_id, run_id, kind TEXT ('plugin','theme','languages','db','file'), target, version, location, size,
         status TEXT ('available','restored','deleted','missing'), created_at, meta TEXT(json))
 settings(key PK, value TEXT(json))
--- Phase 8, migration 0002_ai.sql
+-- Phase 8, migration 0003_ai.sql
 ai_sessions(id PK, site_id, kind ('speed','seo','chat'), status, provider, plan TEXT(json), approved_at, created_at)
 ai_messages(id PK, session_id, role, content TEXT(json), ts)
 ai_changes(id PK, session_id, backup_id, path, diff, applied_at, reverted_at)
@@ -475,28 +475,46 @@ Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the 
 
 ## Phase 5: Update runner, health checks, live logs
 
-- [ ] **5.1 Health module** (§1.4) with unit tests for the comparison rules.
+- [x] **5.1 Health module** (§1.4) with unit tests for the comparison rules.
   - Accept: one unit test per FAIL/WARN/OK rule, plus the "already unhealthy before" case.
-- [ ] **5.2 Runner** (§1.3): a `tokio` task per run, cancellation token, site lock/unlock, step functions that take `&dyn SiteConnection`. Mode differences are handled only through `capabilities()`. Every backup is recorded in `backups` before the change it protects.
+  - Done 2026-11-30: `health/` (16 unit tests, one per rule, plus "already unhealthy before").
+- [x] **5.2 Runner** (§1.3): a `tokio` task per run, cancellation token, site lock/unlock, step functions that take `&dyn SiteConnection`. Mode differences are handled only through `capabilities()`. Every backup is recorded in `backups` before the change it protects.
   - Accept: step ordering is unit-tested with a fake `SiteConnection`, including rollback, timeout-then-recheck, and Stop between plugins.
-- [ ] **5.3 Events + persistence**: every log line goes to `run_logs` **and** is emitted as `run:log`. Site status changes go out as `run:site-status`, the end as `run:finished`.
+  - Done 2026-11-30: `runner/` (`mod.rs`, `site_run.rs`, `manager.rs`). 21 unit tests against a scripted `SiteConnection`: step order, rollback, restore → rescue restore → switch plugin off, timeout-then-recheck, Stop between plugins, locked, unhealthy, blocked, excluded, backup failure, core policy, maintenance mode in both styles.
+  - Changed while building: when connecting fails the runner looks at the site itself; a site that is down is reported as "already showing a problem, skipped" instead of "could not connect" (plugin mode cannot reach a broken site at all).
+- [x] **5.3 Events + persistence**: every log line goes to `run_logs` **and** is emitted as `run:log`. Site status changes go out as `run:site-status`, the end as `run:finished`.
   - Accept: after a run, the rows in `run_logs` match the events received, in order.
-- [ ] **5.4 Run screen**: pick sites (select all / by tag / only sites with updates), options (check only, include core, include themes, include translations). **"Check only" is the default the first time.** The live view shows one row per site with a step progress bar, plain-language log lines, "Show technical details", and a **Stop** button with a "will stop after the current step" note. Starting a run while one is active is not offered.
+  - Done 2026-11-30: migration `0002_run_log_keys.sql` adds `key` and `params` to `run_logs`, so each line is stored with its message key and shown in the user's language (gap 36). A unit test compares the stored rows with the events received.
+- [x] **5.4 Run screen**: pick sites (select all / by tag / only sites with updates), options (check only, include core, include themes, include translations). **"Check only" is the default the first time.** The live view shows one row per site with a step progress bar, plain-language log lines, "Show technical details", and a **Stop** button with a "will stop after the current step" note. Starting a run while one is active is not offered.
   - Accept: checked by hand in `pnpm tauri dev` with a mixed-mode run.
-- [ ] **5.5 Results summary**: per site, what was updated (from → to), what was rolled back and why, what needs attention (licence needed, skipped because unhealthy), and the health before/after side by side. "Copy report" produces a client-ready text summary.
+  - Done 2026-11-30. Checked by hand in `pnpm tauri dev` with both docker sites in one run: site picker, options, live progress and log, Stop. "Check only" is preselected the first time.
+- [x] **5.5 Results summary**: per site, what was updated (from → to), what was rolled back and why, what needs attention (licence needed, skipped because unhealthy), and the health before/after side by side. "Copy report" produces a client-ready text summary.
   - Accept: report text is unit-tested from a fixed run fixture, in en and bn.
-- [ ] **5.6 Broken site flow**: if health_after is FAIL, show a red card with what changed and buttons: "Roll back last update" (both modes), "Disable plugin X" (SSH, or plugin + rescue), and "Manual steps" (recovery-mode email, rename the folder via File Manager). A failed core update shows the guided core recovery for SSH and manual steps for plugin mode.
+  - Done 2026-11-30: `features/runs/results.ts`; the report text has snapshot tests in en and bn for an update run and a check.
+  - Not verified: pressing "Copy report" in the real app (it would have overwritten the clipboard of the person using the computer). The text and the copy helper are tested separately.
+- [x] **5.6 Broken site flow**: if health_after is FAIL, show a red card with what changed and buttons: "Roll back last update" (both modes), "Disable plugin X" (SSH, or plugin + rescue), and "Manual steps" (recovery-mode email, rename the folder via File Manager). A failed core update shows the guided core recovery for SSH and manual steps for plugin mode.
   - Accept: each button works against the docker sites in the mode that supports it and shows the "Available with SSH only" style message in the other.
-- [ ] **5.7 Per-site skip list**: "Never update this plugin/theme on this site" (`excluded_slugs`), shown in the Updates tab and respected by the runner.
+  - Done 2026-11-30: recovery card on the run results and on the site page. A live test breaks each docker site with FP Breaker 2.0 and recovers it with "roll back" and with "switch off the plugin", in both modes.
+  - Changed: core recovery is guided steps in both modes (the SSH steps show the exact commands and the database backup's path). There is no one-click core rollback; see the Decision log.
+  - Not verified: the card itself on screen (no run left a docker site broken, because rollback worked every time), and a plugin site without the rescue helper (the docker site has it; the button is disabled with an explanation in that case).
+- [x] **5.7 Per-site skip list**: "Never update this plugin/theme on this site" (`excluded_slugs`), shown in the Updates tab and respected by the runner.
   - Accept: an excluded plugin with an update is listed as skipped and left untouched.
-- [ ] **5.8 Interrupted and closing**: the close-during-run confirmation, and the "Check this site now" prompt for sites with `needs_attention`.
+  - Done 2026-11-30: "Never update" switch on each plugin and theme in the Updates tab; unit-tested in the runner. Not checked by hand in the real app.
+- [x] **5.8 Interrupted and closing**: the close-during-run confirmation, and the "Check this site now" prompt for sites with `needs_attention`.
   - Accept: killing the app mid-run, then restarting, shows the run as interrupted, the site unlocked, and the prompt.
+  - Done 2026-11-30. Checked by hand: closing the window during a run shows the dialog, and "Stop after this step and quit" stops the run and closes the app; killing the app mid-run and restarting shows the run as interrupted, the site unlocked, and the "Check this site now" prompt.
+  - Not verified: that check running to its end in the dev app. macOS asked for keychain access for the rebuilt dev binary (see Risks), which needs the user's password.
 
 **Phase exit**
-- [ ] A mixed run over `wp-ssh` + `wp-plugin` updates the outdated plugins and rolls back `fp-breaker` 2.0 on both.
-- [ ] The summary is correct, Stop works between steps, and a second run on a locked site is skipped.
-- [ ] A site made unhealthy before the run is skipped, not updated.
-- [ ] Tracker row updated.
+- [x] A mixed run over `wp-ssh` + `wp-plugin` updates the outdated plugins and rolls back `fp-breaker` 2.0 on both. (Live test `runner::live_tests`, and by hand in the app.)
+- [x] The summary is correct, Stop works between steps, and a second run on a locked site is skipped. (Same live test; Stop also by hand.)
+- [x] A site made unhealthy before the run is skipped, not updated. (Same live test.)
+- [x] Tracker row updated.
+
+**Open after Phase 5**
+- The automatic WP-CLI retry with a higher memory limit (deferred from 3.7) is still not built. A memory error is reported with a hint.
+- `update_core`, `update_theme` and `update_translations` have no live test with a real update: the docker sites offer none within the default policy. They are covered by the scripted runner tests only.
+- The on-screen checks listed as "Not verified" under 5.5, 5.6, 5.7 and 5.8.
 
 ## Phase 6: History, dashboard, beginner polish
 
@@ -545,7 +563,7 @@ Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the 
 
 ## Phase 8: AI with Claude (v1.1)
 
-- [ ] **8.0 Re-verify before building**: check the current `claude` CLI flags, the stream-json event format, the MCP config format and the current model IDs against the official docs, and correct this phase's tasks if they changed. Add migration `0002_ai.sql`.
+- [ ] **8.0 Re-verify before building**: check the current `claude` CLI flags, the stream-json event format, the MCP config format and the current model IDs against the official docs, and correct this phase's tasks if they changed. Add migration `0003_ai.sql`.
   - Accept: a Decision log entry records what was checked and any corrections.
 - [ ] **8.1 Provider abstraction** `ai::Provider`:
   - `ClaudeCodeCli`: find the `claude` binary (login shell `command -v claude`, then known paths on macOS/Windows/Linux), check that it's signed in (`claude -p "ok" --output-format json`), and spawn it with `-p --output-format stream-json --verbose --mcp-config <tmp> --allowedTools <list> --permission-mode dontAsk`. Remove `ANTHROPIC_API_KEY` from the child env. Parse the JSONL stream into UI events.
@@ -621,7 +639,7 @@ What the review of revision 1 found, and where it was fixed.
 | 13 | Stuck `.maintenance` file, admin-only breakage, and transient blips not handled | `clear_maintenance_mode`, `/wp-login.php` in the full check, one retry on the quick check |
 | 14 | Premium plugins without a licence were reported as failures | `update_blocked_reason` |
 | 15 | Sites list needed data the schema did not store (updates count, connection status, capabilities) | New `sites` columns in §1.2 |
-| 16 | Phase 8 tables sat in `0001_init.sql`, which may not be edited later | Moved to `0002_ai.sql` (8.0) |
+| 16 | Phase 8 tables sat in `0001_init.sql`, which may not be edited later | Moved to `0003_ai.sql` (8.0) |
 | 17 | Backups screen (6.7) and retention had no trait methods or SSH cleanup task | `list_backups`/`delete_backup`, task 3.8 |
 | 18 | WP-CLI phar was downloaded without verification | SHA-512 check in 3.5 |
 | 19 | Restore deleted the plugin folder before extracting | Extract-then-swap in 3.6 |
@@ -647,6 +665,8 @@ What the review of revision 1 found, and where it was fixed.
 | 39 | Found in Phase 4: updates WordPress holds back for requirements are under `no_update`, not `response` | `offer_for()` in the plugin's updater |
 | 40 | The trait's `update_core(policy)` could run without a database backup | It now takes the backup, like plugin and theme updates (§1.1) |
 | 41 | While WordPress shows its maintenance page, no plugin code runs, so plugin mode cannot clear a stuck `.maintenance` | `NotSupported` in plugin mode; the runner (5.2) must wait the ten minutes out |
+| 42 | Found in Phase 5: WordPress forgets its list of available updates after every upgrade, so the connector's second update in one run answered "already at the latest version" | The connector refreshes the offer before each upgrade (`refresh_offer`) |
+| 43 | Found in Phase 5: a keychain read can wait forever on a macOS permission dialog, and the run waits with it | Only seen with rebuilt, unsigned dev binaries; check again with the signed build in Phase 7 |
 
 ## Decision log
 
@@ -663,7 +683,7 @@ What the review of revision 1 found, and where it was fixed.
 | 2026-11-30 | Connector sends files as a raw body, never multipart | PHP cannot read a multipart raw body, so it could not be signed |
 | 2026-11-30 | sqlx without compile-time query macros | Builds and CI need no database |
 | 2026-11-30 | One active run at a time in v1; multisite and basic-auth sites out of scope | Keeps locking and recovery simple; parallel runs are a Phase 9 option |
-| 2026-11-30 | AI tables move to migration `0002_ai.sql` | Merged migrations are never edited |
+| 2026-11-30 | AI tables move to their own migration, now `0003_ai.sql` (`0002` is the run log change from Phase 5) | Merged migrations are never edited |
 | 2026-11-30 | Added `tracing-subscriber` and `tracing-appender` (companions of `tracing`) for the log file | `tracing` alone cannot write anywhere |
 | 2026-11-30 | Timestamps are fixed-width UTC text; JSON columns are typed as generic JSON until Phases 3–5 define their shapes | Text timestamps sort correctly and stay readable in the database |
 | 2026-11-30 | Connector sites must use `https://` from the moment they are added (this computer excepted) | The rule from §4.1, enforced early so a site cannot be saved in a state that can never connect |
@@ -677,6 +697,10 @@ What the review of revision 1 found, and where it was fixed.
 | 2026-11-30 | Q3: the connector gets its own PHP database export (task 4.2.13); a core update never runs without a database backup | Keeps the "backup before every change" rule in both modes |
 | 2026-11-30 | Q4: translation updates back up `wp-content/languages` first | No exceptions to the backup rule; the folder is small |
 | 2026-11-30 | Q6: bundle Noto Sans Bengali (`@fontsource-variable/noto-sans-bengali`) | Bangla looks the same on every OS, including Linux without a Bangla font |
+| 2026-11-30 | Run log lines are stored with a message key and its values (`0002_run_log_keys.sql`), plus the English text as a fallback | Logs are shown in the user's language, and old logs follow a language change |
+| 2026-11-30 | A failed core update gets guided recovery steps, not a one-click rollback, in both modes | Putting WordPress's files and database back automatically on a site that is down is too risky to do blind; the steps name the exact commands and the backup |
+| 2026-11-30 | Recovery actions (roll back, switch a plugin off) are refused while a run is active | One thing changes a site at a time |
+| 2026-11-30 | Development builds read `FLEETPRESS_DATA_DIR`, and with `FLEETPRESS_DEV_SEED` connect the docker sites at startup (`dev_seed.rs`, not compiled into release builds) | Screens can be tried by hand against the test sites without touching real data |
 
 ## Open questions
 
