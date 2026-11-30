@@ -221,6 +221,94 @@ pub async fn set_connector_key_ref(db: &Db, id: &str, key_ref: Option<&str>) -> 
     require_one(result.rows_affected())
 }
 
+/// Where and as whom to log in over SSH, and with which key.
+pub async fn set_ssh_server(
+    db: &Db,
+    id: &str,
+    host: &str,
+    port: u16,
+    user: &str,
+    key_id: &str,
+) -> AppResult<()> {
+    let result = sqlx::query(
+        "UPDATE sites SET ssh_host = ?, ssh_port = ?, ssh_user = ?, ssh_key_id = ?, updated_at = ? WHERE id = ?",
+    )
+    .bind(host)
+    .bind(port)
+    .bind(user)
+    .bind(key_id)
+    .bind(clock::now())
+    .bind(id)
+    .execute(db.pool())
+    .await?;
+    require_one(result.rows_affected())
+}
+
+/// Where WordPress is on the server and how WP-CLI is started there.
+pub async fn set_ssh_wordpress(
+    db: &Db,
+    id: &str,
+    wp_path: Option<&str>,
+    wp_cli_cmd: Option<&str>,
+) -> AppResult<()> {
+    let result =
+        sqlx::query("UPDATE sites SET wp_path = ?, wp_cli_cmd = ?, updated_at = ? WHERE id = ?")
+            .bind(wp_path)
+            .bind(wp_cli_cmd)
+            .bind(clock::now())
+            .bind(id)
+            .execute(db.pool())
+            .await?;
+    require_one(result.rows_affected())
+}
+
+/// Stores what a successful "Test connection" learned and marks the site connected.
+pub async fn record_connected(
+    db: &Db,
+    id: &str,
+    wp_version: &str,
+    php_version: &str,
+    capabilities: &Value,
+) -> AppResult<()> {
+    let result = sqlx::query(
+        "UPDATE sites SET connection_status = 'connected', wp_version = ?, php_version = ?, capabilities = ?,
+                          updated_at = ?
+         WHERE id = ?",
+    )
+    .bind(wp_version)
+    .bind(php_version)
+    .bind(Json(capabilities))
+    .bind(clock::now())
+    .bind(id)
+    .execute(db.pool())
+    .await?;
+    require_one(result.rows_affected())
+}
+
+/// Stores a freshly read inventory and how many updates it offers.
+pub async fn record_inventory(
+    db: &Db,
+    id: &str,
+    inventory: &Value,
+    updates_count: u32,
+    wp_version: &str,
+) -> AppResult<()> {
+    let now = clock::now();
+    let result = sqlx::query(
+        "UPDATE sites SET inventory = ?, updates_count = ?, wp_version = ?, inventory_checked_at = ?, updated_at = ?
+         WHERE id = ?",
+    )
+    .bind(Json(inventory))
+    .bind(updates_count)
+    .bind(wp_version)
+    .bind(&now)
+    .bind(&now)
+    .bind(id)
+    .execute(db.pool())
+    .await?;
+    require_one(result.rows_affected())
+}
+
 /// Sets or clears the "needs attention" reason.
 pub async fn set_needs_attention(db: &Db, id: &str, reason: Option<&str>) -> AppResult<()> {
     let result = sqlx::query("UPDATE sites SET needs_attention = ?, updated_at = ? WHERE id = ?")
@@ -445,6 +533,64 @@ pub(crate) mod tests {
             "a new connection must be set up again"
         );
         assert_eq!(switched.connector_key_ref.as_deref(), Some("connector:abc"));
+    }
+
+    #[tokio::test]
+    async fn stores_ssh_details_connection_results_and_inventory() {
+        use serde_json::json;
+        let db = Db::in_memory().await.expect("db");
+        let site = insert(&db, &new_site("Alpha", ConnectionMode::Ssh))
+            .await
+            .expect("insert");
+        let key_id: String = {
+            sqlx::query("INSERT INTO ssh_keys (id, label, public_key, fingerprint, keyring_ref, created_at) VALUES ('k1','FleetPress','ssh-ed25519 AAAA','SHA256:x','ssh-key:k1','2026-01-01T00:00:00.000Z')")
+                .execute(db.pool())
+                .await
+                .expect("key");
+            "k1".into()
+        };
+
+        set_ssh_server(&db, &site.id, "ssh.alpha.example", 2222, "fleet", &key_id)
+            .await
+            .expect("server");
+        set_ssh_wordpress(&db, &site.id, Some("~/public_html"), Some("wp"))
+            .await
+            .expect("wordpress");
+        record_connected(&db, &site.id, "6.8.3", "8.3.14", &json!({ "rescue": true }))
+            .await
+            .expect("connected");
+        record_inventory(&db, &site.id, &json!({ "plugins": [] }), 4, "6.8.3")
+            .await
+            .expect("inventory");
+
+        let site = get(&db, &site.id).await.expect("get");
+        assert_eq!(
+            (
+                site.ssh_host.as_deref(),
+                site.ssh_port,
+                site.ssh_user.as_deref(),
+                site.ssh_key_id.as_deref()
+            ),
+            (Some("ssh.alpha.example"), 2222, Some("fleet"), Some("k1"))
+        );
+        assert_eq!(
+            (site.wp_path.as_deref(), site.wp_cli_cmd.as_deref()),
+            (Some("~/public_html"), Some("wp"))
+        );
+        assert_eq!(site.connection_status, ConnectionStatus::Connected);
+        assert_eq!(
+            (site.wp_version.as_deref(), site.php_version.as_deref()),
+            (Some("6.8.3"), Some("8.3.14"))
+        );
+        assert_eq!(site.capabilities, Some(json!({ "rescue": true })));
+        assert_eq!(
+            (
+                site.updates_count,
+                site.inventory.is_some(),
+                site.inventory_checked_at.is_some()
+            ),
+            (4, true, true)
+        );
     }
 
     #[tokio::test]

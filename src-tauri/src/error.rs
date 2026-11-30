@@ -31,6 +31,16 @@ pub enum AppError {
         feature: String,
     },
 
+    /// Something went wrong while talking to a site or its server. Built by the
+    /// constructors in `transport`, each with its own `code`, message and hint.
+    #[error("{message}")]
+    Site {
+        code: &'static str,
+        message: String,
+        hint: Option<&'static str>,
+        detail: Option<String>,
+    },
+
     #[error("FleetPress could not reach your computer's secure password storage.")]
     KeychainUnavailable(String),
 
@@ -105,6 +115,33 @@ pub mod code {
     pub const CSV_MISSING_COLUMNS: &str = "csv_missing_columns";
     pub const CSV_TOO_LARGE: &str = "csv_too_large";
 
+    pub const SSH_NOT_CONFIGURED: &str = "ssh_not_configured";
+    pub const SSH_AUTH_FAILED: &str = "ssh_auth_failed";
+    pub const SSH_PASSWORD_REJECTED: &str = "ssh_password_rejected";
+    pub const SSH_UNREACHABLE: &str = "ssh_unreachable";
+    pub const SSH_TIMEOUT: &str = "ssh_timeout";
+    pub const SSH_DISCONNECTED: &str = "ssh_disconnected";
+    pub const HOST_KEY_UNKNOWN: &str = "host_key_unknown";
+    pub const HOST_KEY_CHANGED: &str = "host_key_changed";
+    pub const SSH_KEY_INVALID: &str = "ssh_key_invalid";
+    pub const SSH_KEY_PASSPHRASE: &str = "ssh_key_passphrase";
+    pub const PHP_MISSING: &str = "php_missing";
+    pub const WP_CLI_MISSING: &str = "wp_cli_missing";
+    pub const WP_CLI_DOWNLOAD_FAILED: &str = "wp_cli_download_failed";
+    pub const WP_CLI_CHECKSUM_MISMATCH: &str = "wp_cli_checksum_mismatch";
+    pub const WP_MEMORY_EXHAUSTED: &str = "wp_memory_exhausted";
+    pub const NOT_WORDPRESS: &str = "not_wordpress";
+    pub const WP_DATABASE_ERROR: &str = "wp_database_error";
+    pub const DISK_FULL: &str = "disk_full";
+    pub const MULTISITE_NOT_SUPPORTED: &str = "multisite_not_supported";
+    pub const REMOTE_COMMAND_FAILED: &str = "remote_command_failed";
+    pub const REMOTE_TIMEOUT: &str = "remote_timeout";
+    pub const UPDATE_FAILED: &str = "update_failed";
+    pub const BACKUP_FAILED: &str = "backup_failed";
+    pub const RESTORE_FAILED: &str = "restore_failed";
+    pub const INVALID_BACKUP: &str = "invalid_backup";
+    pub const CONNECTOR_NOT_AVAILABLE: &str = "connector_not_available";
+
     pub const ALL: &[&str] = &[
         INVALID_BACKUP_RETENTION,
         DUPLICATE_SITE_URL,
@@ -124,6 +161,32 @@ pub mod code {
         CSV_INVALID,
         CSV_MISSING_COLUMNS,
         CSV_TOO_LARGE,
+        SSH_NOT_CONFIGURED,
+        SSH_AUTH_FAILED,
+        SSH_PASSWORD_REJECTED,
+        SSH_UNREACHABLE,
+        SSH_TIMEOUT,
+        SSH_DISCONNECTED,
+        HOST_KEY_UNKNOWN,
+        HOST_KEY_CHANGED,
+        SSH_KEY_INVALID,
+        SSH_KEY_PASSPHRASE,
+        PHP_MISSING,
+        WP_CLI_MISSING,
+        WP_CLI_DOWNLOAD_FAILED,
+        WP_CLI_CHECKSUM_MISMATCH,
+        WP_MEMORY_EXHAUSTED,
+        NOT_WORDPRESS,
+        WP_DATABASE_ERROR,
+        DISK_FULL,
+        MULTISITE_NOT_SUPPORTED,
+        REMOTE_COMMAND_FAILED,
+        REMOTE_TIMEOUT,
+        UPDATE_FAILED,
+        BACKUP_FAILED,
+        RESTORE_FAILED,
+        INVALID_BACKUP,
+        CONNECTOR_NOT_AVAILABLE,
     ];
 }
 
@@ -142,7 +205,9 @@ impl AppError {
     /// A stable identifier the frontend uses to translate the error.
     pub fn code(&self) -> &'static str {
         match self {
-            Self::Validation { code, .. } | Self::Conflict { code, .. } => code,
+            Self::Validation { code, .. }
+            | Self::Conflict { code, .. }
+            | Self::Site { code, .. } => code,
             Self::NotFound(entity) => entity.code(),
             Self::NotSupported { .. } => "not_supported",
             Self::KeychainUnavailable(_) => "keychain_unavailable",
@@ -158,6 +223,7 @@ impl AppError {
     pub fn hint(&self) -> Option<&'static str> {
         match self {
             Self::Validation { .. } | Self::Conflict { .. } | Self::NotFound(_) => None,
+            Self::Site { hint, .. } => *hint,
             Self::NotSupported {
                 mode: ConnectionMode::Ssh,
                 ..
@@ -198,6 +264,7 @@ impl AppError {
             Self::KeychainUnavailable(detail) | Self::Keychain(detail) | Self::Internal(detail) => {
                 Some(detail.clone())
             }
+            Self::Site { detail, .. } => detail.clone(),
             Self::Database(source) => Some(source.to_string()),
             Self::Migration(source) => Some(source.to_string()),
             Self::Io(source) => Some(source.to_string()),

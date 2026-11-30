@@ -40,6 +40,10 @@ RUN apt-get update \
         'PasswordAuthentication yes' \
         'KbdInteractiveAuthentication no' \
         'PubkeyAuthentication yes' \
+        '# The integration tests log in wrongly on purpose, many times. Do not lock them out.' \
+        'PerSourcePenalties no' \
+        'MaxStartups 100:30:200' \
+        'MaxAuthTries 20' \
         > /etc/ssh/sshd_config.d/fleetpress-dev.conf
 
 # The web server runs as the SSH user, so files updated over SSH stay writable.

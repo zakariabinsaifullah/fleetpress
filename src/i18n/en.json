@@ -164,6 +164,110 @@
     },
     "csv_too_large": {
       "message": "This file is too large. Import up to 1,000 sites at a time."
+    },
+    "ssh_not_configured": {
+      "message": "This site's SSH connection is not set up yet.",
+      "hint": "Open the site's Connection tab and finish connecting."
+    },
+    "ssh_auth_failed": {
+      "message": "The server did not accept FleetPress's key.",
+      "hint": "Check that the username is right and that the FleetPress key was added to this hosting account. Some hosts need you to click “Authorize” on the key after adding it."
+    },
+    "ssh_password_rejected": {
+      "message": "The server did not accept that username and password.",
+      "hint": "Check the SSH username and password in your hosting panel. They are often different from your WordPress login."
+    },
+    "ssh_unreachable": {
+      "message": "FleetPress could not reach the server.",
+      "hint": "Check the server name and port, and that SSH access is switched on in your hosting panel. Some hosts use a port other than 22."
+    },
+    "ssh_timeout": {
+      "message": "The server took too long to answer.",
+      "hint": "Check your internet connection and the server name and port, then try again."
+    },
+    "ssh_disconnected": {
+      "message": "The connection to the server was lost.",
+      "hint": "Try again. If it keeps happening, your host may be limiting SSH connections."
+    },
+    "host_key_unknown": {
+      "message": "FleetPress has not connected to this server before.",
+      "hint": "Check the server's fingerprint and choose to trust it before connecting."
+    },
+    "host_key_changed": {
+      "message": "This server's identity has changed, so FleetPress stopped the connection.",
+      "hint": "This can mean someone is intercepting the connection. Only continue if your hosting company confirms that they changed or moved your server."
+    },
+    "ssh_key_invalid": {
+      "message": "FleetPress could not read this SSH key.",
+      "hint": "Choose the private key file (it usually has no file extension, or ends in .pem), not the .pub file."
+    },
+    "ssh_key_passphrase": {
+      "message": "This SSH key is protected by a passphrase, and the passphrase was missing or wrong.",
+      "hint": "Enter the key's passphrase. FleetPress uses it once and does not store it."
+    },
+    "php_missing": {
+      "message": "PHP is not available on the command line on this server.",
+      "hint": "FleetPress needs command-line PHP for SSH mode. Ask your host to enable it, or connect this site with the plugin instead."
+    },
+    "wp_cli_missing": {
+      "message": "WP-CLI is not available on this server.",
+      "hint": "Let FleetPress install WP-CLI for you in the site's Connection tab. WP-CLI is the tool FleetPress uses to update WordPress over SSH."
+    },
+    "wp_cli_download_failed": {
+      "message": "FleetPress could not download WP-CLI to the server.",
+      "hint": "The server may block outgoing downloads. Ask your host, or connect this site with the plugin instead."
+    },
+    "wp_cli_checksum_mismatch": {
+      "message": "The WP-CLI download did not match its official checksum, so FleetPress deleted it.",
+      "hint": "Try again. If it keeps happening, the server's connection may be altering downloads; tell your host."
+    },
+    "wp_memory_exhausted": {
+      "message": "WordPress ran out of memory on the server while FleetPress was working.",
+      "hint": "Ask your host to raise the PHP memory limit for the command line, or connect this site with the plugin instead."
+    },
+    "not_wordpress": {
+      "message": "FleetPress did not find WordPress in this folder.",
+      "hint": "Choose the folder that contains wp-config.php. It is often public_html or a folder named after your domain."
+    },
+    "wp_database_error": {
+      "message": "WordPress on the server could not connect to its database.",
+      "hint": "Open the site in a browser. If it shows a database error too, contact your host; the problem is with the site, not FleetPress."
+    },
+    "disk_full": {
+      "message": "The server has run out of disk space.",
+      "hint": "Free up space in your hosting account (old backups and logs are common culprits), then try again."
+    },
+    "multisite_not_supported": {
+      "message": "This is a WordPress multisite network, which FleetPress does not support yet.",
+      "hint": "You can keep this site in your list, but FleetPress cannot update it."
+    },
+    "remote_command_failed": {
+      "message": "The server reported a problem while FleetPress was working.",
+      "hint": "Open the technical details to see what the server said. Trying again often works for temporary problems."
+    },
+    "remote_timeout": {
+      "message": "The server took too long to finish.",
+      "hint": "Try again. Large sites can be slow; if it keeps happening, ask your host whether the server is overloaded."
+    },
+    "update_failed": {
+      "message": "The update did not go through.",
+      "hint": "Nothing else was changed. Open the technical details to see what the server said."
+    },
+    "backup_failed": {
+      "message": "FleetPress could not make a backup, so it did not change anything.",
+      "hint": "Check that the hosting account has free disk space, then try again."
+    },
+    "restore_failed": {
+      "message": "FleetPress could not put the backup back.",
+      "hint": "The backup file is still on the server. Open the technical details, and contact your host if the site is not loading."
+    },
+    "invalid_backup": {
+      "message": "This backup's file name is not one FleetPress created.",
+      "hint": "Refresh the list of backups and try again."
+    },
+    "connector_not_available": {
+      "message": "Connecting with the plugin is not available in this version of FleetPress yet.",
+      "hint": "You can switch this site to SSH in its Connection tab, or wait for the plugin connection in a coming version."
     }
   },
   "sites": {
