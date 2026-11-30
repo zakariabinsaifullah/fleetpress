@@ -19,14 +19,14 @@
 | 1 | Data layer, secrets, settings | 7 / 7 | Done | 2026-11-30 |
 | 2 | Sites UI and Add-site wizard shell | 6 / 6 | Done, one exit check open | |
 | 3 | SSH mode | 8 / 8 | Done, in-app click-through open | 2026-11-30 |
-| 4 | Connector plugin mode | 0 / 13 | Not started | |
+| 4 | Connector plugin mode | 12 / 13 | Done except PHPCS (4.2.12) | 2026-11-30 |
 | 5 | Update runner, health, live logs | 0 / 8 | Not started | |
 | 6 | History, dashboard, beginner polish | 0 / 8 | Not started | |
 | 7 | Packaging and release (v1.0) | 0 / 7 | Not started | |
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
 
-**Current task:** in-app click-through of Phases 2 and 3, then 4.2.1 (start Phase 4 in a fresh session)
+**Current task:** 5.1 (start Phase 5 in a fresh session). Open: PHPCS for 4.2.12, and a click-through of the plugin wizard in the real app
 
 **Decisions that block a later phase** (see "Open questions"): Q2, Q1 and Q5 before Phase 7. Q3, Q4 and Q6 were decided on 2026-11-30.
 
@@ -102,7 +102,7 @@ pub trait SiteConnection: Send + Sync {
     async fn delete_backup(&self, backup: &BackupRef) -> Result<()>;
 
     // Updates
-    async fn update_core(&self, policy: CorePolicy) -> Result<UpdateResult>;
+    async fn update_core(&self, policy: CorePolicy, backup: &BackupRef) -> Result<UpdateResult>; // a database backup
     async fn update_plugin(&self, slug: &str, backup: &BackupRef) -> Result<UpdateResult>;
     async fn update_theme(&self, slug: &str, backup: &BackupRef) -> Result<UpdateResult>;
     async fn update_translations(&self) -> Result<UpdateResult>;
@@ -376,9 +376,8 @@ Left open from Phase 0: CI has not run on GitHub yet (no remote), see 0.5.
 - [x] `cargo test --workspace -- --ignored` passes for the SSH tests.
 - [x] Tracker row updated.
 
-Left open from Phase 3: the connect screens were checked in a headless browser against a stand-in backend, and the
-real backend flow was checked by the live tests, but the two were not clicked through together in the real app
-window, because the window was in use. That click-through against `wp-ssh` is still to do.
+Phase 3 in the real app: on 2026-11-30 the user connected a real site over SSH through the wizard in the running
+app, and it reached "connected". That is the real-app click-through for the SSH wizard, against a real host.
 
 ## Phase 4: Connector plugin mode
 
@@ -412,7 +411,8 @@ window, because the window was in use. That click-through against `wp-ssh` is st
   | GET | `/backups` | list backups that exist |
   | POST | `/backup/delete` `{backup_id}` | delete one backup |
   | POST | `/restore` `{backup_id}` | restore a plugin or theme folder from a backup |
-  | POST | `/update/core` `{policy}` | `Core_Upgrader` |
+  | POST | `/update/core` `{policy, backup_id}` | `Core_Upgrader`; needs a database backup |
+  | POST | `/update/core/database` | `wp_upgrade()`, in its own request so it runs the new code |
   | POST | `/update/plugin` `{slug, backup_id}` | `Plugin_Upgrader` → loopback check → auto-restore from `backup_id` if broken |
   | POST | `/update/theme` `{slug, backup_id}` | `Theme_Upgrader` → loopback check → auto-restore if broken |
   | POST | `/update/translations` | `Language_Pack_Upgrader` |
@@ -424,39 +424,54 @@ window, because the window was in use. That click-through against `wp-ssh` is st
 
 ### 4.2 Tasks
 
-- [ ] **4.2.1 Plugin skeleton** `fleetpress-connector`: main file, `includes/class-fleetpress-*.php` (Auth, Pairing, Routes, Updater, Backups, Cache, Rescue, Admin), activation creates the nonce/operations tables, uninstall cleanup removes tables, options, backups and the rescue mu-plugin, i18n-ready, PHP 7.4+ and WP 6.3+ checks, GPL-2.0-or-later header. Refuses to activate on multisite with a clear notice.
+- [x] **4.2.1 Plugin skeleton** `fleetpress-connector`: main file, `includes/class-fleetpress-*.php` (Auth, Pairing, Routes, Updater, Backups, Cache, Rescue, Admin), activation creates the nonce/operations tables, uninstall cleanup removes tables, options, backups and the rescue mu-plugin, i18n-ready, PHP 7.4+ and WP 6.3+ checks, GPL-2.0-or-later header. Refuses to activate on multisite with a clear notice.
   - Accept: activates and deactivates cleanly on `wp-plugin`; `php -l` passes on every file; uninstall leaves nothing behind.
-- [ ] **4.2.2 Admin page** (Tools → FleetPress): connection status, generate a pairing code (big, copyable, countdown), connected apps list with **Revoke**, toggle "Allow AI file read/edit" (default OFF, used in Phase 8), rescue status, and an activity log of the last 100 actions.
+  - Verified 2026-11-30: installed from the built zip on the clean `wp-ssh` site, activated, then uninstalled; tables, options, rescue helper, backups folder and plugin folder were all gone.
+  - Note: translatable (text domain, translator comments) but no `.pot` file or Bangla translation of the plugin yet.
+- [x] **4.2.2 Admin page** (Tools → FleetPress): connection status, generate a pairing code (big, copyable, countdown), connected apps list with **Revoke**, toggle "Allow AI file read/edit" (default OFF, used in Phase 8), rescue status, and an activity log of the last 100 actions.
   - Accept: only users with `manage_options` can open it; every form has a nonce; all output is escaped.
-- [ ] **4.2.3 Auth + pairing** exactly as in §4.1. Unit-test the canonical string on both sides with the **same test vectors** (put them in `dev/fixtures/signing-vectors.json`).
+  - Verified 2026-11-30 through a real login on `wp-plugin`: the page renders with no PHP notices, the form creates a code, a post without the nonce gets 403, a logged-out visitor is redirected.
+  - Note: the page shows the time the code stops working instead of a live countdown (no JavaScript on the page).
+- [x] **4.2.3 Auth + pairing** exactly as in §4.1. Unit-test the canonical string on both sides with the **same test vectors** (put them in `dev/fixtures/signing-vectors.json`).
   - Accept: Rust and PHP produce identical canonical strings and signatures for every vector, including both URL styles.
-- [ ] **4.2.4 Updater endpoints**: load `wp-admin/includes/{file,misc,plugin,class-wp-upgrader}.php`, use a quiet skin that captures messages, `set_time_limit(300)`, `ignore_user_abort(true)`. If `WP_Filesystem()` needs FTP credentials, return the error code `filesystem_credentials_required` with a hint. After an update, make sure the plugin is still active if it was active before.
+- [x] **4.2.4 Updater endpoints**: load `wp-admin/includes/{file,misc,plugin,class-wp-upgrader}.php`, use a quiet skin that captures messages, `set_time_limit(300)`, `ignore_user_abort(true)`. If `WP_Filesystem()` needs FTP credentials, return the error code `filesystem_credentials_required` with a hint. After an update, make sure the plugin is still active if it was active before.
   - Accept: plugin, theme, translation and core updates work on `wp-plugin`; an update without a valid `backup_id` is refused.
-- [ ] **4.2.5 Backups + auto-restore**: copy the folder to the backups dir (random subfolder and file names, `index.php` + `.htaccess` deny; the random names are the protection on nginx, where `.htaccess` is ignored). After an update, do a loopback GET of the home page. If it was OK before and now fails (5xx or a fatal marker), restore the folder and return `{success:false, rolled_back:true}`. If loopback doesn't work on the host (tested before the update), skip it and rely on the app-side check. Keep the last 5 backups per plugin.
+  - Note: WordPress switches an active plugin off before updating it. The plugin switches it back on **before** checking the site, otherwise a broken update looks fine during the check. After a core update the database upgrade runs in a separate request (`POST /update/core/database`) so that it uses the new code.
+  - Not verified: a real theme update and a real core version change (the test site has no installable ones), and the `filesystem_credentials_required` path.
+- [x] **4.2.5 Backups + auto-restore**: copy the folder to the backups dir (random subfolder and file names, `index.php` + `.htaccess` deny; the random names are the protection on nginx, where `.htaccess` is ignored). After an update, do a loopback GET of the home page. If it was OK before and now fails (5xx or a fatal marker), restore the folder and return `{success:false, rolled_back:true}`. If loopback doesn't work on the host (tested before the update), skip it and rely on the app-side check. Keep the last 5 backups per plugin.
   - Accept: updating `fp-breaker` to 2.0 on `wp-plugin` restores 1.0 and reports `rolled_back`.
-- [ ] **4.2.6 Rescue mu-plugin (recommended)**: when activated, the connector tries to copy `fleetpress-rescue.php` into `wp-content/mu-plugins/`. It runs **before normal plugins**. It handles only a signed `?fleetpress_rescue=1` request, which can (a) restore a backup or (b) rename a plugin folder to disable it, then exits. It uses the same signature, timestamp and nonce checks as the REST API and shares no code path that a broken plugin can break. If mu-plugins isn't writable, show "Rescue not available" in the admin page and in the app. The connector keeps the mu-plugin's version in step with its own.
+- [x] **4.2.6 Rescue mu-plugin (recommended)**: when activated, the connector tries to copy `fleetpress-rescue.php` into `wp-content/mu-plugins/`. It runs **before normal plugins**. It handles only a signed `?fleetpress_rescue=1` request, which can (a) restore a backup or (b) rename a plugin folder to disable it, then exits. It uses the same signature, timestamp and nonce checks as the REST API and shares no code path that a broken plugin can break. If mu-plugins isn't writable, show "Rescue not available" in the admin page and in the app. The connector keeps the mu-plugin's version in step with its own.
   - Accept: with `fp-breaker` 2.0 forced active and the site showing a fatal error, a rescue request disables it and the site recovers; unsigned and replayed rescue requests are rejected.
-- [ ] **4.2.7 Cache flush**: `wp_cache_flush()`, plus WP Rocket (`rocket_clean_domain`), LiteSpeed (`do_action('litespeed_purge_all')`), W3TC (`w3tc_flush_all`), WP Super Cache (`wp_cache_clear_cache`), Autoptimize, and Elementor CSS regeneration, each only if `function_exists`/the class exists.
+- [x] **4.2.7 Cache flush**: `wp_cache_flush()`, plus WP Rocket (`rocket_clean_domain`), LiteSpeed (`do_action('litespeed_purge_all')`), W3TC (`w3tc_flush_all`), WP Super Cache (`wp_cache_clear_cache`), Autoptimize, and Elementor CSS regeneration, each only if `function_exists`/the class exists.
   - Accept: the endpoint reports which caches it flushed and never fatals when none are installed.
-- [ ] **4.2.8 Packaging**: `pnpm build:connector` builds `fleetpress-connector.zip`. The app bundles it as a resource, and the wizard has a **"Download connector plugin"** button.
+- [x] **4.2.8 Packaging**: `pnpm build:connector` builds `fleetpress-connector.zip`. The app bundles it as a resource, and the wizard has a **"Download connector plugin"** button.
   - Accept: the built zip installs through Plugins → Add New → Upload on a clean WordPress.
-- [ ] **4.2.9 App side** `transport/connector/`: an HTTP client with signing, the `?rest_route=` fallback, HTTPS enforcement, timeouts (300s for updates), retry once on network error for GET only, operation polling after a dropped connection, and mapping of plugin error codes → `AppError` with hints (REST blocked by a security plugin, filesystem credentials needed, signature rejected → "re-pair", clock wrong on this computer, connector too old → "update connector", upload too large).
+- [x] **4.2.9 App side** `transport/connector/`: an HTTP client with signing, the `?rest_route=` fallback, HTTPS enforcement, timeouts (300s for updates), retry once on network error for GET only, operation polling after a dropped connection, and mapping of plugin error codes → `AppError` with hints (REST blocked by a security plugin, filesystem credentials needed, signature rejected → "re-pair", clock wrong on this computer, connector too old → "update connector", upload too large).
   - Accept: `ConnectorConnection` passes the same trait-level integration tests as `SshConnection`, apart from documented `NotSupported` cases.
-- [ ] **4.2.10 Wizard, plugin branch**: (1) download the zip + show how to upload it (Plugins → Add New → Upload), (2) "Open your WP admin" button, (3) paste the pairing code, (4) Test connection, which shows whether rescue is available.
+  - Note: `NotSupported` in plugin mode: rescue when the helper is not installed; clearing maintenance mode while WordPress is showing its maintenance page (nothing reaches a plugin then; WordPress drops the page by itself after ten minutes).
+  - Note: a rejected signature is reported as "clock wrong" when the site's `Date` header is more than 240 seconds from this computer's clock.
+- [x] **4.2.10 Wizard, plugin branch**: (1) download the zip + show how to upload it (Plugins → Add New → Upload), (2) "Open your WP admin" button, (3) paste the pairing code, (4) Test connection, which shows whether rescue is available.
   - Accept: the wizard completes against `wp-plugin`; a wrong or expired code gives a friendly message.
-- [ ] **4.2.11 Operation tracking**: `operation_id` handling, `GET /operation/{id}`, and cleanup of old records.
+  - Not verified: the screens were checked in a headless browser against a stand-in backend and the pairing flow by live tests, but not together in the real app. "Save the plugin to Downloads" and "Open … in WordPress" need the running app and have not been clicked.
+- [x] **4.2.11 Operation tracking**: `operation_id` handling, `GET /operation/{id}`, and cleanup of old records.
   - Accept: an integration test drops the connection mid-update and the app still reports the correct outcome without running the update twice.
-- [ ] **4.2.12 Plugin tests and standards**: PHP unit tests for the canonical string, pairing limits and nonce reuse; `composer lint` (PHPCS with WordPress standards, dev-only dependency).
+- [~] **4.2.12 Plugin tests and standards**: PHP unit tests for the canonical string, pairing limits and nonce reuse; `composer lint` (PHPCS with WordPress standards, dev-only dependency).
   - Accept: `composer lint` and the PHP tests pass. (Adding PHPCS as a dev dependency needs the user's OK first.)
-- [ ] **4.2.13 Database export in the connector** (decision Q3): `/backup` with `kind: database` writes a gzipped SQL dump into the protected backups folder using `$wpdb`, table by table and in row batches so it stays within memory and time limits, continuing across requests through the operation record when the database is large. `/restore` can import it. Reports `db_backup` in capabilities only after a self-test succeeds.
+  - Done: `pnpm check:php` lints every PHP file and runs `connector-plugin/tests/run.php`, a dependency-free test script (108 checks: shared signing vectors, timestamps, nonce reuse, full request verification, transport, pairing limits, backup file names).
+  - Open: `composer lint` with PHPCS and the WordPress standards. The code is written to those standards with `phpcs:ignore` notes where it departs, but PHPCS has never been run on it. Waiting for the OK to add the dev dependency.
+- [x] **4.2.13 Database export in the connector** (decision Q3): `/backup` with `kind: database` writes a gzipped SQL dump into the protected backups folder using `$wpdb`, table by table and in row batches so it stays within memory and time limits, continuing across requests through the operation record when the database is large. `/restore` can import it. Reports `db_backup` in capabilities only after a self-test succeeds.
   - Accept: on `wp-plugin` the dump restores into an empty database and WordPress works; a core update without a successful database backup is refused; the dump file is not downloadable over HTTP.
+  - Note: both directions work in 20-second steps with a cursor the app sends back. A restore loads into temporary tables and swaps them in with one `RENAME TABLE`, carrying the connector's own options across so the pairing survives.
+  - Known limits: the export is not a single point-in-time snapshot (the site stays live while it runs), and a table with named foreign-key constraints may fail to load into its temporary copy, in which case the restore stops before changing anything.
 
 **Phase exit**
-- [ ] Against `wp-plugin`: pairing works; a replayed request, a changed body, an old timestamp and a plain-http remote URL are all rejected.
-- [ ] Inventory works; `fp-breaker` 2.0 auto-restores to 1.0; rescue disables a plugin while the site shows a fatal error.
-- [ ] Unpair/Revoke from either side stops further requests.
-- [ ] `cargo test --workspace -- --ignored` passes for both modes.
-- [ ] Tracker row updated.
+- [x] Against `wp-plugin`: pairing works; a replayed request, a changed body, an old timestamp and a plain-http remote URL are all rejected.
+- [x] Inventory works; `fp-breaker` 2.0 auto-restores to 1.0; rescue disables a plugin while the site shows a fatal error.
+- [x] Unpair/Revoke from either side stops further requests. (App-side unpair and a demoted administrator are covered by live tests; revoking from the admin page is covered by the plugin's own tests.)
+- [x] `cargo test --workspace -- --ignored` passes for both modes (20 live tests, 2026-11-30).
+- [x] Tracker row updated.
+
+Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the plugin connect wizard in the real app.
 
 ## Phase 5: Update runner, health checks, live logs
 
@@ -628,6 +643,10 @@ What the review of revision 1 found, and where it was fixed.
 | 35 | Found in Phase 3: newer OpenSSH servers penalise an address after failed logins (`PerSourcePenalties`), which looks like a dropped connection | Hint on `ssh_disconnected`; the wizard never retries a failed login by itself |
 | 36 | Run log messages are written in English by the backend, so a Bangla user would read English logs | Decide in 5.3: store a message key and its values with each log line and translate when shown, keeping the English text as a fallback |
 | 37 | Tauri's default dev port 1420 clashes with other Tauri projects on the same machine | FleetPress uses 1431 |
+| 38 | Found in Phase 4: WordPress deactivates an active plugin before updating it, so an in-request health check passes on a broken update | Reactivate before the check (4.2.4) |
+| 39 | Found in Phase 4: updates WordPress holds back for requirements are under `no_update`, not `response` | `offer_for()` in the plugin's updater |
+| 40 | The trait's `update_core(policy)` could run without a database backup | It now takes the backup, like plugin and theme updates (§1.1) |
+| 41 | While WordPress shows its maintenance page, no plugin code runs, so plugin mode cannot clear a stuck `.maintenance` | `NotSupported` in plugin mode; the runner (5.2) must wait the ten minutes out |
 
 ## Decision log
 
@@ -652,6 +671,9 @@ What the review of revision 1 found, and where it was fixed.
 | 2026-11-30 | Added `russh`, `async-trait`, `shell-escape`, `sha2`, `base64`, `rand` (for key generation) | The SSH stack from the tech list; `rand` is what `russh` itself uses to create keys |
 | 2026-11-30 | Dev server port is 1431, not Tauri's default 1420 | Another Tauri project on this machine uses 1420 |
 | 2026-11-30 | Trust-on-first-use is a separate wizard step that scans the server before any login | The user sees the fingerprint before a key or password is ever sent |
+| 2026-11-30 | Added `ed25519-dalek` and `tauri-plugin-opener`; `time` gained the `parsing` feature | Signing; opening wp-admin and showing the saved plugin file (used from Rust only, the webview has no permission for it); reading the HTTP `Date` header |
+| 2026-11-30 | The plugin zip is built by a dependency-free Node script and bundled as an app resource; "download" means saving it to the Downloads folder | No zip dependency in Rust or PHP tooling, and no file-dialog plugin |
+| 2026-11-30 | Rescue requests are a signed POST to `/?fleetpress_rescue=1`, with the route `/fleetpress/v1/rescue` in the signature | Works before normal plugins load, with the same replay protection as the REST API |
 | 2026-11-30 | Q3: the connector gets its own PHP database export (task 4.2.13); a core update never runs without a database backup | Keeps the "backup before every change" rule in both modes |
 | 2026-11-30 | Q4: translation updates back up `wp-content/languages` first | No exceptions to the backup rule; the folder is small |
 | 2026-11-30 | Q6: bundle Noto Sans Bengali (`@fontsource-variable/noto-sans-bengali`) | Bangla looks the same on every OS, including Linux without a Bangla font |

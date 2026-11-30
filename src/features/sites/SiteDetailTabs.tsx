@@ -170,7 +170,8 @@ export function ConnectionTab({ site }: { site: Site }) {
         ) : (
           <>
             <Fact label={t("siteDetail.connection.connectorVersion")}>{site.connectorVersion ?? notSet}</Fact>
-            {site.capabilities ? (
+            {/* What the site reported at its last test; meaningless once the app is disconnected. */}
+            {isSetUp && site.capabilities ? (
               <Fact label={t("siteDetail.connection.rescue")}>
                 {site.capabilities.rescue
                   ? t("siteDetail.connection.rescueReady")

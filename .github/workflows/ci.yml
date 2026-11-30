@@ -52,5 +52,11 @@ jobs:
       - name: Frontend build
         run: pnpm build
 
+      # PHP comes with the GitHub runners. The plugin's tests have no dependencies.
+      - name: Connector plugin checks (PHP lint, signing and pairing tests)
+        if: runner.os != 'Windows'
+        run: pnpm check:php
+
+      # Builds the connector zip first: the app bundles it as a resource.
       - name: Rust checks (fmt, clippy, unit tests)
         run: pnpm check:rust
