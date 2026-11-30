@@ -16,19 +16,19 @@
 | Phase | What | Tasks done | Status | Exit verified |
 |---|---|---|---|---|
 | 0 | Scaffold and dev environment | 8 / 8 | Done | 2026-11-30 |
-| 1 | Data layer, secrets, settings | 0 / 7 | Not started | |
+| 1 | Data layer, secrets, settings | 0 / 7 | In progress | |
 | 2 | Sites UI and Add-site wizard shell | 0 / 6 | Not started | |
 | 3 | SSH mode | 0 / 8 | Not started | |
-| 4 | Connector plugin mode | 0 / 12 | Not started | |
+| 4 | Connector plugin mode | 0 / 13 | Not started | |
 | 5 | Update runner, health, live logs | 0 / 8 | Not started | |
 | 6 | History, dashboard, beginner polish | 0 / 8 | Not started | |
 | 7 | Packaging and release (v1.0) | 0 / 7 | Not started | |
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
 
-**Current task:** 1.1 (start Phase 1 in a fresh session)
+**Current task:** 1.1
 
-**Decisions that block a later phase** (see "Open questions"): Q3 before task 4.2.4, Q4 before task 5.2, Q2 before Phase 7.
+**Decisions that block a later phase** (see "Open questions"): Q2, Q1 and Q5 before Phase 7. Q3, Q4 and Q6 were decided on 2026-11-30.
 
 ---
 
@@ -53,7 +53,7 @@ rolls back automatically if something breaks, and tells you in plain words what 
 | Health check before/after | ✅ | ✅ |
 | Auto-rollback of a broken plugin or theme update | ✅ | ✅ (in-request loopback + rescue mu-plugin) |
 | Rescue a site that is fully down | ✅ | ⚠️ Only via rescue mu-plugin; otherwise manual steps shown |
-| Database backup before core update | ✅ `wp db export` | ⚠️ Open question Q3 |
+| Database backup before core update | ✅ `wp db export` | ✅ PHP export made by the connector (slower on big databases) |
 | Roll back a core update | ⚠️ Guided (reinstall old version + import DB backup) | ❌ Manual steps shown |
 | Cache flush | ✅ | ✅ |
 | Install premium plugin zips | ✅ | ✅ |
@@ -95,7 +95,7 @@ pub trait SiteConnection: Send + Sync {
     async fn test(&self) -> Result<ConnectionReport>;       // reachable, WP found, versions, multisite flag
     async fn inventory(&self, refresh: bool) -> Result<Inventory>; // core/plugins/themes/translations + available updates
 
-    // Backups. BackupTarget = Plugin(slug) | Theme(slug) | Database
+    // Backups. BackupTarget = Plugin(slug) | Theme(slug) | Languages | Database
     async fn backup(&self, target: &BackupTarget) -> Result<BackupRef>;
     async fn restore(&self, backup: &BackupRef) -> Result<()>;
     async fn list_backups(&self) -> Result<Vec<BackupRef>>;     // what really exists on the site
@@ -148,10 +148,10 @@ ssh_keys(id PK, label, public_key, fingerprint, keyring_ref, created_at)
 known_hosts(host, port, key_type, fingerprint, first_seen_at, PRIMARY KEY(host, port))
 runs(id PK, kind TEXT CHECK IN ('check','update'), status TEXT, options TEXT(json),
      started_at, finished_at, summary TEXT(json))
-run_sites(run_id, site_id, position INT, status, current_step, started_at, finished_at, error,
+run_sites(run_id, site_id, site_name, position INT, status, current_step, started_at, finished_at, error,
           before_health TEXT(json), after_health TEXT(json), changes TEXT(json), PRIMARY KEY(run_id, site_id))
 run_logs(id INTEGER PK AUTOINCREMENT, run_id, site_id, ts, level, step, message, detail)
-backups(id PK, site_id, run_id, kind TEXT ('plugin','theme','db','file'), target, version, location, size,
+backups(id PK, site_id, run_id, kind TEXT ('plugin','theme','languages','db','file'), target, version, location, size,
         status TEXT ('available','restored','deleted','missing'), created_at, meta TEXT(json))
 settings(key PK, value TEXT(json))
 -- Phase 8, migration 0002_ai.sql
@@ -162,7 +162,7 @@ ai_changes(id PK, session_id, backup_id, path, diff, applied_at, reverted_at)
 
 - Indexes: `run_logs(run_id, site_id)`, `run_sites(site_id)`, `backups(site_id, created_at)`.
 - Pragmas on every connection: `foreign_keys=ON`, `journal_mode=WAL`, `busy_timeout=5000`.
-- Deleting a site keeps its run history (rows keep the site name in `summary`) and removes its keychain secrets.
+- Deleting a site keeps its run history (`run_sites.site_name` keeps the name) and removes its keychain secrets and its `backups` rows.
 - Queries use runtime-checked `sqlx::query_as` (no compile-time macros), so builds and CI need no database.
 
 ### 1.3 Update run: steps (same for both modes)
@@ -175,13 +175,14 @@ Only **one run is active at a time** in v1. For each selected site, one site at 
    site `skipped`, explain why, and move on. (A run option "update anyway" exists but is off by default.)
 4. **inventory**: list what needs updating, minus the site's `excluded_slugs`. Save it to `sites.inventory`.
    In **check-only** mode, stop here and report.
-5. **backup_db**: only before a core update, if `capabilities().db_backup`. Otherwise follow the rule from Q3.
+5. **backup_db**: before a core update, always. If the backup cannot be made (`capabilities().db_backup` is false or it fails),
+   the core update is skipped with a plain explanation and the run continues with plugins.
 6. **core**: update core according to `CorePolicy` (default: minor/security only; major needs opt-in), then update
    the database schema, then a quick health check. A failure here stops the site's run and shows the recovery card.
 7. **plugins**: for each plugin with an update: `backup` → `update_plugin` → **quick health check** →
    if broken: `restore`, mark this plugin failed, then continue with the next plugin.
 8. **themes**: same pattern as plugins (`backup` → `update_theme` → quick check → `restore` if broken).
-   **translations** if enabled (rule from Q4).
+   **translations** if enabled: `backup(Languages)` first (the `wp-content/languages` folder), then update.
 9. **cache**: `flush_caches`.
 10. **health_after**: full check, compared with health_before.
 11. **unlock**: write the summary, apply backup retention.
@@ -219,7 +220,7 @@ Rules that apply across the steps:
 - **Logging:** `tracing` writes to a rotating log file in the app log dir. A redaction layer strips anything that
   looks like a key, password, pairing code or signature. The same redaction is used for "Export diagnostics".
 - **i18n:** `en.json` is the source. A unit test fails if `bn.json` is missing a key or has an extra one.
-- **Fonts:** local only; the CSP forbids remote fonts. Latin is bundled, Bangla uses OS fonts until Q6 is decided.
+- **Fonts:** local only; the CSP forbids remote fonts. Both the Latin font (Geist) and the Bangla font (Noto Sans Bengali) are bundled.
 - **Privacy:** no telemetry, no analytics, no network calls except to the user's sites, the updater and (Phase 8) the user's AI provider.
 - **Mode parity:** every feature task must say how it behaves in both modes, per CLAUDE.md.
 
@@ -235,7 +236,7 @@ Rules that apply across the steps:
   - Accept: `cargo build --workspace` succeeds from the repo root with one shared `target/` and one `Cargo.lock`.
 - [x] **0.3 Frontend foundations**: Tailwind, shadcn/ui init, TanStack Query, react-router (hash router), i18next with `en.json` + `bn.json`, light/dark theme, local fonts only, `src/lib/api.ts` as the only `invoke()` caller, app shell (sidebar: Dashboard, Sites, Runs, Settings, Help).
   - Accept: you can navigate between empty pages, toggle the language between English and Bangla, and toggle light/dark. Bangla text is readable.
-  - Note: the Latin font (Geist) is bundled by shadcn. Bangla uses the fonts each OS ships (`Kohinoor Bangla`, `Nirmala UI`, `Noto Sans Bengali`); bundling a Bangla font is Q6.
+  - Note: Geist (Latin) and Noto Sans Bengali are both bundled.
   - Verified 2026-11-30 in the real app window: all five pages open, Bangla and dark theme switch on, and the choice is kept after a reload.
 - [x] **0.4 Lint, format, typecheck, test**: eslint, prettier, `tsc --noEmit`, vitest (with the i18n key-parity test), `cargo fmt`, `clippy -D warnings`. Add `pnpm check` that runs all of them.
   - Accept: `pnpm check` passes on a clean checkout and fails when a key is removed from `bn.json`. An ESLint rule also fails any `@tauri-apps/*` import outside `src/lib/api.ts`.
@@ -335,6 +336,7 @@ Left open from Phase 0: CI has not run on GitHub yet (no remote), see 0.5.
   - backup (plugin/theme): `tar -czf ~/.fleetpress/backups/<kind>-<slug>-<version>-<ts>.tgz -C wp-content/<plugins|themes> <slug>`. Check free disk space first.
   - restore: extract to a temp folder next to the target, then swap folders, so a failed extract never leaves the site without the plugin.
   - backup (database): `wp db export - | gzip > ~/.fleetpress/backups/db-<ts>.sql.gz`.
+  - backup (languages): tar of `wp-content/languages`, same pattern as plugins.
   - update_core: `wp core update [--minor]`, then `wp core update-db`.
   - update_plugin / update_theme: `wp plugin update <slug> --format=json`; map licence/package errors to `update_blocked_reason`.
   - flush_caches: `wp cache flush`, plus plugin-specific commands when the plugin is detected (WP Rocket, LiteSpeed, W3TC, WP Super Cache, Elementor `wp elementor flush-css`). Ignore "command not found" for these.
@@ -381,7 +383,7 @@ Left open from Phase 0: CI has not run on GitHub yet (no remote), see 0.5.
   | POST | `/unpair` | revoke this key |
   | GET | `/info` | versions, site URL, capabilities, multisite flag, filesystem method, loopback status, upload size limit |
   | GET | `/updates?refresh=1` | core/plugins/themes/translations + available versions |
-  | POST | `/backup` `{kind, slug}` | zip a plugin or theme folder → `wp-content/fleetpress-backups/<random>/` |
+  | POST | `/backup` `{kind, slug}` | zip a plugin, theme or the languages folder, or export the database → `wp-content/fleetpress-backups/<random>/` |
   | GET | `/backups` | list backups that exist |
   | POST | `/backup/delete` `{backup_id}` | delete one backup |
   | POST | `/restore` `{backup_id}` | restore a plugin or theme folder from a backup |
@@ -403,7 +405,7 @@ Left open from Phase 0: CI has not run on GitHub yet (no remote), see 0.5.
   - Accept: only users with `manage_options` can open it; every form has a nonce; all output is escaped.
 - [ ] **4.2.3 Auth + pairing** exactly as in §4.1. Unit-test the canonical string on both sides with the **same test vectors** (put them in `dev/fixtures/signing-vectors.json`).
   - Accept: Rust and PHP produce identical canonical strings and signatures for every vector, including both URL styles.
-- [ ] **4.2.4 Updater endpoints**: load `wp-admin/includes/{file,misc,plugin,class-wp-upgrader}.php`, use a quiet skin that captures messages, `set_time_limit(300)`, `ignore_user_abort(true)`. If `WP_Filesystem()` needs FTP credentials, return the error code `filesystem_credentials_required` with a hint. After an update, make sure the plugin is still active if it was active before. **Blocked by Q3** for the core endpoint.
+- [ ] **4.2.4 Updater endpoints**: load `wp-admin/includes/{file,misc,plugin,class-wp-upgrader}.php`, use a quiet skin that captures messages, `set_time_limit(300)`, `ignore_user_abort(true)`. If `WP_Filesystem()` needs FTP credentials, return the error code `filesystem_credentials_required` with a hint. After an update, make sure the plugin is still active if it was active before.
   - Accept: plugin, theme, translation and core updates work on `wp-plugin`; an update without a valid `backup_id` is refused.
 - [ ] **4.2.5 Backups + auto-restore**: copy the folder to the backups dir (random subfolder and file names, `index.php` + `.htaccess` deny; the random names are the protection on nginx, where `.htaccess` is ignored). After an update, do a loopback GET of the home page. If it was OK before and now fails (5xx or a fatal marker), restore the folder and return `{success:false, rolled_back:true}`. If loopback doesn't work on the host (tested before the update), skip it and rely on the app-side check. Keep the last 5 backups per plugin.
   - Accept: updating `fp-breaker` to 2.0 on `wp-plugin` restores 1.0 and reports `rolled_back`.
@@ -421,6 +423,8 @@ Left open from Phase 0: CI has not run on GitHub yet (no remote), see 0.5.
   - Accept: an integration test drops the connection mid-update and the app still reports the correct outcome without running the update twice.
 - [ ] **4.2.12 Plugin tests and standards**: PHP unit tests for the canonical string, pairing limits and nonce reuse; `composer lint` (PHPCS with WordPress standards, dev-only dependency).
   - Accept: `composer lint` and the PHP tests pass. (Adding PHPCS as a dev dependency needs the user's OK first.)
+- [ ] **4.2.13 Database export in the connector** (decision Q3): `/backup` with `kind: database` writes a gzipped SQL dump into the protected backups folder using `$wpdb`, table by table and in row batches so it stays within memory and time limits, continuing across requests through the operation record when the database is large. `/restore` can import it. Reports `db_backup` in capabilities only after a self-test succeeds.
+  - Accept: on `wp-plugin` the dump restores into an empty database and WordPress works; a core update without a successful database backup is refused; the dump file is not downloadable over HTTP.
 
 **Phase exit**
 - [ ] Against `wp-plugin`: pairing works; a replayed request, a changed body, an old timestamp and a plain-http remote URL are all rejected.
@@ -433,7 +437,7 @@ Left open from Phase 0: CI has not run on GitHub yet (no remote), see 0.5.
 
 - [ ] **5.1 Health module** (§1.4) with unit tests for the comparison rules.
   - Accept: one unit test per FAIL/WARN/OK rule, plus the "already unhealthy before" case.
-- [ ] **5.2 Runner** (§1.3): a `tokio` task per run, cancellation token, site lock/unlock, step functions that take `&dyn SiteConnection`. Mode differences are handled only through `capabilities()`. Every backup is recorded in `backups` before the change it protects. **Blocked by Q4** for the translations step.
+- [ ] **5.2 Runner** (§1.3): a `tokio` task per run, cancellation token, site lock/unlock, step functions that take `&dyn SiteConnection`. Mode differences are handled only through `capabilities()`. Every backup is recorded in `backups` before the change it protects.
   - Accept: step ordering is unit-tested with a fake `SiteConnection`, including rollback, timeout-then-recheck, and Stop between plugins.
 - [ ] **5.3 Events + persistence**: every log line goes to `run_logs` **and** is emitted as `run:log`. Site status changes go out as `run:site-status`, the end as `run:finished`.
   - Accept: after a run, the rows in `run_logs` match the events received, in order.
@@ -586,7 +590,7 @@ What the review of revision 1 found, and where it was fixed.
 | 22 | App database had no safety copy before migrations | 1.1 |
 | 23 | Interrupted runs left no prompt to re-check the site; closing mid-run was undefined | §1.3 rules, 1.5, 5.8 |
 | 24 | No per-site "never update this plugin" | 5.7 |
-| 25 | Bangla font would need a remote load, which the CSP forbids | Local fonts only (0.3, §1.5); bundling a Bangla font is Q6 |
+| 25 | Bangla font would need a remote load, which the CSP forbids | Bundled fonts (0.3, §1.5) |
 | 26 | i18n keys could drift between en and bn | Parity test (0.4) |
 | 27 | Removing a site left keys and files on the server | 2.5, 3.8, uninstall cleanup in 4.2.1 |
 | 28 | Phase 8 depends on CLI flags and model IDs that change | Task 8.0 |
@@ -612,6 +616,9 @@ What the review of revision 1 found, and where it was fixed.
 | 2026-11-30 | sqlx without compile-time query macros | Builds and CI need no database |
 | 2026-11-30 | One active run at a time in v1; multisite and basic-auth sites out of scope | Keeps locking and recovery simple; parallel runs are a Phase 9 option |
 | 2026-11-30 | AI tables move to migration `0002_ai.sql` | Merged migrations are never edited |
+| 2026-11-30 | Q3: the connector gets its own PHP database export (task 4.2.13); a core update never runs without a database backup | Keeps the "backup before every change" rule in both modes |
+| 2026-11-30 | Q4: translation updates back up `wp-content/languages` first | No exceptions to the backup rule; the folder is small |
+| 2026-11-30 | Q6: bundle Noto Sans Bengali (`@fontsource-variable/noto-sans-bengali`) | Bangla looks the same on every OS, including Linux without a Bangla font |
 
 ## Open questions
 
@@ -619,9 +626,6 @@ What the review of revision 1 found, and where it was fixed.
 |---|---|---|---|
 | Q1 | Final bundle identifier (`me.rasel.fleetpress` is a placeholder). | 7.1 | Decide before the first public build; changing it later moves the app data dir. |
 | Q2 | Windows and Linux in v1.0, or macOS first? | Phase 7 | Keep CI on all three from Phase 0 (cheap), decide installers at Phase 7. |
-| Q3 | Connector mode cannot back up the database, but CLAUDE.md says every change needs a backup and a rollback. What should a connector-mode **core** update do? | 4.2.4 | Add a PHP database export to the connector (chunked, into the protected backups folder). Until then, core updates in plugin mode stay off unless the user ticks "I have a recent host backup" for that run. Either choice needs your sign-off, because the second one relaxes a security rule. |
-| Q4 | Translation updates change files without a backup. Accept that (language packs can be re-downloaded), or back up `wp-content/languages` first? | 5.2 | Back up the folder; it is small and keeps the rule without exceptions. |
-| Q6 | Bundle a Bangla font (`@fontsource/noto-sans-bengali`, a new dependency) so Bangla looks the same on every OS, including Linux machines with no Bangla font? | Phase 6 | Yes. It is font files only, about 100 KB. |
 | Q5 | Licence for the desktop app (the connector must be GPL-2.0-or-later to be published on wordpress.org). | 7.7 | Decide at Phase 7. |
 
 ## Risks to watch
