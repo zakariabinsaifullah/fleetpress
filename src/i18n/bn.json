@@ -616,7 +616,28 @@
     },
     "deleteSite": "{{name}} মুছুন",
     "count_one": "{{count}}টি সাইট",
-    "count_other": "{{count}}টি সাইট"
+    "count_other": "{{count}}টি সাইট",
+    "bulk": {
+      "label": "একসাথে কাজ",
+      "selected_one": "{{count}}টি সাইট বাছাই করা",
+      "selected_other": "{{count}}টি সাইট বাছাই করা",
+      "check": "যাচাই করুন",
+      "update": "আপডেট ইনস্টল…",
+      "tag": "ট্যাগ যোগ করুন",
+      "tagLabel": "যোগ করার ট্যাগ",
+      "tagPlaceholder": "ট্যাগ",
+      "delete": "মুছুন",
+      "clear": "বাছাই মুছুন",
+      "selectAll": "দেখানো সব সাইট বাছাই করুন",
+      "select": "{{name}} বাছাই করুন",
+      "deleteTitle_one": "{{count}}টি সাইট মুছবেন?",
+      "deleteTitle_other": "{{count}}টি সাইট মুছবেন?",
+      "deleteMessage": "এই সাইটগুলো FleetPress থেকে সরানো হবে: {{names}}। সাইটগুলোতে নিজে কিছুই বদলানো হয় না।",
+      "deleteBusy_one": "{{count}}টি সাইট আপডেট হচ্ছে, তাই সেটি বাদ থাকবে।",
+      "deleteBusy_other": "{{count}}টি সাইট আপডেট হচ্ছে, তাই সেগুলো বাদ থাকবে।",
+      "deleteConfirm_one": "{{count}}টি সাইট মুছুন",
+      "deleteConfirm_other": "{{count}}টি সাইট মুছুন"
+    }
   },
   "siteDetail": {
     "back": "সব সাইট",
@@ -772,7 +793,8 @@
       "update": "কানেক্টর আপডেট করুন",
       "updating": "আপডেট হচ্ছে…",
       "updated": "কানেক্টর এখন {{version}}।"
-    }
+    },
+    "updateThis": "এই সাইট আপডেট করুন"
   },
   "wizard": {
     "title": "সাইট যোগ করুন",

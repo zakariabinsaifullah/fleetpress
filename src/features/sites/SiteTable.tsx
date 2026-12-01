@@ -32,10 +32,13 @@ interface SiteTableProps {
   onSort: (sort: TableSort) => void;
   /** Asks to delete a site (the page shows the confirmation). */
   onDelete: (site: Site) => void;
+  /** Ticked sites, for bulk actions. */
+  selected: ReadonlySet<string>;
+  onSelect: (selected: ReadonlySet<string>) => void;
 }
 
 /** Every site in one row each. Click a column title to sort; click a row to open the site. */
-export function SiteTable({ sites, sort, onSort, onDelete }: SiteTableProps) {
+export function SiteTable({ sites, sort, onSort, onDelete, selected, onSelect }: SiteTableProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
@@ -51,11 +54,31 @@ export function SiteTable({ sites, sort, onSort, onDelete }: SiteTableProps) {
     }
   };
 
+  const allTicked = sites.length > 0 && sites.every((site) => selected.has(site.id));
+  const tick = (id: string, on: boolean) => {
+    const next = new Set(selected);
+    if (on) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+    onSelect(next);
+  };
+
   return (
     <div className="overflow-x-auto rounded-xl border">
       <table className="w-full text-sm">
         <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
           <tr>
+            <th scope="col" className="w-10 py-2.5 pl-4">
+              <input
+                type="checkbox"
+                className="size-4 accent-primary"
+                aria-label={t("sites.bulk.selectAll")}
+                checked={allTicked}
+                onChange={(event) => onSelect(event.target.checked ? new Set(sites.map((site) => site.id)) : new Set())}
+              />
+            </th>
             {COLUMNS.map((column) => {
               const active = column.sort !== null && sort.key === column.sort;
               const ariaSort = active ? (sort.direction === "asc" ? "ascending" : "descending") : undefined;
@@ -97,6 +120,15 @@ export function SiteTable({ sites, sort, onSort, onDelete }: SiteTableProps) {
               className="cursor-pointer transition-colors hover:bg-accent/40"
               onClick={() => void navigate(`/sites/${site.id}`)}
             >
+              <td className="py-3 pl-4" onClick={(event) => event.stopPropagation()}>
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  aria-label={t("sites.bulk.select", { name: site.name })}
+                  checked={selected.has(site.id)}
+                  onChange={(event) => tick(site.id, event.target.checked)}
+                />
+              </td>
               <td className="relative px-4 py-3">
                 <StateMarker site={site} className="top-1/2 h-9 -translate-y-1/2" />
                 {/* The link makes the row reachable by keyboard; the row click is for the mouse. */}

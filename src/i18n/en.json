@@ -616,7 +616,28 @@
     },
     "deleteSite": "Delete {{name}}",
     "count_one": "{{count}} site",
-    "count_other": "{{count}} sites"
+    "count_other": "{{count}} sites",
+    "bulk": {
+      "label": "Bulk actions",
+      "selected_one": "{{count}} site selected",
+      "selected_other": "{{count}} sites selected",
+      "check": "Check",
+      "update": "Install updates…",
+      "tag": "Add tag",
+      "tagLabel": "Tag to add",
+      "tagPlaceholder": "Tag",
+      "delete": "Delete",
+      "clear": "Clear",
+      "selectAll": "Select all sites shown",
+      "select": "Select {{name}}",
+      "deleteTitle_one": "Delete {{count}} site?",
+      "deleteTitle_other": "Delete {{count}} sites?",
+      "deleteMessage": "These sites are removed from FleetPress: {{names}}. Nothing on the sites themselves is changed.",
+      "deleteBusy_one": "{{count}} site is being updated and is left alone.",
+      "deleteBusy_other": "{{count}} sites are being updated and are left alone.",
+      "deleteConfirm_one": "Delete {{count}} site",
+      "deleteConfirm_other": "Delete {{count}} sites"
+    }
   },
   "siteDetail": {
     "back": "All sites",
@@ -772,7 +793,8 @@
       "update": "Update the connector",
       "updating": "Updating…",
       "updated": "The connector is now {{version}}."
-    }
+    },
+    "updateThis": "Update this site"
   },
   "wizard": {
     "title": "Add a site",

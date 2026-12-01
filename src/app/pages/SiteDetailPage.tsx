@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Download, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
@@ -15,6 +15,7 @@ import { EditSiteDialog } from "@/features/sites/EditSiteDialog";
 import { useSite } from "@/features/sites/queries";
 import { ModeBadge, StatusPill } from "@/features/sites/SiteBadges";
 import { AiTab } from "@/features/ai/AiTab";
+import type { InstallPreset } from "@/features/runs/RunSetup";
 import { OverviewTab, type SiteTab } from "@/features/sites/OverviewTab";
 import { ConnectionTab, HistoryTab, NotConnectedNote, NotesTab } from "@/features/sites/SiteDetailTabs";
 import { BackupsTab } from "@/features/sites/BackupsTab";
@@ -71,6 +72,14 @@ function SiteDetail({ site }: { site: Site }) {
         }
         actions={
           <>
+            {site.updatesCount > 0 && site.connectionStatus !== "pending" ? (
+              <Button size="sm" asChild>
+                <Link to="/runs" state={{ install: true, siteIds: [site.id] } satisfies InstallPreset}>
+                  <Download aria-hidden="true" />
+                  {t("siteDetail.updateThis")}
+                </Link>
+              </Button>
+            ) : null}
             <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
               <Pencil aria-hidden="true" />
               {t("siteDetail.edit")}

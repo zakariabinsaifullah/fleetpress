@@ -14,6 +14,8 @@ import { allTags, filterSites, needsAttention, NO_FILTER, type SiteFilter, sortS
 import { useSites } from "@/features/sites/queries";
 import { DeleteSiteDialog } from "@/features/sites/DeleteSiteDialog";
 import { SiteCard } from "@/features/sites/SiteCard";
+import { BulkBar } from "@/features/sites/BulkBar";
+import { stillThere } from "@/features/sites/bulk";
 import { SiteTable, type TableSort } from "@/features/sites/SiteTable";
 import { CONNECTION_MODES, type Site } from "@/lib/api";
 
@@ -34,6 +36,7 @@ export function SitesPage() {
   const [attentionOnly, setAttentionOnly] = useState(false);
   const [view, setView] = useState<SitesView>(savedView);
   const [deleting, setDeleting] = useState<Site | null>(null);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [sort, setSort] = useState<TableSort>({ key: "attention", direction: "asc" });
   const chooseView = (next: SitesView) => {
     localStorage.setItem(VIEW_KEY, next);
@@ -49,6 +52,8 @@ export function SitesPage() {
   const shown = sortSitesBy(filterSites(all, { ...filter, tag: activeTag }), sort.key, sort.direction).filter(
     (site) => !attentionOnly || needsAttention(site),
   );
+  // Only ticked sites that are still listed take part in a bulk action.
+  const chosen = stillThere(selected, shown);
 
   return (
     <>
@@ -178,7 +183,17 @@ export function SitesPage() {
           {shown.length === 0 ? (
             <EmptyState icon={Search} message={t("sites.noMatches")} />
           ) : view === "table" ? (
-            <SiteTable sites={shown} sort={sort} onSort={setSort} onDelete={setDeleting} />
+            <>
+              {chosen.length > 0 ? <BulkBar sites={chosen} onClear={() => setSelected(new Set())} /> : null}
+              <SiteTable
+                sites={shown}
+                sort={sort}
+                onSort={setSort}
+                onDelete={setDeleting}
+                selected={selected}
+                onSelect={setSelected}
+              />
+            </>
           ) : (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
               {shown.map((site) => (
