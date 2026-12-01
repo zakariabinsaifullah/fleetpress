@@ -1,8 +1,9 @@
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import type { Site } from "@/lib/api";
 import { displayUrl, formatDateTime, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -29,10 +30,12 @@ interface SiteTableProps {
   sites: Site[];
   sort: TableSort;
   onSort: (sort: TableSort) => void;
+  /** Asks to delete a site (the page shows the confirmation). */
+  onDelete: (site: Site) => void;
 }
 
 /** Every site in one row each. Click a column title to sort; click a row to open the site. */
-export function SiteTable({ sites, sort, onSort }: SiteTableProps) {
+export function SiteTable({ sites, sort, onSort, onDelete }: SiteTableProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
@@ -82,6 +85,9 @@ export function SiteTable({ sites, sort, onSort }: SiteTableProps) {
                 </th>
               );
             })}
+            <th scope="col" className="w-12 px-2 py-2.5">
+              <span className="sr-only">{t("sites.table.actions")}</span>
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -140,6 +146,22 @@ export function SiteTable({ sites, sort, onSort }: SiteTableProps) {
                 ) : (
                   t("sites.table.never")
                 )}
+              </td>
+              <td className="px-2 py-3 text-right">
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  className="text-muted-foreground hover:text-destructive"
+                  aria-label={t("sites.deleteSite", { name: site.name })}
+                  title={t("sites.deleteSite", { name: site.name })}
+                  onClick={(event) => {
+                    // Not a click on the row: that would open the site.
+                    event.stopPropagation();
+                    onDelete(site);
+                  }}
+                >
+                  <Trash2 aria-hidden="true" />
+                </Button>
               </td>
             </tr>
           ))}

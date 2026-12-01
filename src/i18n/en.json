@@ -477,13 +477,15 @@
       "checked": "Last checked",
       "unknown": "Unknown",
       "none": "None",
-      "never": "Never"
+      "never": "Never",
+      "actions": "Actions"
     },
     "view": {
       "label": "How to show sites",
       "table": "Show as a table",
       "cards": "Show as cards"
-    }
+    },
+    "deleteSite": "Delete {{name}}"
   },
   "siteDetail": {
     "back": "All sites",

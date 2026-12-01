@@ -3,14 +3,14 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 
-import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LoadingBlocks } from "@/components/Skeleton";
 import { AttentionNote } from "@/features/runs/AttentionNote";
+import { DeleteSiteDialog } from "@/features/sites/DeleteSiteDialog";
 import { EditSiteDialog } from "@/features/sites/EditSiteDialog";
-import { useDeleteSite, useSite } from "@/features/sites/queries";
+import { useSite } from "@/features/sites/queries";
 import { ModeBadge, StatusPill } from "@/features/sites/SiteBadges";
 import { ConnectionTab, HistoryTab, NotConnectedNote, NotesTab, OverviewTab } from "@/features/sites/SiteDetailTabs";
 import { BackupsTab } from "@/features/sites/BackupsTab";
@@ -49,12 +49,8 @@ export function SiteDetailPage() {
 function SiteDetail({ site }: { site: Site }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const remove = useDeleteSite(site.id);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [alsoRemove, setAlsoRemove] = useState(false);
-  // There is something on the server to remove only once an SSH site has been set up.
-  const canRemoveFromServer = site.connectionMode === "ssh" && site.wpPath !== null;
 
   return (
     <>
@@ -72,13 +68,7 @@ function SiteDetail({ site }: { site: Site }) {
             <Pencil aria-hidden="true" />
             {t("siteDetail.edit")}
           </Button>
-          <Button
-            variant="outline"
-            onClick={() => {
-              remove.reset();
-              setDeleting(true);
-            }}
-          >
+          <Button variant="outline" onClick={() => setDeleting(true)}>
             <Trash2 aria-hidden="true" />
             {t("siteDetail.delete")}
           </Button>
@@ -115,29 +105,12 @@ function SiteDetail({ site }: { site: Site }) {
       </Tabs>
 
       <EditSiteDialog site={site} open={editing} onOpenChange={setEditing} />
-      <ConfirmDialog
+      <DeleteSiteDialog
+        site={site}
         open={deleting}
         onOpenChange={setDeleting}
-        title={t("siteDetail.deleteDialog.title", { name: site.name })}
-        message={t("siteDetail.deleteDialog.message")}
-        confirmLabel={t("siteDetail.deleteDialog.confirm")}
-        destructive
-        busy={remove.isPending}
-        error={remove.error}
-        onConfirm={() => remove.mutate(canRemoveFromServer && alsoRemove, { onSuccess: () => void navigate("/sites") })}
-      >
-        {canRemoveFromServer ? (
-          <label className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="mt-0.5 accent-primary"
-              checked={alsoRemove}
-              onChange={(event) => setAlsoRemove(event.target.checked)}
-            />
-            {t("siteDetail.deleteDialog.alsoRemove")}
-          </label>
-        ) : null}
-      </ConfirmDialog>
+        onDeleted={() => void navigate("/sites")}
+      />
     </>
   );
 }

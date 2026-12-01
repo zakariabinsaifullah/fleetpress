@@ -11,9 +11,10 @@ import { selectClassName } from "@/components/ui/native-select";
 import { LoadingBlocks } from "@/components/Skeleton";
 import { allTags, filterSites, needsAttention, NO_FILTER, type SiteFilter, sortSitesBy } from "@/features/sites/filter";
 import { useSites } from "@/features/sites/queries";
+import { DeleteSiteDialog } from "@/features/sites/DeleteSiteDialog";
 import { SiteCard } from "@/features/sites/SiteCard";
 import { SiteTable, type TableSort } from "@/features/sites/SiteTable";
-import { CONNECTION_MODES } from "@/lib/api";
+import { CONNECTION_MODES, type Site } from "@/lib/api";
 
 const MODE_FILTERS = ["all", ...CONNECTION_MODES] as const;
 
@@ -31,6 +32,7 @@ export function SitesPage() {
   const [filter, setFilter] = useState<SiteFilter>(NO_FILTER);
   const [attentionOnly, setAttentionOnly] = useState(false);
   const [view, setView] = useState<SitesView>(savedView);
+  const [deleting, setDeleting] = useState<Site | null>(null);
   const [sort, setSort] = useState<TableSort>({ key: "attention", direction: "asc" });
   const chooseView = (next: SitesView) => {
     localStorage.setItem(VIEW_KEY, next);
@@ -172,15 +174,18 @@ export function SitesPage() {
           {shown.length === 0 ? (
             <EmptyState icon={Search} message={t("sites.noMatches")} />
           ) : view === "table" ? (
-            <SiteTable sites={shown} sort={sort} onSort={setSort} />
+            <SiteTable sites={shown} sort={sort} onSort={setSort} onDelete={setDeleting} />
           ) : (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
               {shown.map((site) => (
-                <SiteCard key={site.id} site={site} />
+                <SiteCard key={site.id} site={site} onDelete={setDeleting} />
               ))}
             </div>
           )}
         </>
+      ) : null}
+      {deleting ? (
+        <DeleteSiteDialog site={deleting} open onOpenChange={(open) => (open ? null : setDeleting(null))} />
       ) : null}
     </>
   );
