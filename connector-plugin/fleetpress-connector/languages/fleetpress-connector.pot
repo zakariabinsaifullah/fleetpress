@@ -1,0 +1,442 @@
+# Copyright (C) 2026 FleetPress
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: FleetPress Connector 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/fleetpress-connector\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-01T07:52:17+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: fleetpress-connector\n"
+
+#. Plugin Name of the plugin
+#: fleetpress-connector.php
+#: fleetpress-connector.php:56
+msgid "FleetPress Connector"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: fleetpress-connector.php
+msgid "https://github.com/fleetpress/fleetpress"
+msgstr ""
+
+#. Description of the plugin
+#: fleetpress-connector.php
+msgid "Lets the FleetPress desktop app update and look after this site over a signed, secure connection. No SSH needed."
+msgstr ""
+
+#. Author of the plugin
+#: fleetpress-connector.php
+#: includes/class-fleetpress-admin.php:31
+#: includes/class-fleetpress-admin.php:105
+msgid "FleetPress"
+msgstr ""
+
+#. translators: 1: required PHP version, 2: current PHP version.
+#: fleetpress-connector.php:34
+#, php-format
+msgid "FleetPress Connector needs PHP %1$s or newer. This site runs PHP %2$s."
+msgstr ""
+
+#. translators: 1: required WordPress version, 2: current WordPress version.
+#: fleetpress-connector.php:38
+#, php-format
+msgid "FleetPress Connector needs WordPress %1$s or newer. This site runs WordPress %2$s."
+msgstr ""
+
+#: fleetpress-connector.php:41
+msgid "FleetPress Connector does not support WordPress multisite networks yet."
+msgstr ""
+
+#: fleetpress-connector.php:44
+msgid "FleetPress Connector needs the sodium functions that come with WordPress, and they are not available on this site."
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:49
+msgid "You are not allowed to do this."
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:70
+msgid "AI file access switched off"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:70
+msgid "AI file access switched on"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:106
+msgid "FleetPress is a desktop app that keeps this site updated and healthy. This plugin lets the app connect to the site securely."
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:109
+msgid "This site is not using HTTPS, so FleetPress cannot connect to it. Ask your host to switch on an SSL certificate."
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:112
+#: includes/class-fleetpress-admin.php:132
+msgid "Connect a FleetPress app"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:114
+msgid "Type this code into the FleetPress app:"
+msgstr ""
+
+#. translators: %s: a time of day.
+#: includes/class-fleetpress-admin.php:121
+#, php-format
+msgid "The code works once and stops working at %s."
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:125
+msgid "Cancel this code"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:129
+msgid "A code is waiting to be used. For safety it was shown only once. Create a new one if you did not note it down."
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:136
+msgid "Connected apps"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:138
+msgid "No app is connected yet."
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:143
+msgid "App"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:144
+msgid "Connected by"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:145
+msgid "Connected on"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:146
+msgid "Last used"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:159
+msgid "A deleted user"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:161
+msgid "This user can no longer manage updates, so this app is blocked. Disconnect it and connect again."
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:165
+msgid "Never"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:169
+msgid "Disconnect"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:178
+msgid "Rescue"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:180
+msgid "Rescue is ready. If a plugin update ever breaks this site, FleetPress can switch that plugin off or put the old version back."
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:182
+msgid "Rescue is not available."
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:184
+msgid "Try again"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:188
+msgid "AI file access"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:189
+msgid "Lets the FleetPress AI assistant read and edit theme and plugin files on this site. It is off unless you switch it on, and wp-config.php is never readable."
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:193
+msgid "Allow AI file read and edit"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:195
+msgid "Save"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:198
+msgid "Activity"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:201
+msgid "Nothing has happened yet."
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:209
+msgid "OK"
+msgstr ""
+
+#: includes/class-fleetpress-admin.php:209
+msgid "Failed"
+msgstr ""
+
+#: includes/class-fleetpress-backups.php:53
+msgid "The site could not create a folder for backups."
+msgstr ""
+
+#: includes/class-fleetpress-backups.php:117
+msgid "That backup does not exist on this site."
+msgstr ""
+
+#: includes/class-fleetpress-backups.php:153
+msgid "That is not a valid plugin or theme name."
+msgstr ""
+
+#: includes/class-fleetpress-backups.php:164
+msgid "FleetPress cannot back that up."
+msgstr ""
+
+#: includes/class-fleetpress-backups.php:201
+msgid "The site could not make a backup, so nothing was changed."
+msgstr ""
+
+#: includes/class-fleetpress-backups.php:221
+msgid "That plugin or theme is not installed on this site."
+msgstr ""
+
+#: includes/class-fleetpress-backups.php:281
+msgid "The site could not put the backup back."
+msgstr ""
+
+#: includes/class-fleetpress-database.php:125
+msgid "The site could not back up its database, so nothing was changed."
+msgstr ""
+
+#: includes/class-fleetpress-database.php:142
+#: includes/class-fleetpress-database.php:157
+msgid "The backup could not be continued."
+msgstr ""
+
+#: includes/class-fleetpress-database.php:284
+msgid "That backup is not a database backup."
+msgstr ""
+
+#: includes/class-fleetpress-database.php:291
+msgid "The site could not restore its database. Nothing was changed."
+msgstr ""
+
+#: includes/class-fleetpress-operations.php:142
+msgid "The request needs an operation ID."
+msgstr ""
+
+#: includes/class-fleetpress-operations.php:146
+msgid "FleetPress is already working on this site. Try again in a moment."
+msgstr ""
+
+#: includes/class-fleetpress-operations.php:153
+#: includes/class-fleetpress-operations.php:192
+msgid "The work was interrupted before it finished."
+msgstr ""
+
+#: includes/class-fleetpress-operations.php:200
+msgid "Something went wrong on the site."
+msgstr ""
+
+#: includes/class-fleetpress-pairing.php:123
+msgid "FleetPress only connects over HTTPS."
+msgstr ""
+
+#: includes/class-fleetpress-pairing.php:126
+msgid "Too many pairing attempts. Wait ten minutes and try again."
+msgstr ""
+
+#: includes/class-fleetpress-pairing.php:130
+msgid "That pairing code is not valid. Create a new code and try again."
+msgstr ""
+
+#: includes/class-fleetpress-pairing.php:139
+msgid "The app sent a key this site cannot use."
+msgstr ""
+
+#: includes/class-fleetpress-pairing.php:152
+msgid "FleetPress app"
+msgstr ""
+
+#. translators: %s: the name of the paired app.
+#: includes/class-fleetpress-pairing.php:163
+#, php-format
+msgid "Connected: %s"
+msgstr ""
+
+#. translators: %s: the name of the disconnected app.
+#: includes/class-fleetpress-pairing.php:186
+#, php-format
+msgid "Disconnected: %s"
+msgstr ""
+
+#: includes/class-fleetpress-rescue.php:61
+msgid "WordPress could not write to the must-use plugins folder (wp-content/mu-plugins). Ask your host to make it writable, then try again."
+msgstr ""
+
+#: includes/class-fleetpress-rescue.php:63
+msgid "The rescue helper is out of date and could not be replaced. Ask your host to make wp-content/mu-plugins writable."
+msgstr ""
+
+#: includes/class-fleetpress-routes.php:91
+msgid "Unauthorized."
+msgstr ""
+
+#: includes/class-fleetpress-routes.php:237
+msgid "There is no such operation."
+msgstr ""
+
+#: includes/class-fleetpress-routes.php:283
+msgid "Backed up the database"
+msgstr ""
+
+#. translators: %s: what was backed up, for example "plugin akismet".
+#: includes/class-fleetpress-routes.php:298
+#, php-format
+msgid "Backed up %s"
+msgstr ""
+
+#: includes/class-fleetpress-routes.php:341
+msgid "Restored the database"
+msgstr ""
+
+#. translators: %s: what was restored, for example "plugin akismet".
+#: includes/class-fleetpress-routes.php:347
+#, php-format
+msgid "Restored %s"
+msgstr ""
+
+#: includes/class-fleetpress-routes.php:365
+msgid "Updated WordPress"
+msgstr ""
+
+#. translators: %s: plugin slug.
+#: includes/class-fleetpress-routes.php:397
+#, php-format
+msgid "Updated plugin %s"
+msgstr ""
+
+#. translators: %s: theme slug.
+#: includes/class-fleetpress-routes.php:420
+#, php-format
+msgid "Updated theme %s"
+msgstr ""
+
+#: includes/class-fleetpress-routes.php:434
+msgid "Updated translations"
+msgstr ""
+
+#: includes/class-fleetpress-routes.php:444
+msgid "Cleared caches"
+msgstr ""
+
+#: includes/class-fleetpress-routes.php:463
+msgid "Installed a plugin from a zip file"
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:50
+msgid "WordPress on this site asks for FTP details before it can change files, so FleetPress cannot update it."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:324
+msgid "FleetPress only updates after a backup of the same thing has been made."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:397
+msgid "The update did not go through."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:406
+msgid "The update broke the site and the old version could not be put back."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:410
+msgid "The update broke the site, so the old version was put back."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:413
+msgid "Updated."
+msgstr ""
+
+#. translators: %s: plugin file
+#: includes/class-fleetpress-updater.php:454
+#, php-format
+msgid "The new version of %s failed to load. There was no backup, so it was left switched off."
+msgstr ""
+
+#. translators: %s: plugin file
+#: includes/class-fleetpress-updater.php:460
+#, php-format
+msgid "The new version of %s failed to load and the old version could not be put back."
+msgstr ""
+
+#. translators: %s: plugin file
+#: includes/class-fleetpress-updater.php:469
+#, php-format
+msgid "The new version of %s failed to load, so the old version was put back."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:504
+msgid "That is not a valid plugin name."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:508
+msgid "That plugin is not installed on this site."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:550
+msgid "That theme is not installed on this site."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:593
+msgid "WordPress was already up to date."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:603
+#: includes/class-fleetpress-updater.php:614
+msgid "WordPress could not be updated."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:618
+msgid "WordPress was updated."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:648
+msgid "Some translations could not be updated."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:648
+msgid "Translations are up to date."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:664
+msgid "That file is not a plugin zip."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:670
+msgid "The site could not save the plugin file."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:679
+msgid "The plugin that is already installed could not be backed up, so it was not replaced."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:694
+msgid "The plugin was installed."
+msgstr ""
+
+#: includes/class-fleetpress-updater.php:694
+msgid "The plugin could not be installed."
+msgstr ""

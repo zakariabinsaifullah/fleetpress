@@ -54,7 +54,11 @@ function RunView({ detail, logs }: { detail: RunDetail; logs: RunLog[] }) {
 
   const copyReport = async () => {
     const report = buildReport({ detail, logs, t: (key, values) => t(key, values ?? {}), when: started });
-    setCopied(await copyText(report));
+    if (await copyText(report)) {
+      setCopied(true);
+      // Back to "Copy" after a moment, so a second copy also shows that it worked.
+      window.setTimeout(() => setCopied(false), 2000);
+    }
   };
 
   return (

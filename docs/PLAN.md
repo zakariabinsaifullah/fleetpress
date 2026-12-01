@@ -22,7 +22,7 @@
 | 4 | Connector plugin mode | 12 / 13 | Done except PHPCS (4.2.12) | 2026-11-30 |
 | 5 | Update runner, health, live logs | 8 / 8 | Done; three items listed under Phase 5 are open | 2026-11-30 |
 | 6 | History, dashboard, beginner polish | 6 / 8 | Built; 6.5 and 6.7 wait on a check by hand, see Phase 6 | |
-| 7 | Packaging and release (v1.0) | 0 / 8 | Not started | |
+| 7 | Packaging and release (v1.0) | 1 / 8 | In progress | 7.0 done |
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
 | 10 | Fleet features (after Phase 8) | 0 / 10 | Not started | |
@@ -557,7 +557,7 @@ Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the 
 
 ## Phase 7: Packaging and release (v1.0)
 
-- [ ] **7.0 Fix the 2026-12-01 review findings** before anything is packaged. A three-part review (backend, connector, frontend) found these; items marked (checked) were confirmed in code.
+- [x] **7.0 Fix the 2026-12-01 review findings** before anything is packaged. A three-part review (backend, connector, frontend) found these; items marked (checked) were confirmed in code.
   - Safety:
     - (checked) A site can be deleted, switched, disconnected or re-set-up while a run updates it. Refuse these during a run: one site-lock helper used by every manual change (restore, disable, backup delete/clean, wizard steps, switch, delete), and disabled buttons in the app.
     - (checked) Slugs may start with `-`, so `--all` reaches WP-CLI as a flag. Reject a leading `-` (and tighten the CLAUDE.md regex wording).
@@ -761,6 +761,8 @@ What the review of revision 1 found, and where it was fixed.
 | 2026-12-01 | The sidebar keeps the existing "FleetPress" wordmark; no new logo mark | The user asked to keep the existing logo |
 | 2026-12-01 | Users can switch off backups before plugin, theme and translation updates (Settings → "Backups before updates", on by default, confirmed when switched off). WordPress core keeps its database backup. Connector sites only skip when they report `update_without_backup` (new plugin versions); older ones keep backing up. Without a backup, a breaking plugin is switched off; a breaking theme leaves the site flagged for recovery | Asked by the project owner because runs were too slow. This relaxes the "backup before every change" rule in CLAUDE.md for these three kinds of update only, recorded there |
 | 2026-12-01 | UI restyled after serverias.com, which the user likes: IBM Plex Sans + IBM Plex Mono (replacing Geist; mono for addresses, versions, numbers, logs), a soft charcoal dark theme, compact page headers with actions on the right, joined stat strips, a "Quick actions" grid on the site page, panels with title rows, grouped sidebar with an open-site block | Asked by the user; the font packages were approved in the same conversation |
+| 2026-12-01 | Review fixes (7.0): every manual change to a site takes the same site lock as a run (refused with `site_busy` while busy); "Install updates" buttons open the run form in install mode with sites ticked, while a plain visit to Runs still starts on "Check only"; a site left failing is reported Failed even if Stop was pressed; WordPress that was already current is "skipped: already up to date"; numbers in sentences use the language's digits (no grouping, so ports read as typed) | Found by the review; the "Install updates" preset keeps decision 45 (nothing installs without the user pressing Start) |
+| 2026-12-01 | App identifier will be `com.devzakaria.fleetpress` (the owner gave fleetpress.devzakaria.com; identifiers are reverse-DNS), with a one-time copy of data from `me.rasel.fleetpress` on first start. Installers for macOS, Windows and Linux. Licence GPL-3.0-or-later for the app; the connector stays GPL-2.0-or-later (WordPress.org) | Answers from the project owner for Phase 7 |
 
 ## Open questions
 

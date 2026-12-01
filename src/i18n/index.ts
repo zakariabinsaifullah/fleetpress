@@ -3,6 +3,7 @@ import { initReactI18next } from "react-i18next";
 
 import bn from "./bn.json";
 import en from "./en.json";
+import { localDigits } from "./numbers";
 
 export const LANGUAGES = ["en", "bn"] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -18,11 +19,19 @@ function storedLanguage(): Language {
   return isLanguage(stored) ? stored : "en";
 }
 
+// `format` still works in i18next 27 but is no longer in its types, so it is passed
+// through a variable rather than an object literal.
+const interpolation = {
+  escapeValue: false,
+  alwaysFormat: true,
+  format: localDigits,
+};
+
 void i18n.use(initReactI18next).init({
   resources: { en: { translation: en }, bn: { translation: bn } },
   lng: storedLanguage(),
   fallbackLng: "en",
-  interpolation: { escapeValue: false },
+  interpolation,
 });
 
 function applyLanguage(language: string) {

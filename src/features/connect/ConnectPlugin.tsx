@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { api, type AdminPage, type ConnectionReport, type Site } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
+import { useStepFocus } from "./useStepFocus";
+
 const STEPS = ["install", "code", "done"] as const;
 type Step = (typeof STEPS)[number];
 
@@ -25,6 +27,7 @@ export function ConnectPlugin({ site: initial }: { site: Site }) {
   // The code works once. After it was accepted, a failed test is retried without it.
   const [paired, setPaired] = useState(false);
   const current = STEPS.indexOf(step);
+  const focusArea = useStepFocus<HTMLDivElement>(step);
 
   const save = useMutation({ mutationFn: api.saveConnectorPlugin });
   const open = useMutation({ mutationFn: (page: AdminPage) => api.openSiteAdmin(site.id, page) });
@@ -53,7 +56,7 @@ export function ConnectPlugin({ site: initial }: { site: Site }) {
   };
 
   return (
-    <div>
+    <div ref={focusArea}>
       <ol className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
         {STEPS.map((name, index) => (
           <li key={name} className="flex items-center gap-3" aria-current={index === current ? "step" : undefined}>

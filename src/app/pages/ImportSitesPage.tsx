@@ -32,6 +32,10 @@ export function ImportSitesPage() {
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    // Enter in the form submits too: never import the same list twice at once.
+    if (importSites.isPending || csv.trim() === "") {
+      return;
+    }
     importSites.mutate(csv);
   };
   const report = importSites.data;

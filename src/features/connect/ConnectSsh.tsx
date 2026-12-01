@@ -12,6 +12,7 @@ import { StepKey } from "./StepKey";
 import { StepServer } from "./StepServer";
 import { StepTrust } from "./StepTrust";
 import { StepWordpress } from "./StepWordpress";
+import { useStepFocus } from "./useStepFocus";
 
 const STEPS = ["server", "trust", "key", "wordpress", "done"] as const;
 type Step = (typeof STEPS)[number];
@@ -25,9 +26,10 @@ export function ConnectSsh({ site: initial }: { site: Site }) {
   const [info, setInfo] = useState<ServerInfo | null>(null);
   const [report, setReport] = useState<ConnectionReport | null>(null);
   const current = STEPS.indexOf(step);
+  const focusArea = useStepFocus<HTMLDivElement>(step);
 
   return (
-    <div>
+    <div ref={focusArea}>
       <ol className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
         {STEPS.map((name, index) => (
           <li key={name} className="flex items-center gap-3" aria-current={index === current ? "step" : undefined}>
