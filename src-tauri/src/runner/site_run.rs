@@ -28,6 +28,8 @@ pub(super) struct SiteRun<'a> {
     options: RunOptions,
     policy: CorePolicy,
     keep_backups: u32,
+    /// Back up plugins, themes and translations before updating them (Settings).
+    backup_updates: bool,
     pub changes: Vec<Change>,
     /// A short reason shown with a skipped or failed site.
     pub error: Option<String>,
@@ -95,6 +97,7 @@ impl<'a> SiteRun<'a> {
             options,
             policy: settings.core_update_policy,
             keep_backups: settings.backup_retention,
+            backup_updates: settings.backup_before_updates,
             changes: Vec::new(),
             error: None,
             broken: false,
@@ -764,38 +767,48 @@ impl<'a> SiteRun<'a> {
         let to = item.update_version.clone().unwrap_or_default();
         let names = json!({ "name": item.name, "from": item.version, "to": to });
 
-        // 1. Back up, and write the backup down, before anything changes.
-        self.log(LogLevel::Info, step, key::BACKUP_START, names.clone())
-            .await?;
-        let backup = match connection.backup(&extension.target(&item.slug)).await {
-            Ok(backup) => backup,
-            Err(error) => {
-                self.log_detail(
-                    LogLevel::Error,
-                    step,
-                    key::BACKUP_FAILED,
-                    names,
-                    detail_of(&error),
-                )
+        // 1. Back up, and write the backup down, before anything changes. The user can
+        //    switch this off for plugins and themes; only on a site that accepts it.
+        let skip_backup = !self.backup_updates && connection.capabilities().update_without_backup;
+        let (backup, backup_row) = if skip_backup {
+            self.log(LogLevel::Warning, step, key::BACKUP_SKIPPED, names.clone())
                 .await?;
-                self.change(
-                    extension.kind(),
-                    Some(item),
-                    Outcome::Failed,
-                    Some("backup_failed"),
-                    None,
-                );
-                return Ok(());
+            (None, None)
+        } else {
+            self.log(LogLevel::Info, step, key::BACKUP_START, names.clone())
+                .await?;
+            match connection.backup(&extension.target(&item.slug)).await {
+                Ok(backup) => {
+                    let row = self.record_backup(&backup).await?;
+                    (Some(backup), Some(row))
+                }
+                Err(error) => {
+                    self.log_detail(
+                        LogLevel::Error,
+                        step,
+                        key::BACKUP_FAILED,
+                        names,
+                        detail_of(&error),
+                    )
+                    .await?;
+                    self.change(
+                        extension.kind(),
+                        Some(item),
+                        Outcome::Failed,
+                        Some("backup_failed"),
+                        None,
+                    );
+                    return Ok(());
+                }
             }
         };
-        let backup_row = self.record_backup(&backup).await?;
 
         // 2. Update.
         self.log(LogLevel::Info, step, key::UPDATING, names.clone())
             .await?;
         let result = match extension {
-            Extension::Plugin => connection.update_plugin(&item.slug, &backup).await,
-            Extension::Theme => connection.update_theme(&item.slug, &backup).await,
+            Extension::Plugin => connection.update_plugin(&item.slug, backup.as_ref()).await,
+            Extension::Theme => connection.update_theme(&item.slug, backup.as_ref()).await,
         };
         let installed = match result {
             Ok(UpdateResult {
@@ -804,7 +817,9 @@ impl<'a> SiteRun<'a> {
                 ..
             }) => {
                 // Plugin mode: the site saw the break in the same request and restored the backup itself.
-                backups::set_status(&self.runner.db, &backup_row, BackupStatus::Restored).await?;
+                if let Some(row) = &backup_row {
+                    backups::set_status(&self.runner.db, row, BackupStatus::Restored).await?;
+                }
                 self.log_detail(
                     LogLevel::Warning,
                     step,
@@ -818,7 +833,7 @@ impl<'a> SiteRun<'a> {
                     Some(item),
                     Outcome::RolledBack,
                     Some("broke_site"),
-                    Some(&backup),
+                    backup.as_ref(),
                 );
                 return Ok(());
             }
@@ -877,7 +892,7 @@ impl<'a> SiteRun<'a> {
                     Some(item),
                     Outcome::Updated,
                     None,
-                    Some(&backup),
+                    backup.as_ref(),
                 );
             } else {
                 self.change(
@@ -885,26 +900,30 @@ impl<'a> SiteRun<'a> {
                     Some(item),
                     Outcome::Failed,
                     Some("update_failed"),
-                    Some(&backup),
+                    backup.as_ref(),
                 );
             }
             return Ok(());
         }
 
-        // 4. The site broke: put the old version back.
+        // 4. The site broke: put the old version back. Without a backup, the only way
+        //    back is switching the plugin off.
         self.log(LogLevel::Error, step, key::BROKE, names.clone())
             .await?;
-        let mut restored = connection.restore(&backup).await.is_ok();
-        if !restored {
-            // The normal way is down with the site; rescue works before plugins load.
-            restored = connection.rescue_restore(&backup).await.is_ok();
+        let mut restored = false;
+        if let Some(backup) = &backup {
+            restored = connection.restore(backup).await.is_ok();
+            if !restored {
+                // The normal way is down with the site; rescue works before plugins load.
+                restored = connection.rescue_restore(backup).await.is_ok();
+            }
         }
         let mut disabled = false;
         if !restored && matches!(extension, Extension::Plugin) {
             disabled = connection.rescue_disable_plugin(&item.slug).await.is_ok();
         }
-        if restored {
-            backups::set_status(&self.runner.db, &backup_row, BackupStatus::Restored).await?;
+        if restored && let Some(row) = &backup_row {
+            backups::set_status(&self.runner.db, row, BackupStatus::Restored).await?;
         }
         let recheck = self.check_after_change(connection, step).await?;
         if (restored || disabled) && !self.broke_the_site(&recheck) {
@@ -923,7 +942,7 @@ impl<'a> SiteRun<'a> {
                 } else {
                     "broke_site_disabled"
                 }),
-                Some(&backup),
+                backup.as_ref(),
             );
         } else {
             self.broken = true;
@@ -935,7 +954,7 @@ impl<'a> SiteRun<'a> {
                 Some(item),
                 Outcome::Failed,
                 Some("rollback_failed"),
-                Some(&backup),
+                backup.as_ref(),
             );
         }
         Ok(())
@@ -960,29 +979,42 @@ impl<'a> SiteRun<'a> {
                 backup: backup.map(|backup| backup.location.clone()),
             });
         };
-        self.log(
-            LogLevel::Info,
-            "translations",
-            key::TRANSLATIONS_BACKUP,
-            json!({}),
-        )
-        .await?;
-        let backup = match connection.backup(&BackupTarget::Languages).await {
-            Ok(backup) => backup,
-            Err(error) => {
-                self.log_detail(
-                    LogLevel::Warning,
-                    "translations",
-                    key::TRANSLATIONS_FAILED,
-                    json!({}),
-                    detail_of(&error),
-                )
-                .await?;
-                push(self, Outcome::Failed, Some("backup_failed"), None);
-                return Ok(());
+        let backup = if self.backup_updates {
+            self.log(
+                LogLevel::Info,
+                "translations",
+                key::TRANSLATIONS_BACKUP,
+                json!({}),
+            )
+            .await?;
+            match connection.backup(&BackupTarget::Languages).await {
+                Ok(backup) => {
+                    self.record_backup(&backup).await?;
+                    Some(backup)
+                }
+                Err(error) => {
+                    self.log_detail(
+                        LogLevel::Warning,
+                        "translations",
+                        key::TRANSLATIONS_FAILED,
+                        json!({}),
+                        detail_of(&error),
+                    )
+                    .await?;
+                    push(self, Outcome::Failed, Some("backup_failed"), None);
+                    return Ok(());
+                }
             }
+        } else {
+            self.log(
+                LogLevel::Warning,
+                "translations",
+                key::TRANSLATIONS_NO_BACKUP,
+                json!({}),
+            )
+            .await?;
+            None
         };
-        self.record_backup(&backup).await?;
         match connection.update_translations().await {
             Ok(result) if result.success => {
                 self.log(
@@ -992,7 +1024,7 @@ impl<'a> SiteRun<'a> {
                     json!({}),
                 )
                 .await?;
-                push(self, Outcome::Updated, None, Some(&backup));
+                push(self, Outcome::Updated, None, backup.as_ref());
             }
             Ok(result) => {
                 self.log_detail(
@@ -1003,7 +1035,12 @@ impl<'a> SiteRun<'a> {
                     result.detail,
                 )
                 .await?;
-                push(self, Outcome::Failed, Some("update_failed"), Some(&backup));
+                push(
+                    self,
+                    Outcome::Failed,
+                    Some("update_failed"),
+                    backup.as_ref(),
+                );
             }
             Err(error) => {
                 self.log_detail(
@@ -1014,7 +1051,7 @@ impl<'a> SiteRun<'a> {
                     detail_of(&error),
                 )
                 .await?;
-                push(self, Outcome::Failed, Some(error.code()), Some(&backup));
+                push(self, Outcome::Failed, Some(error.code()), backup.as_ref());
             }
         }
         Ok(())

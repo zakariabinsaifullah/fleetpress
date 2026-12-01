@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
@@ -177,6 +178,17 @@ export function RunSetup({ sites }: { sites: Site[] }) {
         </div>
         {options.checkOnly ? null : (
           <div className="mt-4 flex flex-col gap-3 border-t pt-4 pl-7">
+            {settings.data?.backupBeforeUpdates === false ? (
+              <p className="flex items-start gap-2 rounded-lg bg-warning-muted px-3 py-2 text-sm text-warning-text">
+                <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {t("runs.new.noBackups")}{" "}
+                  <Link className="underline underline-offset-4" to="/settings">
+                    {t("settings.title")}
+                  </Link>
+                </span>
+              </p>
+            ) : null}
             <Choice
               type="checkbox"
               checked={options.includeCore && !coreOff}

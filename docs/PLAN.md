@@ -413,7 +413,7 @@ app, and it reached "connected". That is the real-app click-through for the SSH 
   | POST | `/restore` `{backup_id}` | restore a plugin or theme folder from a backup |
   | POST | `/update/core` `{policy, backup_id}` | `Core_Upgrader`; needs a database backup |
   | POST | `/update/core/database` | `wp_upgrade()`, in its own request so it runs the new code |
-  | POST | `/update/plugin` `{slug, backup_id}` | `Plugin_Upgrader` → loopback check → auto-restore from `backup_id` if broken |
+  | POST | `/update/plugin` `{slug, backup_id}` or `{slug, no_backup: true}` | `Plugin_Upgrader` → loopback check → auto-restore from `backup_id` if broken. With `no_backup` (only when the user switched backups off; capability `update_without_backup`) there is nothing to restore, so the loopback check is skipped and the app checks the site |
   | POST | `/update/theme` `{slug, backup_id}` | `Theme_Upgrader` → loopback check → auto-restore if broken |
   | POST | `/update/translations` | `Language_Pack_Upgrader` |
   | POST | `/cache/flush` | `wp_cache_flush` + known cache plugins |
@@ -726,6 +726,7 @@ What the review of revision 1 found, and where it was fixed.
 | 2026-12-01 | UI accent colour is blue (chosen by the user); success, warning and danger have their own theme tokens | One accent for actions; red, amber and green stay reserved for site health |
 | 2026-12-01 | A site shows one state, most urgent first: broken, interrupted, not loading, can't connect, needs a look, not connected, not checked, healthy (`siteState`) | The site list, dashboard and sidebar count all ask the same function, so they never disagree; sites that need a look sort first |
 | 2026-12-01 | The sidebar keeps the existing "FleetPress" wordmark; no new logo mark | The user asked to keep the existing logo |
+| 2026-12-01 | Users can switch off backups before plugin, theme and translation updates (Settings → "Backups before updates", on by default, confirmed when switched off). WordPress core keeps its database backup. Connector sites only skip when they report `update_without_backup` (new plugin versions); older ones keep backing up. Without a backup, a breaking plugin is switched off; a breaking theme leaves the site flagged for recovery | Asked by the project owner because runs were too slow. This relaxes the "backup before every change" rule in CLAUDE.md for these three kinds of update only, recorded there |
 
 ## Open questions
 

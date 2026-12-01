@@ -22,6 +22,7 @@ mod key {
     pub const PAGESPEED_KEY_REF: &str = "pagespeed_key_ref";
     pub const AI_PROVIDER: &str = "ai_provider";
     pub const ONBOARDING_DONE: &str = "onboarding_done";
+    pub const BACKUP_BEFORE_UPDATES: &str = "backup_before_updates";
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -80,6 +81,10 @@ pub struct Settings {
     pub has_pagespeed_key: bool,
     /// The first-run setup was finished or skipped.
     pub onboarding_done: bool,
+    /// Back up each plugin, theme and the translations before updating them. On unless the
+    /// user switched it off; without it a broken update cannot be put back. WordPress core
+    /// always gets its database backup, whatever this says.
+    pub backup_before_updates: bool,
 }
 
 /// A change to some settings. Fields left out stay as they are.
@@ -92,6 +97,7 @@ pub struct SettingsPatch {
     pub backup_retention: Option<u32>,
     pub ai_provider: Option<AiProvider>,
     pub onboarding_done: Option<bool>,
+    pub backup_before_updates: Option<bool>,
 }
 
 pub async fn load(db: &Db) -> AppResult<Settings> {
@@ -106,6 +112,7 @@ pub async fn load(db: &Db) -> AppResult<Settings> {
         ai_provider: read(&stored, key::AI_PROVIDER).unwrap_or_default(),
         has_pagespeed_key: read::<String>(&stored, key::PAGESPEED_KEY_REF).is_some(),
         onboarding_done: read(&stored, key::ONBOARDING_DONE).unwrap_or(false),
+        backup_before_updates: read(&stored, key::BACKUP_BEFORE_UPDATES).unwrap_or(true),
     })
 }
 
@@ -133,6 +140,11 @@ pub async fn update(db: &Db, patch: &SettingsPatch) -> AppResult<Settings> {
     push(&mut changes, key::BACKUP_RETENTION, patch.backup_retention)?;
     push(&mut changes, key::AI_PROVIDER, patch.ai_provider)?;
     push(&mut changes, key::ONBOARDING_DONE, patch.onboarding_done)?;
+    push(
+        &mut changes,
+        key::BACKUP_BEFORE_UPDATES,
+        patch.backup_before_updates,
+    )?;
     if !changes.is_empty() {
         db::settings::set_many(db, &changes).await?;
     }
@@ -179,6 +191,7 @@ mod tests {
             ai_provider: AiProvider::ClaudeCli,
             has_pagespeed_key: false,
             onboarding_done: false,
+            backup_before_updates: true,
         }
     }
 
@@ -339,7 +352,8 @@ mod tests {
                 "backupRetention": 5,
                 "aiProvider": "claudeCli",
                 "hasPagespeedKey": false,
-                "onboardingDone": false
+                "onboardingDone": false,
+                "backupBeforeUpdates": true
             })
         );
         let patch: SettingsPatch =

@@ -4,6 +4,7 @@ import { ErrorNote } from "@/components/ErrorNote";
 import { PageHeader } from "@/components/PageHeader";
 import { useTheme } from "@/components/theme-context";
 import { LoadingBlocks } from "@/components/Skeleton";
+import { BackupBeforeUpdatesRow } from "@/features/settings/BackupBeforeUpdatesRow";
 import { DiagnosticsRow } from "@/features/settings/DiagnosticsRow";
 import { NumberStepper } from "@/features/settings/NumberStepper";
 import { OptionGroup } from "@/features/settings/OptionGroup";
@@ -69,6 +70,7 @@ export function SettingsPage() {
               max={BACKUP_RETENTION_MAX}
               onChange={(backupRetention) => update.mutate({ backupRetention })}
             />
+            <BackupBeforeUpdatesRow enabled={settings.data.backupBeforeUpdates} />
           </div>
         ) : null}
         <DiagnosticsRow />

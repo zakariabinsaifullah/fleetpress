@@ -61,8 +61,15 @@ pub trait SiteConnection: Send + Sync {
     /// Every update takes the backup made just before, so "backup first" cannot be skipped.
     /// A core update takes a database backup.
     async fn update_core(&self, policy: CorePolicy, backup: &BackupRef) -> AppResult<UpdateResult>;
-    async fn update_plugin(&self, slug: &str, backup: &BackupRef) -> AppResult<UpdateResult>;
-    async fn update_theme(&self, slug: &str, backup: &BackupRef) -> AppResult<UpdateResult>;
+    /// `backup` is `None` only when the user switched plugin and theme backups off and the
+    /// connection reports `update_without_backup`.
+    async fn update_plugin(
+        &self,
+        slug: &str,
+        backup: Option<&BackupRef>,
+    ) -> AppResult<UpdateResult>;
+    async fn update_theme(&self, slug: &str, backup: Option<&BackupRef>)
+    -> AppResult<UpdateResult>;
     async fn update_translations(&self) -> AppResult<UpdateResult>;
     async fn flush_caches(&self) -> AppResult<CacheFlushReport>;
     async fn install_plugin_zip(&self, zip: &Path, activate: bool) -> AppResult<UpdateResult>;

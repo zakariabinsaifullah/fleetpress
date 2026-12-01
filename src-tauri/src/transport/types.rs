@@ -21,6 +21,10 @@ pub struct Capabilities {
     pub loopback: bool,
     /// The connection can update its own helper on the site.
     pub self_update: bool,
+    /// The site accepts a plugin or theme update without a backup, when the user switched
+    /// those backups off. Older Connector versions do not, and always get one.
+    #[serde(default)]
+    pub update_without_backup: bool,
 }
 
 /// The result of "Test connection".

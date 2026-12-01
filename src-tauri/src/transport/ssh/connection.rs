@@ -28,6 +28,7 @@ pub const SSH_CAPABILITIES: Capabilities = Capabilities {
     file_access: true,
     loopback: false,
     self_update: false,
+    update_without_backup: true,
 };
 
 #[derive(Debug, Deserialize)]
@@ -110,11 +111,13 @@ impl SshSite {
         word: &'static str,
         kind: BackupKind,
         slug: &str,
-        backup: &BackupRef,
+        backup: Option<&BackupRef>,
     ) -> AppResult<UpdateResult> {
         require_slug(slug)?;
-        // The backup passed in must be a backup of this very thing.
-        if backup.kind != kind || backup.target != slug {
+        // A backup passed in must be a backup of this very thing.
+        if let Some(backup) = backup
+            && (backup.kind != kind || backup.target != slug)
+        {
             return Err(AppError::Internal(format!(
                 "the backup given for {slug} is for something else"
             )));
@@ -239,12 +242,20 @@ impl SiteConnection for SshSite {
         })
     }
 
-    async fn update_plugin(&self, slug: &str, backup: &BackupRef) -> AppResult<UpdateResult> {
+    async fn update_plugin(
+        &self,
+        slug: &str,
+        backup: Option<&BackupRef>,
+    ) -> AppResult<UpdateResult> {
         self.update_extension("plugin", BackupKind::Plugin, slug, backup)
             .await
     }
 
-    async fn update_theme(&self, slug: &str, backup: &BackupRef) -> AppResult<UpdateResult> {
+    async fn update_theme(
+        &self,
+        slug: &str,
+        backup: Option<&BackupRef>,
+    ) -> AppResult<UpdateResult> {
         self.update_extension("theme", BackupKind::Theme, slug, backup)
             .await
     }

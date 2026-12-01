@@ -553,7 +553,7 @@ async fn a_broken_update_is_rolled_back_by_the_site_itself() {
         .await
         .expect("other backup");
     assert_eq!(
-        conn.update_plugin("fp-breaker", &other)
+        conn.update_plugin("fp-breaker", Some(&other))
             .await
             .expect_err("wrong backup")
             .code(),
@@ -580,7 +580,7 @@ async fn a_broken_update_is_rolled_back_by_the_site_itself() {
 
     // Version 2.0 breaks the site. The plugin notices in the same request and restores 1.0.
     let update = conn
-        .update_plugin("fp-breaker", &backup)
+        .update_plugin("fp-breaker", Some(&backup))
         .await
         .expect("update");
     assert!(!update.success && update.rolled_back, "{update:?}");
@@ -603,7 +603,7 @@ async fn a_broken_update_is_rolled_back_by_the_site_itself() {
 
     // A good update goes through, and its backup puts the old version back afterwards.
     let good = conn
-        .update_plugin("akismet", &other)
+        .update_plugin("akismet", Some(&other))
         .await
         .expect("update akismet");
     assert!(good.success && !good.rolled_back, "{good:?}");

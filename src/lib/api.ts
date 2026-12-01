@@ -32,6 +32,8 @@ export interface Settings {
   hasPagespeedKey: boolean;
   /** The first-run setup was finished or skipped. */
   onboardingDone: boolean;
+  /** Back up plugins, themes and translations before updating them. WordPress core always is. */
+  backupBeforeUpdates: boolean;
 }
 
 /** Mirrors `settings::SettingsPatch`: fields left out stay as they are. */
@@ -92,6 +94,8 @@ export interface Capabilities {
   fileAccess: boolean;
   loopback: boolean;
   selfUpdate: boolean;
+  /** Accepts plugin and theme updates without a backup, when the user switched those off. */
+  updateWithoutBackup: boolean;
 }
 
 /** Mirrors `transport::types::ConnectionReport`: the result of "Test connection". */

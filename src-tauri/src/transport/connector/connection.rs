@@ -37,6 +37,7 @@ pub const BASE_CAPABILITIES: Capabilities = Capabilities {
     file_access: false,
     loopback: false,
     self_update: true,
+    update_without_backup: false,
 };
 
 // --- What the plugin sends (snake_case JSON with fixed types). ---
@@ -49,6 +50,9 @@ struct WireCapabilities {
     file_access: bool,
     loopback: bool,
     self_update: bool,
+    /// Sent by Connector versions that accept `no_backup`; older ones leave it out.
+    #[serde(default)]
+    update_without_backup: bool,
 }
 
 impl From<WireCapabilities> for Capabilities {
@@ -60,6 +64,7 @@ impl From<WireCapabilities> for Capabilities {
             file_access: wire.file_access,
             loopback: wire.loopback,
             self_update: wire.self_update,
+            update_without_backup: wire.update_without_backup,
         }
     }
 }
@@ -312,10 +317,12 @@ impl ConnectorConnection {
         route: &str,
         kind: BackupKind,
         slug: &str,
-        backup: &BackupRef,
+        backup: Option<&BackupRef>,
     ) -> AppResult<UpdateResult> {
         require_slug(slug)?;
-        if backup.kind != kind || backup.target != slug {
+        if let Some(backup) = backup
+            && (backup.kind != kind || backup.target != slug)
+        {
             return Err(AppError::Internal(format!(
                 "the backup given for {slug} is for something else"
             )));
@@ -324,7 +331,11 @@ impl ConnectorConnection {
             .operate(
                 route,
                 &[],
-                Some(json!({ "slug": slug, "backup_id": backup.location })),
+                Some(match backup {
+                    Some(backup) => json!({ "slug": slug, "backup_id": backup.location }),
+                    // Asked for explicitly: a backup missing by mistake is still refused.
+                    None => json!({ "slug": slug, "no_backup": true }),
+                }),
                 None,
             )
             .await?;
@@ -508,12 +519,20 @@ impl SiteConnection for ConnectorConnection {
         Ok(result)
     }
 
-    async fn update_plugin(&self, slug: &str, backup: &BackupRef) -> AppResult<UpdateResult> {
+    async fn update_plugin(
+        &self,
+        slug: &str,
+        backup: Option<&BackupRef>,
+    ) -> AppResult<UpdateResult> {
         self.update_extension("/update/plugin", BackupKind::Plugin, slug, backup)
             .await
     }
 
-    async fn update_theme(&self, slug: &str, backup: &BackupRef) -> AppResult<UpdateResult> {
+    async fn update_theme(
+        &self,
+        slug: &str,
+        backup: Option<&BackupRef>,
+    ) -> AppResult<UpdateResult> {
         self.update_extension("/update/theme", BackupKind::Theme, slug, backup)
             .await
     }

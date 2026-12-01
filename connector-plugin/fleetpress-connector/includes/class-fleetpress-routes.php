@@ -142,6 +142,8 @@ class FleetPress_Routes {
 			'file_access'   => (bool) get_option( FleetPress_Store::OPTION_FILE_ACCESS ),
 			'loopback'      => FleetPress_Updater::loopback_works(),
 			'self_update'   => true,
+			// This version accepts `no_backup` on plugin and theme updates.
+			'update_without_backup' => true,
 		);
 	}
 
@@ -377,7 +379,10 @@ class FleetPress_Routes {
 	}
 
 	/**
-	 * POST /update/plugin {slug, backup_id, operation_id}
+	 * POST /update/plugin {slug, backup_id | no_backup: true, operation_id}
+	 *
+	 * `no_backup` must be exactly `true`: the app sends it only when its user switched these
+	 * backups off. Without it, an update with no valid backup is refused.
 	 *
 	 * @param WP_REST_Request $request Request.
 	 * @return array|WP_Error
@@ -391,13 +396,16 @@ class FleetPress_Routes {
 			/* translators: %s: plugin slug. */
 			sprintf( __( 'Updated plugin %s', 'fleetpress-connector' ), sanitize_key( $slug ) ),
 			static function () use ( $body, $slug ) {
-				return FleetPress_Updater::update_plugin( $slug, isset( $body['backup_id'] ) ? $body['backup_id'] : '' );
+				return FleetPress_Updater::update_plugin( $slug, isset( $body['backup_id'] ) ? $body['backup_id'] : '', isset( $body['no_backup'] ) && true === $body['no_backup'] );
 			}
 		);
 	}
 
 	/**
-	 * POST /update/theme {slug, backup_id, operation_id}
+	 * POST /update/theme {slug, backup_id | no_backup: true, operation_id}
+	 *
+	 * `no_backup` must be exactly `true`: the app sends it only when its user switched these
+	 * backups off. Without it, an update with no valid backup is refused.
 	 *
 	 * @param WP_REST_Request $request Request.
 	 * @return array|WP_Error
@@ -411,7 +419,7 @@ class FleetPress_Routes {
 			/* translators: %s: theme slug. */
 			sprintf( __( 'Updated theme %s', 'fleetpress-connector' ), sanitize_key( $slug ) ),
 			static function () use ( $body, $slug ) {
-				return FleetPress_Updater::update_theme( $slug, isset( $body['backup_id'] ) ? $body['backup_id'] : '' );
+				return FleetPress_Updater::update_theme( $slug, isset( $body['backup_id'] ) ? $body['backup_id'] : '', isset( $body['no_backup'] ) && true === $body['no_backup'] );
 			}
 		);
 	}

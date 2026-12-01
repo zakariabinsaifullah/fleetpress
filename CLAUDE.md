@@ -115,6 +115,7 @@ fleetpress/
 - The connector never exposes `wp-config.php`, never runs arbitrary PHP, and file read/write endpoints are **off by default** (admin opt-in).
 - Tauri: strict CSP, no remote content loaded in the webview, minimal capabilities, validate every command argument in Rust.
 - Before any change to a site (update, file edit), take a backup and record it in `backups`. Rollback must be possible.
+  One exception, decided by the project owner on 2026-12-01: Settings → "Backups before updates" lets the user skip backups for plugin, theme and translation updates (on by default; switching it off is confirmed and explained). WordPress core updates always get a database backup, file edits always get a backup, and the connector only accepts an update without a backup when the request says `no_backup: true` explicitly.
 - AI may never change a site without an approved plan + a backup (Phase 8 "four gates").
 - Never commit real site credentials, keys, or `.env` files. Test fixtures use the `dev/` docker sites only.
 

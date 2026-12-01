@@ -78,6 +78,7 @@ impl World {
                 file_access: true,
                 loopback: false,
                 self_update: false,
+                update_without_backup: true,
             }),
             multisite: false,
             connect_error: None,
@@ -318,22 +319,40 @@ impl SiteConnection for FakeConnection {
             detail: None,
         })
     }
-    async fn update_plugin(&self, slug: &str, backup: &BackupRef) -> AppResult<UpdateResult> {
-        self.0.call(format!("update_plugin:{slug}"));
-        assert_eq!(
-            (backup.kind, backup.target.as_str()),
-            (BackupKind::Plugin, slug),
-            "the backup must be of this plugin"
-        );
+    async fn update_plugin(
+        &self,
+        slug: &str,
+        backup: Option<&BackupRef>,
+    ) -> AppResult<UpdateResult> {
+        match backup {
+            Some(backup) => {
+                self.0.call(format!("update_plugin:{slug}"));
+                assert_eq!(
+                    (backup.kind, backup.target.as_str()),
+                    (BackupKind::Plugin, slug),
+                    "the backup must be of this plugin"
+                );
+            }
+            None => self.0.call(format!("update_plugin_without_backup:{slug}")),
+        }
         self.0.update(slug)
     }
-    async fn update_theme(&self, slug: &str, backup: &BackupRef) -> AppResult<UpdateResult> {
-        self.0.call(format!("update_theme:{slug}"));
-        assert_eq!(
-            (backup.kind, backup.target.as_str()),
-            (BackupKind::Theme, slug),
-            "the backup must be of this theme"
-        );
+    async fn update_theme(
+        &self,
+        slug: &str,
+        backup: Option<&BackupRef>,
+    ) -> AppResult<UpdateResult> {
+        match backup {
+            Some(backup) => {
+                self.0.call(format!("update_theme:{slug}"));
+                assert_eq!(
+                    (backup.kind, backup.target.as_str()),
+                    (BackupKind::Theme, slug),
+                    "the backup must be of this theme"
+                );
+            }
+            None => self.0.call(format!("update_theme_without_backup:{slug}")),
+        }
         self.0.update(slug)
     }
     async fn update_translations(&self) -> AppResult<UpdateResult> {
@@ -1657,4 +1676,156 @@ async fn only_one_run_is_active_at_a_time_and_a_finished_run_frees_the_slot() {
         .start(deps(), CHECK_ONLY, &ids, || {})
         .await
         .expect("a new run can start");
+}
+
+fn without_backups() -> SettingsPatch {
+    SettingsPatch {
+        backup_before_updates: Some(false),
+        ..Default::default()
+    }
+}
+
+#[tokio::test]
+async fn with_backups_switched_off_plugins_themes_and_translations_update_without_one() {
+    let harness = Harness::new(&["Shop"], |_, world| {
+        let mut inv = inventory(
+            vec![item("alpha", "1.0", Some("1.1"))],
+            vec![item("theme-one", "4.0", Some("4.1"))],
+        );
+        inv.core = CoreInfo {
+            version: "6.8.1".into(),
+            update_version: Some("6.8.3".into()),
+            update_kind: Some(CoreUpdateKind::Minor),
+            minor_update_version: None,
+        };
+        inv.translation_updates = 1;
+        *world.inventory.lock().expect("lock") = inv;
+    })
+    .await;
+    settings::update(&harness.runner.db, &without_backups())
+        .await
+        .expect("switch off");
+    let (_, rows) = harness.run(EVERYTHING).await;
+
+    assert_eq!(
+        harness.world("Shop").work(),
+        [
+            "backup:db",
+            "update_core",
+            "update_plugin_without_backup:alpha",
+            "update_theme_without_backup:theme-one",
+            "update_translations",
+            "flush_caches"
+        ],
+        "WordPress itself still gets its database backup"
+    );
+    let all: Vec<Change> =
+        serde_json::from_value(rows[0].changes.clone().expect("changes")).expect("changes");
+    let backups: Vec<(ChangeKind, bool)> = all
+        .iter()
+        .map(|change| (change.kind, change.backup.is_some()))
+        .collect();
+    assert_eq!(
+        backups,
+        [
+            (ChangeKind::Core, true),
+            (ChangeKind::Plugin, false),
+            (ChangeKind::Theme, false),
+            (ChangeKind::Translations, false)
+        ]
+    );
+    assert_eq!(rows[0].status, RunStatus::Succeeded);
+    let keys = harness.keys();
+    assert_eq!(keys.iter().filter(|key| *key == "backupSkipped").count(), 2);
+    assert!(keys.contains(&"translationsNoBackup".to_owned()));
+    let site = harness.site("Shop").await;
+    let recorded = backups::list_for_site(&harness.runner.db, &site.id)
+        .await
+        .expect("backups");
+    assert_eq!(
+        recorded
+            .iter()
+            .map(|backup| backup.kind)
+            .collect::<Vec<_>>(),
+        [BackupKind::Db]
+    );
+}
+
+#[tokio::test]
+async fn a_site_that_cannot_update_without_a_backup_still_gets_one() {
+    // An older Connector refuses updates without a backup.
+    let harness = Harness::new(&["Blog"], |name, world| {
+        two_plugins(name, world);
+        world
+            .capabilities
+            .lock()
+            .expect("lock")
+            .update_without_backup = false;
+    })
+    .await;
+    settings::update(&harness.runner.db, &without_backups())
+        .await
+        .expect("switch off");
+    harness.run(PLUGINS_ONLY).await;
+    assert_eq!(
+        harness.world("Blog").work(),
+        [
+            "backup:alpha",
+            "update_plugin:alpha",
+            "backup:beta",
+            "update_plugin:beta",
+            "flush_caches"
+        ]
+    );
+}
+
+#[tokio::test]
+async fn without_a_backup_a_breaking_plugin_is_switched_off_and_a_breaking_theme_is_flagged() {
+    let harness = Harness::new(&["Shop"], two_plugins).await;
+    harness.world("Shop").set("alpha", Behaviour::Breaks);
+    settings::update(&harness.runner.db, &without_backups())
+        .await
+        .expect("switch off");
+    let (_, rows) = harness.run(PLUGINS_ONLY).await;
+    let work = harness.world("Shop").work();
+    assert!(
+        !work.iter().any(|call| call.contains("restore")),
+        "nothing to restore: {work:?}"
+    );
+    assert_eq!(
+        &work[..2],
+        ["update_plugin_without_backup:alpha", "rescue_disable:alpha"]
+    );
+    assert_eq!(
+        changes(&rows[0])[0],
+        (
+            "alpha".to_owned(),
+            Outcome::RolledBack,
+            Some("broke_site_disabled".to_owned())
+        )
+    );
+
+    let harness = Harness::new(&["Shop"], |_, world| {
+        *world.inventory.lock().expect("lock") =
+            inventory(vec![], vec![item("theme-one", "1.0", Some("2.0"))]);
+    })
+    .await;
+    harness.world("Shop").set("theme-one", Behaviour::Breaks);
+    settings::update(&harness.runner.db, &without_backups())
+        .await
+        .expect("switch off");
+    let (_, rows) = harness.run(EVERYTHING).await;
+    assert_eq!(
+        changes(&rows[0]),
+        [(
+            "theme-one".to_owned(),
+            Outcome::Failed,
+            Some("rollback_failed".to_owned())
+        )]
+    );
+    assert_eq!(rows[0].status, RunStatus::Failed);
+    assert_eq!(
+        harness.site("Shop").await.needs_attention.as_deref(),
+        Some(site_run::ATTENTION_BROKEN)
+    );
 }

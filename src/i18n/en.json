@@ -119,6 +119,16 @@
       "save": "Export diagnostics",
       "saving": "Saving…",
       "saved": "Saved {{file}} in {{folder}}."
+    },
+    "backupBeforeUpdates": {
+      "label": "Backups before updates",
+      "description": "FleetPress backs up each plugin, theme and the translations before updating them, so a broken update can be put back. WordPress itself always gets a database backup first.",
+      "always": "Always back up",
+      "skip": "Skip for plugins and themes",
+      "offNote": "Plugins, themes and translations are updated without a backup. Runs are faster, but if an update breaks a site, FleetPress can only switch the plugin off, not put the old version back.",
+      "confirmTitle": "Update without backups?",
+      "confirmMessage": "Runs will be faster. But if a plugin or theme update breaks a site, FleetPress cannot put the old version back: it can only switch a plugin off, and a broken theme has to be fixed by hand. WordPress itself still gets a database backup. Sites with an older FleetPress Connector keep backing up.",
+      "confirm": "Skip backups"
     }
   },
   "languages": {
@@ -884,7 +894,8 @@
       "startUpdate": "Start update",
       "starting": "Starting…",
       "active": "A check or update is in progress. You can start another one when it finishes.",
-      "viewActive": "See progress"
+      "viewActive": "See progress",
+      "noBackups": "Backups before plugin and theme updates are switched off. A broken update can't be put back. Change this in"
     },
     "kind": {
       "check": "Check",
@@ -1106,7 +1117,9 @@
     "stopping": "Stopping after this step, as you asked.",
     "stopped": "Stopped. What was left was not started.",
     "siteFailed": "Something went wrong inside FleetPress while working on this site.",
-    "siteDone": "Finished {{name}}."
+    "siteDone": "Finished {{name}}.",
+    "backupSkipped": "Updating {{name}} without a backup, as set in Settings. If it breaks the site, the old version cannot be put back.",
+    "translationsNoBackup": "Updating translations without a backup, as set in Settings."
   },
   "notifications": {
     "checkFinished": "Check finished",

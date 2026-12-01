@@ -525,7 +525,7 @@ async fn a_broken_update_is_rolled_back_from_its_backup() {
         .await
         .expect("other backup");
     assert_eq!(
-        site.update_plugin("fp-breaker", &other)
+        site.update_plugin("fp-breaker", Some(&other))
             .await
             .expect_err("wrong backup")
             .code(),
@@ -533,7 +533,7 @@ async fn a_broken_update_is_rolled_back_from_its_backup() {
     );
 
     let update = site
-        .update_plugin("fp-breaker", &backup)
+        .update_plugin("fp-breaker", Some(&backup))
         .await
         .expect("update");
     assert!(update.success, "{update:?}");
@@ -631,7 +631,7 @@ async fn rescue_switches_off_a_plugin_while_the_site_is_down() {
         .await
         .expect("backup");
     assert!(
-        site.update_plugin("fp-breaker", &backup)
+        site.update_plugin("fp-breaker", Some(&backup))
             .await
             .expect("update")
             .success

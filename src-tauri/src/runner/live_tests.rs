@@ -749,3 +749,69 @@ async fn the_backups_screen_lists_restores_and_deletes_in_both_modes() {
     .await
     .expect("remove key");
 }
+
+/// With backups switched off in Settings, both modes update without one, and a plugin
+/// that breaks the site is switched off instead of rolled back.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the dev/ docker sites"]
+async fn with_backups_switched_off_both_modes_update_and_switch_a_breaking_plugin_off() {
+    let _ssh = crate::transport::ssh::live_tests::TURN.lock().await;
+    let _plugin = crate::transport::connector::live_tests::TURN.lock().await;
+    reset(SSH).await;
+    reset(PLUGIN).await;
+    let state = AppState::with(
+        crate::db::Db::in_memory().await.expect("db"),
+        Arc::new(MemoryStore::default()),
+    );
+    let ssh = connect_ssh(&state).await;
+    let plugin = connect_plugin(&state).await;
+    crate::settings::update(
+        &state.db,
+        &crate::settings::SettingsPatch {
+            backup_before_updates: Some(false),
+            ..Default::default()
+        },
+    )
+    .await
+    .expect("switch backups off");
+
+    let (_, rows, keys) = run(&state, &[&ssh, &plugin], None).await;
+    for (row, site, docker) in [(&rows[0], &ssh, SSH), (&rows[1], &plugin, PLUGIN)] {
+        let all = changes(row);
+        assert_eq!(
+            outcome_of(row, "akismet"),
+            Some((Outcome::Updated, None)),
+            "{}: {all:?}",
+            docker.0
+        );
+        assert_eq!(
+            outcome_of(row, "fp-breaker"),
+            Some((Outcome::RolledBack, Some("broke_site_disabled".into()))),
+            "{}: {all:?}",
+            docker.0
+        );
+        assert_eq!(
+            wp(docker, &["plugin", "get", "fp-breaker", "--field=status"]),
+            "inactive",
+            "{}",
+            docker.0
+        );
+        assert_eq!(probe(docker.2).await.status, Some(200), "{}", docker.0);
+        let recorded = crate::db::backups::list_for_site(&state.db, &site.id)
+            .await
+            .expect("backups");
+        assert!(recorded.is_empty(), "{}: {recorded:?}", docker.0);
+    }
+    assert!(keys.iter().filter(|key| *key == "backupSkipped").count() >= 6);
+
+    wizard::remove_from_server(
+        &state.db,
+        state.secrets.as_ref(),
+        state.ssh.as_ref(),
+        &ssh.id,
+    )
+    .await
+    .expect("remove key");
+    reset(SSH).await;
+    reset(PLUGIN).await;
+}

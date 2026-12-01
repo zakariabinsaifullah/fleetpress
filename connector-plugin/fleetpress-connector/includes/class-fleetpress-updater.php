@@ -359,11 +359,14 @@ class FleetPress_Updater {
 	 * @param callable      $upgrade   Runs the upgrader with the given skin and returns its result.
 	 * @param callable|null $settle    Runs right after the upgrade and before the site is checked,
 	 *                                 to put things back the way they were (a plugin switched on again).
+	 * @param bool          $no_backup The app was told by its user to update without a backup.
+	 *                                 There is then nothing to roll back to, so the in-request
+	 *                                 check is skipped; the app checks the site itself.
 	 * @return array|WP_Error
 	 */
-	private static function update_with_rollback( $kind, $slug, $backup_id, callable $version, callable $upgrade, $settle = null ) {
+	private static function update_with_rollback( $kind, $slug, $backup_id, callable $version, callable $upgrade, $settle = null, $no_backup = false ) {
 		$ready  = self::filesystem_ready();
-		$backup = self::require_backup( $backup_id, $kind, $slug );
+		$backup = $no_backup ? true : self::require_backup( $backup_id, $kind, $slug );
 		if ( is_wp_error( $ready ) ) {
 			return $ready;
 		}
@@ -374,7 +377,7 @@ class FleetPress_Updater {
 
 		$from      = call_user_func( $version );
 		// Only trust the after-check if the site could check itself, and was fine, before.
-		$can_check = self::loopback_works();
+		$can_check = ! $no_backup && self::loopback_works();
 		$before    = $can_check ? self::loopback() : array( 'ok' => false );
 		$skin      = new FleetPress_Upgrader_Skin();
 		$outcome   = call_user_func( $upgrade, $skin );
@@ -437,9 +440,10 @@ class FleetPress_Updater {
 	 *
 	 * @param mixed $slug      Plugin slug.
 	 * @param mixed $backup_id Backup of this plugin.
+	 * @param bool  $no_backup Update without a backup, as the app's user chose.
 	 * @return array|WP_Error
 	 */
-	public static function update_plugin( $slug, $backup_id ) {
+	public static function update_plugin( $slug, $backup_id, $no_backup = false ) {
 		if ( ! FleetPress_Backups::is_slug( $slug ) ) {
 			return new WP_Error( 'fleetpress_invalid_slug', __( 'That is not a valid plugin name.', 'fleetpress-connector' ), array( 'status' => 400 ) );
 		}
@@ -468,7 +472,8 @@ class FleetPress_Updater {
 				if ( $was_active && ! is_plugin_active( $file ) && file_exists( WP_PLUGIN_DIR . '/' . $file ) ) {
 					activate_plugin( $file, '', false, true );
 				}
-			}
+			},
+			$no_backup
 		);
 	}
 
@@ -477,9 +482,10 @@ class FleetPress_Updater {
 	 *
 	 * @param mixed $slug      Theme folder name.
 	 * @param mixed $backup_id Backup of this theme.
+	 * @param bool  $no_backup Update without a backup, as the app's user chose.
 	 * @return array|WP_Error
 	 */
-	public static function update_theme( $slug, $backup_id ) {
+	public static function update_theme( $slug, $backup_id, $no_backup = false ) {
 		if ( ! FleetPress_Backups::is_slug( $slug ) || ! wp_get_theme( $slug )->exists() ) {
 			return new WP_Error( 'fleetpress_not_found', __( 'That theme is not installed on this site.', 'fleetpress-connector' ), array( 'status' => 404 ) );
 		}
@@ -495,7 +501,9 @@ class FleetPress_Updater {
 				self::refresh_offer( 'theme', $slug );
 				$upgrader = new Theme_Upgrader( $skin );
 				return $upgrader->upgrade( $slug );
-			}
+			},
+			null,
+			$no_backup
 		);
 	}
 
