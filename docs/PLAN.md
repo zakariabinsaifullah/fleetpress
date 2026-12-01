@@ -21,12 +21,12 @@
 | 3 | SSH mode | 8 / 8 | Done, in-app click-through open | 2026-11-30 |
 | 4 | Connector plugin mode | 12 / 13 | Done except PHPCS (4.2.12) | 2026-11-30 |
 | 5 | Update runner, health, live logs | 8 / 8 | Done; three items listed under Phase 5 are open | 2026-11-30 |
-| 6 | History, dashboard, beginner polish | 0 / 8 | Not started | |
+| 6 | History, dashboard, beginner polish | 6 / 8 | Built; 6.5 and 6.7 wait on a check by hand, see Phase 6 | |
 | 7 | Packaging and release (v1.0) | 0 / 7 | Not started | |
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
 
-**Current task:** 6.1 (start Phase 6 in a fresh session). Open from earlier phases: PHPCS for 4.2.12, a click-through of the plugin wizard in the real app, and the three open items listed at the end of Phase 5.
+**Current task:** finish Phase 6: allow FleetPress notifications and see one (6.5); run the Backups live test once the docker sites are back (6.7); the beginner test and keyboard check (phase exit). Then 7.1. Open from earlier phases: PHPCS for 4.2.12, a click-through of the plugin wizard in the real app.
 
 **Decisions that block a later phase** (see "Open questions"): Q2, Q1 and Q5 before Phase 7. Q3, Q4 and Q6 were decided on 2026-11-30.
 
@@ -518,26 +518,40 @@ Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the 
 
 ## Phase 6: History, dashboard, beginner polish
 
-- [ ] **6.1 Runs history**: list + detail, filter by site/status, re-open full logs.
+- [x] **6.1 Runs history**: list + detail, filter by site/status, re-open full logs.
   - Accept: a finished run re-opens with the same log lines that were shown live.
-- [ ] **6.2 Dashboard**: fleet health at a glance (OK/WARN/FAIL counts), "X updates available across Y sites", sites needing attention, last run, a big **"Check all sites"** button.
+  - Done 2026-12-01: filters by site and by result on the Runs page (`list_runs` with `RunFilter`, unit-tested). Each run lists the sites it covered. Logs re-open from SQLite exactly as sent live (Phase 5 test `every_log_line_is_in_the_database_and_was_sent_in_the_same_order`).
+- [x] **6.2 Dashboard**: fleet health at a glance (OK/WARN/FAIL counts), "X updates available across Y sites", sites needing attention, last run, a big **"Check all sites"** button.
   - Accept: counts match the database for a seeded fleet.
-- [ ] **6.3 First-run onboarding**: welcome → language → add your first site → first check-only run → "You're set up!".
+  - Done 2026-12-01: `features/dashboard/summary.ts`, tested against a seeded fleet of eight sites. Checked by hand in the app, in Bangla and in English with the dark theme.
+- [x] **6.3 First-run onboarding**: welcome → language → add your first site → first check-only run → "You're set up!".
   - Accept: shown only on a fresh database and can be skipped.
-- [ ] **6.4 Help center**: "Which connection should I choose?", host-specific SSH guides, glossary (SSH, WP-CLI, plugin, rollback), common errors and fixes. Error hints link to the matching help entry.
+  - Done 2026-12-01: `/welcome`, shown when the new `onboarding_done` setting is false and there are no sites; a reminder above every page until setup is finished or skipped. Progress is worked out from the sites and runs, so it survives leaving the page. Checked by hand on a fresh database: welcome → Bangla → checklist → first check → "You're set up!" → the reminder disappears.
+- [x] **6.4 Help center**: "Which connection should I choose?", host-specific SSH guides, glossary (SSH, WP-CLI, plugin, rollback), common errors and fixes. Error hints link to the matching help entry.
   - Accept: every `AppError` code used so far has a help entry.
+  - Done 2026-12-01: Help page with 11 problem topics, the connection choice, host guides and a 10-word glossary, all searchable. Every error message has a "How to fix this" link to its topic. A test fails if any error code in `en.json` has no topic. Checked by hand: the link opens and scrolls to the topic.
 - [ ] **6.5 Notifications**: native OS notification when a run finishes or a site fails.
   - Accept: seen on this machine; the capability file grants only the notification permission needed.
-- [ ] **6.6 Full Bangla translation** review. Every string comes from i18n; no hard-coded text (add a lint check).
+  - Built 2026-12-01: `tauri-plugin-notification`, used from Rust only, so the window's capability file grants nothing for it. A notification when a run ends and when a site fails, in the user's language (unit-tested in en and bn).
+  - Not verified yet: seeing one. In `tauri dev` the plugin sends as Terminal and nothing showed. A bundled debug build sends as FleetPress, and macOS showed its one-time "FleetPress Notifications" permission prompt, which was left for the user to answer.
+- [x] **6.6 Full Bangla translation** review. Every string comes from i18n; no hard-coded text (add a lint check).
   - Accept: the lint check fails on a hard-coded JSX string.
+  - Done 2026-12-01: in-repo ESLint rule `eslint-rules/no-literal-ui-text.js` (no new package) reports words in JSX text and in readable attributes (`title`, `aria-label`, `placeholder`, `alt`, `label`). A test shows it failing on hard-coded JSX; the app has no violations.
+  - Bangla: every English key has a Bangla value. The English words left in `bn.json` are brand names, paths, commands, and labels that are English on screen in other software (hosting panels, WordPress admin, a macOS button). A review by a native speaker is still worth doing.
 - [ ] **6.7 Backups screen**: list per site (from `backups`, reconciled with `list_backups()` so missing files are marked), restore, delete, retention cleanup. Works in both modes.
   - Accept: restore and delete work against both docker sites.
-- [ ] **6.8 Export diagnostics**: one button that saves the redacted app log and version info to a file the user can send for support.
+  - Built 2026-12-01: Backups tab on each site (`sites/backups.rs`): records are checked against the site's own list; a backup gone from the site is marked missing, one the app never recorded is added. Restore, remove, and "remove old backups". All refused during a run. A database restore warns that later changes are lost. Reconciliation is unit-tested.
+  - Not verified yet: the live test `the_backups_screen_lists_restores_and_deletes_in_both_modes` is written but not run, because the docker sites were down (colima is no longer installed on this machine). Checked by hand only with an unreachable site (the "could not ask the site" state).
+- [x] **6.8 Export diagnostics**: one button that saves the redacted app log and version info to a file the user can send for support.
   - Accept: the exported file contains no key, password, pairing code or signature.
+  - Done 2026-12-01: Settings → "Export diagnostics" saves `fleetpress-diagnostics-<date>.txt` to Downloads with the version, counts (no site names), and the newest 3000 log lines, redacted again as a whole. A unit test feeds it a password, a private key, a pairing code, a signature, a bearer token and an API key, and none survive.
+  - Not verified: pressing the button in the app (it opens a Finder window on the user's screen).
 
 **Phase exit**
 - [ ] A first-time user can go from install to a successful check-only run without reading docs (test with a real beginner and note any friction in the Decision log).
+  - Needs a real person. Not something a session can do.
 - [ ] Keyboard navigation works on the main path and both themes are readable.
+  - Both themes checked by hand on the new screens (light in Bangla, dark in English). Keyboard: every control is a real button, link or form field with a visible focus ring, but tabbing through the app was not tried (it would send keystrokes to whatever window is in front).
 - [ ] Tracker row updated.
 
 ## Phase 7: Packaging and release (v1.0)
@@ -667,6 +681,8 @@ What the review of revision 1 found, and where it was fixed.
 | 41 | While WordPress shows its maintenance page, no plugin code runs, so plugin mode cannot clear a stuck `.maintenance` | `NotSupported` in plugin mode; the runner (5.2) must wait the ten minutes out |
 | 42 | Found in Phase 5: WordPress forgets its list of available updates after every upgrade, so the connector's second update in one run answered "already at the latest version" | The connector refreshes the offer before each upgrade (`refresh_offer`) |
 | 43 | Found in Phase 5: a keychain read can wait forever on a macOS permission dialog, and the run waits with it | Only seen with rebuilt, unsigned dev binaries; check again with the signed build in Phase 7 |
+| 44 | Found in Phase 6: in `tauri dev` on macOS, notifications are sent as Terminal, so they cannot be checked there | Check them in a bundled build (6.5, and again in Phase 7) |
+| 45 | Found in Phase 6: an "Install updates" choice remembered from an earlier session preselected itself | The Runs page always starts on "Check only" (Decision log 2026-12-01) |
 
 ## Decision log
 
@@ -701,6 +717,12 @@ What the review of revision 1 found, and where it was fixed.
 | 2026-11-30 | A failed core update gets guided recovery steps, not a one-click rollback, in both modes | Putting WordPress's files and database back automatically on a site that is down is too risky to do blind; the steps name the exact commands and the backup |
 | 2026-11-30 | Recovery actions (roll back, switch a plugin off) are refused while a run is active | One thing changes a site at a time |
 | 2026-11-30 | Development builds read `FLEETPRESS_DATA_DIR`, and with `FLEETPRESS_DEV_SEED` connect the docker sites at startup (`dev_seed.rs`, not compiled into release builds) | Screens can be tried by hand against the test sites without touching real data |
+| 2026-12-01 | Added `tauri-plugin-notification` (6.5), used from Rust only | The user approved finishing Phase 6, which needs it; no webview permission is granted |
+| 2026-12-01 | The hard-coded-text lint rule lives in the repo (`eslint-rules/`) instead of an ESLint plugin package | No new dependency; the rule is 60 lines and tested |
+| 2026-12-01 | The Runs page always starts on "Check only"; only the extra update options are remembered | On 2026-11-30 a remembered "Install updates" carried over from a test session and an update was started on a live site without the user meaning to |
+| 2026-12-01 | First-run setup is offered only when setup was never finished or skipped and there are no sites | People who already added sites never see it |
+| 2026-12-01 | Help topics group the error codes (11 topics); a test requires every code to belong to one | Sixty-plus single-error pages would repeat each other; the error's own message and hint are listed inside its topic |
+| 2026-12-01 | Status badges do not animate their colour | In a window in the background the colour transition froze half-way, so a failed run showed a black badge |
 
 ## Open questions
 
