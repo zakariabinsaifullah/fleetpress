@@ -144,9 +144,7 @@ pub async fn monthly(db: &Db, tag: Option<&str>, month: &str) -> AppResult<Clien
         report.total_rolled_back += entry.rolled_back;
         report.sites.push(entry);
     }
-    report
-        .sites
-        .sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    report.sites.sort_by_key(|site| site.name.to_lowercase());
     Ok(report)
 }
 
