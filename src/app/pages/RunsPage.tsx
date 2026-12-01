@@ -12,11 +12,11 @@ import { RunSetup } from "@/features/runs/RunSetup";
 import { StatusBadge } from "@/features/runs/StatusBadge";
 import { useSites } from "@/features/sites/queries";
 import type { RunFilter, RunStatus } from "@/lib/api";
+import { selectClassName } from "@/components/ui/native-select";
 import { formatDateTime } from "@/lib/format";
 
 const FILTER_STATUSES: RunStatus[] = ["succeeded", "partial", "failed", "skipped", "stopped", "interrupted"];
-const SELECT =
-  "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+const SELECT = selectClassName();
 
 export function RunsPage() {
   const { t, i18n } = useTranslation();

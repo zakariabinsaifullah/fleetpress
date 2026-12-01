@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { selectClassName } from "@/components/ui/native-select";
 import { LoadingBlocks } from "@/components/Skeleton";
 import { allTags, filterSites, needsAttention, NO_FILTER, type SiteFilter, sortSitesBy } from "@/features/sites/filter";
 import { useSites } from "@/features/sites/queries";
@@ -135,7 +136,7 @@ export function SitesPage() {
             {tags.length > 0 ? (
               <select
                 aria-label={t("sites.filter.tag")}
-                className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+                className={selectClassName()}
                 value={activeTag ?? ""}
                 onChange={(event) => setFilter({ ...filter, tag: event.target.value || null })}
               >

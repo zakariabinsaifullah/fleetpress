@@ -6,6 +6,7 @@ import { Link, useNavigate } from "react-router";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { selectClassName } from "@/components/ui/native-select";
 import { useSettings } from "@/features/settings/useSettings";
 import { HealthLabel, ModeBadge } from "@/features/sites/SiteBadges";
 import type { RunOptions, Site } from "@/lib/api";
@@ -97,7 +98,7 @@ export function RunSetup({ sites }: { sites: Site[] }) {
           {tags.length > 0 ? (
             <select
               aria-label={t("runs.new.selectTag")}
-              className="h-7 rounded-lg border border-input bg-transparent px-2 text-[0.8rem] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+              className={selectClassName("sm")}
               value=""
               onChange={(event) => {
                 const tag = event.target.value;
