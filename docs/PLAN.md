@@ -639,16 +639,28 @@ Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the 
 
 Ideas from the 2026-12-01 review, for someone managing 5–50 sites. Start after Phases 6–8 are done; pick the order then. Overlaps with Phase 9 are noted.
 
+Order chosen on 2026-12-01: 10.1, 10.2, 10.5, 10.8, 10.6, 10.9, 10.3, 10.7, 10.10, 10.4.
+
 - [ ] **10.1 Bulk actions**: tick several sites in the Sites table, then Check, Update, Tag or Delete. An "Update this site" button on each site's page.
+  - Accept: ticking 3 sites and choosing Check starts one check of exactly those 3; Tag adds a tag to all ticked sites; Delete asks once and removes only the ticked ones (refused for a busy site); a site page's "Update this site" opens the run form in install mode with only that site.
 - [ ] **10.2 Update preview and digest**: before a big run, "12 sites, 34 updates, backups on, WordPress core off"; afterwards a digest ("8 updated, 1 rolled back, 1 needs you") with links to the sites that need attention.
+  - Accept: the run form shows the preview (sites, updates by kind, backups on/off, core policy) before Start, computed from the stored inventories (unit-tested); a finished update run shows a digest line with counts and links to each site that needs attention.
 - [ ] **10.3 Scheduled checks** from the menu bar or tray: a check every morning, a notification only when something is wrong (Phase 9's "Scheduled runs").
+  - Accept: Settings has "Check all sites every day at HH:MM" (off by default); while FleetPress runs (window open or hidden to the tray), the check starts at that time if no run is active, and a notification appears only when a site fails or needs attention. The schedule logic (next time, missed-while-asleep) is unit-tested.
 - [ ] **10.4 Security alerts**: flag installed plugin and theme versions with known vulnerabilities, from a public vulnerability feed, and offer the fixing update.
+  - Accept: after a check, each installed plugin/theme version is looked up in a public vulnerability database (cached per version for a day); vulnerable ones are flagged on the site and dashboard with the fixing version when known; the lookup sends only slugs and versions, is listed in PRIVACY.md, and can be switched off.
 - [ ] **10.5 Fleet-wide plugin search**: "which sites run plugin X older than version Y?", with one click to update them.
+  - Accept: a Plugins page lists every plugin and theme across all sites from stored inventories, filterable by name and "older than version"; selecting the result opens the run form with those sites ticked. The search/filter is unit-tested.
 - [ ] **10.6 Safer rollouts**: update a chosen test site first, then the rest; optionally wait N days after a release before installing it.
+  - Accept: a site can be marked "test site"; with "Test site first" ticked, the run updates test sites first and stops before the others if any test site fails or rolls back (runner test); optional "only updates released at least N days ago" skips newer versions with a clear reason.
 - [ ] **10.7 Changelogs**: show what is new next to each waiting update.
+  - Accept: next to a waiting update, "What's new" shows the changelog section for that version from WordPress.org (plugins and themes hosted there), cached; premium/unknown ones say so. Listed in PRIVACY.md.
 - [ ] **10.8 Expiry and staleness warnings**: SSL certificate and domain expiry, and "not checked in 7 days" with a one-click check of those sites.
+  - Accept: each check records the site's TLS certificate expiry; sites expiring within 21 days and sites not checked for 7 days are flagged on the dashboard with a one-click check of those sites. Unit-tested thresholds.
 - [ ] **10.9 Client reports**: a monthly report per tag (client), built from the runs, as a file to send.
+  - Accept: Reports → choose a tag and month → an HTML report file (sites, updates installed, rollbacks, health, uptime of checks) is saved to Downloads; built only from stored runs (unit-tested), no site is contacted.
 - [ ] **10.10 Off-site backup copy**: download backups to this computer, and keep the newest N locally.
+  - Accept: a backup in the Backups tab can be downloaded to this computer (both modes), stored under the data folder, listed, and the newest N per site are kept (setting); a downloaded copy can be uploaded back for a restore.
 
 **Phase exit**
 - [ ] Each feature that was built has its acceptance written into its task before work starts.
