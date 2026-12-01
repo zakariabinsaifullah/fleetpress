@@ -40,9 +40,11 @@ fi
 step "Fixture zips"
 rm -rf fixtures/dist
 mkdir -p fixtures/dist
-for version in 1.0 2.0; do
-  (cd "fixtures/fp-breaker/$version" && zip -qr "../../dist/fp-breaker-$version.zip" fp-breaker)
-  echo "Built fixtures/dist/fp-breaker-$version.zip"
+for fixture in fp-breaker fp-loadfatal; do
+  for version in 1.0 2.0; do
+    (cd "fixtures/$fixture/$version" && zip -qr "../../dist/$fixture-$version.zip" "$fixture")
+    echo "Built fixtures/dist/$fixture-$version.zip"
+  done
 done
 
 step "Containers"
@@ -96,8 +98,9 @@ HTACCESS
   run_in "$service" "$user" sh -c '
     mkdir -p wp-content/mu-plugins wp-content/uploads/fleetpress-fixtures &&
     cp /fixtures/mu-plugins/*.php wp-content/mu-plugins/ &&
-    cp /fixtures/dist/fp-breaker-2.0.zip wp-content/uploads/fleetpress-fixtures/'
+    cp /fixtures/dist/fp-breaker-2.0.zip /fixtures/dist/fp-loadfatal-2.0.zip wp-content/uploads/fleetpress-fixtures/'
   wp plugin install /fixtures/dist/fp-breaker-1.0.zip --force --activate --skip-plugins
+  wp plugin install /fixtures/dist/fp-loadfatal-1.0.zip --force --activate --skip-plugins
 
   # Ask WordPress to look for updates now instead of waiting for its schedule.
   wp eval 'delete_site_transient( "update_plugins" ); wp_update_plugins();' --skip-plugins

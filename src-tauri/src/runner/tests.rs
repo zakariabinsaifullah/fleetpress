@@ -41,6 +41,8 @@ enum Behaviour {
     LostAnswerButInstalled,
     /// The answer is lost, and nothing was installed.
     LostAnswerNothingInstalled,
+    /// Reports failure, but leaves the site not loading (a half-applied core update).
+    FailsAndBreaks,
 }
 
 struct World {
@@ -184,6 +186,10 @@ impl World {
                 Ok(result(true, false))
             }
             Behaviour::Fails => Ok(result(false, false)),
+            Behaviour::FailsAndBreaks => {
+                self.broken.store(true, Ordering::SeqCst);
+                Ok(result(false, false))
+            }
             Behaviour::Breaks => {
                 self.set_version(slug, &to, true);
                 self.broken.store(true, Ordering::SeqCst);
@@ -301,13 +307,13 @@ impl SiteConnection for FakeConnection {
             .clone()
             .or(inventory.core.update_version.clone())
             .unwrap_or_default();
-        let installed = behaviour != Behaviour::Fails;
+        let installed = !matches!(behaviour, Behaviour::Fails | Behaviour::FailsAndBreaks);
         if installed {
             inventory.core.version = to.clone();
             inventory.core.update_version = None;
             inventory.core.update_kind = None;
         }
-        if behaviour == Behaviour::Breaks {
+        if matches!(behaviour, Behaviour::Breaks | Behaviour::FailsAndBreaks) {
             self.0.broken.store(true, Ordering::SeqCst);
         }
         Ok(UpdateResult {
@@ -1827,5 +1833,50 @@ async fn without_a_backup_a_breaking_plugin_is_switched_off_and_a_breaking_theme
     assert_eq!(
         harness.site("Shop").await.needs_attention.as_deref(),
         Some(site_run::ATTENTION_BROKEN)
+    );
+}
+
+#[tokio::test]
+async fn a_failed_wordpress_update_that_still_broke_the_site_stops_before_any_plugin() {
+    let harness = Harness::new(&["Shop"], with_core_update).await;
+    harness.world("Shop").set("core", Behaviour::FailsAndBreaks);
+    let (_, rows) = harness.run(EVERYTHING).await;
+
+    let work = harness.world("Shop").work();
+    assert!(
+        !work
+            .iter()
+            .any(|call| call.starts_with("update_plugin") || call.starts_with("restore")),
+        "no plugin is touched or blamed on a site the core update broke: {work:?}"
+    );
+    assert_eq!(
+        changes(&rows[0]),
+        [(
+            "core".to_owned(),
+            Outcome::Failed,
+            Some("broke_site".to_owned())
+        )]
+    );
+    assert_eq!(rows[0].error.as_deref(), Some("core_broke_site"));
+}
+
+#[tokio::test]
+async fn a_failed_wordpress_update_that_left_the_site_fine_carries_on_with_plugins() {
+    let harness = Harness::new(&["Shop"], with_core_update).await;
+    harness.world("Shop").set("core", Behaviour::Fails);
+    let (_, rows) = harness.run(EVERYTHING).await;
+    assert!(
+        harness
+            .world("Shop")
+            .work()
+            .contains(&"update_plugin:alpha".to_owned())
+    );
+    assert_eq!(
+        changes(&rows[0])[0],
+        (
+            "core".to_owned(),
+            Outcome::Failed,
+            Some("update_failed".to_owned())
+        )
     );
 }

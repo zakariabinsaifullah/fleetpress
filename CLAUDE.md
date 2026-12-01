@@ -107,7 +107,7 @@ fleetpress/
 
 - **Secrets only in the OS keychain** (`secrets.rs`): SSH private keys, connector signing keys, API keys,
   PageSpeed key. SQLite stores only a keychain reference. Never log secrets, never send them to the frontend.
-- **Never interpolate untrusted strings into remote shell commands.** Validate slugs with `^[a-z0-9._-]+$`,
+- **Never interpolate untrusted strings into remote shell commands.** Validate slugs with `^[a-z0-9._-]+$` and reject a leading `-` (WP-CLI would read it as an option),
   validate paths, and shell-escape every argument (`shell-escape`). Build commands through one helper.
 - **SSH host keys:** trust on first use. Show the fingerprint, store it, and **block** on mismatch with a clear warning. Never auto-accept a changed key.
 - **SSH passwords** (used once to install the key) are kept in memory only and never stored.

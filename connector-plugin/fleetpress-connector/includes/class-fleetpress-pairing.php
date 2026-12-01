@@ -199,4 +199,37 @@ class FleetPress_Pairing {
 			FleetPress_Store::save_keys( $keys );
 		}
 	}
+
+	/**
+	 * Encrypts a pairing code so it can wait in the database until the admin page shows it.
+	 *
+	 * The key comes from wp-config.php's salts, which are not in the database, so someone
+	 * who can only read the database cannot use a waiting code.
+	 *
+	 * @param string $code   The pairing code.
+	 * @param string $secret A secret that is not stored in the database (wp_salt()).
+	 * @return string
+	 */
+	public static function seal_code( $code, $secret ) {
+		$key   = sodium_crypto_generichash( 'fleetpress-pairing-code|' . $secret, '', SODIUM_CRYPTO_SECRETBOX_KEYBYTES );
+		$nonce = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
+		return base64_encode( $nonce . sodium_crypto_secretbox( (string) $code, $nonce, $key ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- binary ciphertext, not obfuscation.
+	}
+
+	/**
+	 * Decrypts a code sealed by seal_code(). Returns null for anything else.
+	 *
+	 * @param mixed  $sealed What seal_code() returned.
+	 * @param string $secret The same secret.
+	 * @return string|null
+	 */
+	public static function open_code( $sealed, $secret ) {
+		$raw = is_string( $sealed ) ? base64_decode( $sealed, true ) : false; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- see seal_code().
+		if ( false === $raw || strlen( $raw ) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ) {
+			return null;
+		}
+		$key   = sodium_crypto_generichash( 'fleetpress-pairing-code|' . $secret, '', SODIUM_CRYPTO_SECRETBOX_KEYBYTES );
+		$plain = sodium_crypto_secretbox_open( substr( $raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), substr( $raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), $key );
+		return false === $plain ? null : $plain;
+	}
 }

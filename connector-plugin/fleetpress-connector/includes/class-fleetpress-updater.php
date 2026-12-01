@@ -414,6 +414,62 @@ class FleetPress_Updater {
 	}
 
 	/**
+	 * The plugin being switched back on after an update, and its backup, while that runs.
+	 *
+	 * @var array{file: string, backup: string}|null
+	 */
+	private static $activation_guard = null;
+
+	/**
+	 * Arms the guard that recovers from a new version failing while it is loaded.
+	 *
+	 * @param string $file      Plugin file.
+	 * @param string $backup_id Backup of the version before the update; '' for none.
+	 */
+	private static function guard_activation( $file, $backup_id ) {
+		static $registered = false;
+		self::$activation_guard = array(
+			'file'   => $file,
+			'backup' => $backup_id,
+		);
+		if ( ! $registered ) {
+			$registered = true;
+			register_shutdown_function( array( __CLASS__, 'recover_failed_activation' ) );
+		}
+	}
+
+	/**
+	 * Runs when PHP shuts down. If the guard is still armed, switching the plugin back on
+	 * killed the request: put the old version back and switch it on, so the site is as it
+	 * was before the update.
+	 */
+	public static function recover_failed_activation() {
+		$guard = self::$activation_guard;
+		if ( null === $guard ) {
+			return;
+		}
+		self::$activation_guard = null;
+		if ( '' === $guard['backup'] ) {
+			/* translators: %s: plugin file */
+			FleetPress_Log::add( 'update', sprintf( __( 'The new version of %s failed to load. There was no backup, so it was left switched off.', 'fleetpress-connector' ), $guard['file'] ), false );
+			return;
+		}
+		$restored = FleetPress_Backups::restore( $guard['backup'] );
+		if ( is_wp_error( $restored ) ) {
+			/* translators: %s: plugin file */
+			FleetPress_Log::add( 'update', sprintf( __( 'The new version of %s failed to load and the old version could not be put back.', 'fleetpress-connector' ), $guard['file'] ), false );
+			return;
+		}
+		$active = (array) get_option( 'active_plugins', array() );
+		if ( ! in_array( $guard['file'], $active, true ) ) {
+			$active[] = $guard['file'];
+			update_option( 'active_plugins', $active );
+		}
+		/* translators: %s: plugin file */
+		FleetPress_Log::add( 'update', sprintf( __( 'The new version of %s failed to load, so the old version was put back.', 'fleetpress-connector' ), $guard['file'] ) );
+	}
+
+	/**
 	 * Makes sure WordPress knows about the update on offer for one plugin or theme.
 	 *
 	 * WordPress forgets its whole list of available updates every time it finishes an
@@ -468,9 +524,13 @@ class FleetPress_Updater {
 			},
 			// WordPress switches an active plugin off before updating it. Switch it back on
 			// (quietly: it was already activated once) so the new version really runs.
-			static function () use ( $file, $was_active ) {
+			static function () use ( $file, $was_active, $backup_id, $no_backup ) {
 				if ( $was_active && ! is_plugin_active( $file ) && file_exists( WP_PLUGIN_DIR . '/' . $file ) ) {
+					// A new version that fails while loading ends this request right here,
+					// before the check and rollback below. The guard puts things back then.
+					self::guard_activation( $file, $no_backup ? '' : (string) $backup_id );
 					activate_plugin( $file, '', false, true );
+					self::$activation_guard = null;
 				}
 			},
 			$no_backup

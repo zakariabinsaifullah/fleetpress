@@ -238,25 +238,33 @@ impl SshSite {
         let name = backup_file_name(target, version.as_deref(), &stamp());
         let dir = self.backups_dir()?;
         let file = dir.join(&name)?;
+        // Written under a hidden name and renamed only once complete, so a backup cut short
+        // (a timeout, a full disk) is never listed, restored or counted by retention.
+        let partial = dir.join(&format!(".partial-{name}"))?;
+        let partial_sql = dir.join(&format!(".partial-{}", name.trim_end_matches(".gz")))?;
         // Only the SSH user may read the backups.
         let prepare = Sh::new("mkdir")
             .flag("-p")
             .path(&dir)
             .and(Sh::new("chmod").flag("700").path(&fleetpress_dir()));
-        let size_of_file = Sh::new("wc").flag("-c").read_from(&file);
+        let finish = Sh::new("mv")
+            .flag("-f")
+            .path(&partial)
+            .path(&file)
+            .and(Sh::new("wc").flag("-c").read_from(&file));
 
         let command = match target.kind() {
             BackupKind::Db => {
-                let sql = dir.join(name.trim_end_matches(".gz"))?;
-                let export = self.wp_safe(|wp| wp.flag("db").flag("export").path(&sql));
+                let export = self.wp_safe(|wp| wp.flag("db").flag("export").path(&partial_sql));
+                // gzip turns ".partial-x.sql" into ".partial-x.sql.gz", the partial name.
                 format!(
                     "{} && {} && {}",
                     prepare.build(),
                     export,
                     Sh::new("gzip")
                         .flag("-f")
-                        .path(&sql)
-                        .and(size_of_file)
+                        .path(&partial_sql)
+                        .and(finish)
                         .build()
                 )
             }
@@ -277,20 +285,29 @@ impl SshSite {
                 self.require_space_for(&source).await?;
                 let archive = Sh::new("tar")
                     .flag("-czf")
-                    .path(&file)
+                    .path(&partial)
                     .flag("-C")
                     .path(&parent)
                     .arg(&folder);
-                prepare.and(archive).and(size_of_file).build()
+                prepare.and(archive).and(finish).build()
             }
         };
 
-        let output = self.run(&command, WORK_TIMEOUT).await?;
+        let clean_up = Sh::new("rm")
+            .flag("-f")
+            .path(&partial)
+            .path(&partial_sql)
+            .build();
+        let output = match self.run(&command, WORK_TIMEOUT).await {
+            Ok(output) => output,
+            Err(error) => {
+                // A timeout or dropped connection: do not leave a partial file behind.
+                let _ = self.run(&clean_up, READ_TIMEOUT).await;
+                return Err(error);
+            }
+        };
         if !output.succeeded() {
-            // Do not leave a partial archive behind.
-            let _ = self
-                .run(&Sh::new("rm").flag("-f").path(&file).build(), READ_TIMEOUT)
-                .await;
+            let _ = self.run(&clean_up, READ_TIMEOUT).await;
             let error = errors::command_failed(output.exit, &output.stdout, &output.stderr);
             return Err(
                 if error.code() == crate::error::code::REMOTE_COMMAND_FAILED {
@@ -329,8 +346,12 @@ impl SshSite {
 
         if backup.kind == BackupKind::Db {
             let import = self.wp_safe(|wp| wp.flag("db").flag("import").flag("-"));
+            // Test the whole archive first: in a pipe, only the last command's exit code
+            // counts (and `pipefail` is not in every server's shell), so a damaged file
+            // would otherwise import part of a database and still report success.
             let command = format!(
-                "{} | {{ {}; }}",
+                "{} && {} | {{ {}; }}",
+                Sh::new("gunzip").flag("-t").path(&file).build(),
                 Sh::new("gunzip").flag("-c").path(&file).build(),
                 import
             );

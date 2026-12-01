@@ -200,9 +200,16 @@ foreach ( array(
 foreach ( array( 'akismet', 'contact-form-7', 'my_plugin.v2' ) as $slug ) {
 	check( "'$slug' is a slug", FleetPress_Backups::is_slug( $slug ) );
 }
-foreach ( array( '', '.', '..', 'a/b', 'UPPER', 'a b', '; rm -rf /', '$(id)', "a\nb", 12 ) as $bad ) {
+foreach ( array( '', '.', '..', 'a/b', 'UPPER', 'a b', '; rm -rf /', '$(id)', "a\nb", 12, '--all', '-x' ) as $bad ) {
 	check( 'rejects a bad slug', ! FleetPress_Backups::is_slug( $bad ) );
 }
+
+// A pairing code waits in the database only in encrypted form.
+$sealed = FleetPress_Pairing::seal_code( 'K7M2Q9XD', 'salt-from-wp-config' );
+check( 'a sealed code does not contain the code', false === strpos( $sealed, 'K7M2Q9XD' ) && false === strpos( base64_decode( $sealed ), 'K7M2Q9XD' ) );
+check( 'a sealed code opens with the same secret', 'K7M2Q9XD' === FleetPress_Pairing::open_code( $sealed, 'salt-from-wp-config' ) );
+check( 'a sealed code does not open with another secret', null === FleetPress_Pairing::open_code( $sealed, 'another-salt' ) );
+check( 'anything else does not open', null === FleetPress_Pairing::open_code( 'K7M2Q9XD', 'salt-from-wp-config' ) && null === FleetPress_Pairing::open_code( false, 'x' ) );
 
 echo "\n$fp_checks checks, $fp_failures failed\n";
 exit( $fp_failures > 0 ? 1 : 0 );

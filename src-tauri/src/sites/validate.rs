@@ -107,6 +107,9 @@ pub fn is_slug(slug: &str) -> bool {
         && slug.len() <= 200
         && slug != "."
         && slug != ".."
+        // WP-CLI reads an argument starting with "-" as an option, even when it is
+        // shell-quoted: "--all" would act on every plugin.
+        && !slug.starts_with('-')
         && slug.bytes().all(|b| {
             b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
         })
@@ -232,6 +235,9 @@ mod tests {
             ["woocommerce", "contact-form-7", "my_plugin.v2"]
         );
         for hostile in [
+            // An option to WP-CLI even when quoted: "--all" would act on every plugin.
+            "--all",
+            "-x",
             "; rm -rf /",
             "a b",
             "UPPER",

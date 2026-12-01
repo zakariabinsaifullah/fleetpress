@@ -676,12 +676,13 @@ impl<'a> SiteRun<'a> {
                 arrived
             }
         };
-        if !updated {
+        // Check the site even when the update reported failure: a half-applied core
+        // update can break it, and the next plugin must not get the blame for that.
+        let check = self.check_after_change(connection, "core").await?;
+        if !updated && !self.broke_the_site(&check) {
             push(self, Outcome::Failed, Some("update_failed"), Some(&backup));
             return Ok(());
         }
-
-        let check = self.check_after_change(connection, "core").await?;
         if self.broke_the_site(&check) {
             // A core update cannot be undone automatically. Stop here and show how to recover.
             self.broken = true;

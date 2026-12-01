@@ -162,6 +162,8 @@ pub mod code {
     pub const RUN_ALREADY_ACTIVE: &str = "run_already_active";
     pub const NO_SITES_SELECTED: &str = "no_sites_selected";
 
+    pub const SITE_BUSY: &str = "site_busy";
+
     pub const ALL: &[&str] = &[
         INVALID_BACKUP_RETENTION,
         DUPLICATE_SITE_URL,
@@ -225,6 +227,7 @@ pub mod code {
         SITE_BROKEN,
         RUN_ALREADY_ACTIVE,
         NO_SITES_SELECTED,
+        SITE_BUSY,
     ];
 }
 

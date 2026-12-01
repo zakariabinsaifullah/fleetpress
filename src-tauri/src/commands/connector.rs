@@ -1,6 +1,7 @@
 //! Commands for the Connector plugin: handing the plugin file to the user, opening the
 //! right wp-admin pages, and pairing.
 
+use crate::sites::busy;
 use serde::{Deserialize, Serialize};
 use tauri::path::BaseDirectory;
 use tauri::{AppHandle, Manager, State};
@@ -90,11 +91,17 @@ pub async fn connector_pair(
     id: String,
     code: String,
 ) -> AppResult<Site> {
-    pair::pair(&state.db, state.secrets.as_ref(), &id, &code).await
+    busy::while_locked(&state.db, &id, || async {
+        pair::pair(&state.db, state.secrets.as_ref(), &id, &code).await
+    })
+    .await
 }
 
 /// Disconnects this app from the site.
 #[tauri::command]
 pub async fn connector_unpair(state: State<'_, AppState>, id: String) -> AppResult<Site> {
-    pair::unpair(&state.db, state.secrets.as_ref(), &id).await
+    busy::while_locked(&state.db, &id, || async {
+        pair::unpair(&state.db, state.secrets.as_ref(), &id).await
+    })
+    .await
 }

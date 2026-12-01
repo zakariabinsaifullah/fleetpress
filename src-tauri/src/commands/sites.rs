@@ -1,3 +1,4 @@
+use crate::sites::busy;
 use tauri::State;
 
 use crate::db::runs::RunSite;
@@ -51,16 +52,22 @@ pub async fn switch_site_connection(
     id: String,
     mode: ConnectionMode,
 ) -> AppResult<Site> {
-    state.ssh.forget(&id).await;
-    forget_on_site(&state, &id).await;
-    sites::switch_connection(&state.db, &id, mode).await
+    busy::while_locked(&state.db, &id, || async {
+        state.ssh.forget(&id).await;
+        forget_on_site(&state, &id).await;
+        sites::switch_connection(&state.db, &id, mode).await
+    })
+    .await
 }
 
 #[tauri::command]
 pub async fn delete_site(state: State<'_, AppState>, id: String) -> AppResult<()> {
-    state.ssh.forget(&id).await;
-    forget_on_site(&state, &id).await;
-    sites::delete(&state.db, state.secrets.as_ref(), &id).await
+    busy::while_locked(&state.db, &id, || async {
+        state.ssh.forget(&id).await;
+        forget_on_site(&state, &id).await;
+        sites::delete(&state.db, state.secrets.as_ref(), &id).await
+    })
+    .await
 }
 
 #[tauri::command]

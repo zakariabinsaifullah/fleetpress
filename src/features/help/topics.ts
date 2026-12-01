@@ -63,7 +63,7 @@ export const TOPICS = [
     id: "updatesBackups",
     codes: ["update_failed", "backup_failed", "restore_failed", "invalid_backup", "backup_not_found"],
   },
-  { id: "runs", codes: ["run_already_active", "no_sites_selected", "run_not_found"] },
+  { id: "runs", codes: ["run_already_active", "no_sites_selected", "run_not_found", "site_busy"] },
   {
     id: "input",
     codes: [

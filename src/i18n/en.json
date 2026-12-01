@@ -416,6 +416,10 @@
     },
     "no_sites_selected": {
       "message": "Choose at least one site."
+    },
+    "site_busy": {
+      "message": "FleetPress is working on this site right now.",
+      "hint": "Wait until the check or update has finished, then try again."
     }
   },
   "sites": {

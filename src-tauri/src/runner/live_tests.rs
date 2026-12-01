@@ -78,6 +78,16 @@ async fn reset(site: (&str, &str, &str)) {
     );
     wp(
         site,
+        &[
+            "plugin",
+            "install",
+            "/fixtures/dist/fp-loadfatal-1.0.zip",
+            "--force",
+            "--activate",
+        ],
+    );
+    wp(
+        site,
         &["plugin", "install", "akismet", "--version=5.5", "--force"],
     );
     wp(
@@ -803,6 +813,61 @@ async fn with_backups_switched_off_both_modes_update_and_switch_a_breaking_plugi
         assert!(recorded.is_empty(), "{}: {recorded:?}", docker.0);
     }
     assert!(keys.iter().filter(|key| *key == "backupSkipped").count() >= 6);
+
+    wizard::remove_from_server(
+        &state.db,
+        state.secrets.as_ref(),
+        state.ssh.as_ref(),
+        &ssh.id,
+    )
+    .await
+    .expect("remove key");
+    reset(SSH).await;
+    reset(PLUGIN).await;
+}
+
+/// A new version that fails the moment WordPress loads it (not only on a later hook) must
+/// still be put back in both modes, active, with the site loading.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the dev/ docker sites"]
+async fn a_plugin_that_fails_while_loading_is_put_back_in_both_modes() {
+    let _ssh = crate::transport::ssh::live_tests::TURN.lock().await;
+    let _plugin = crate::transport::connector::live_tests::TURN.lock().await;
+    reset(SSH).await;
+    reset(PLUGIN).await;
+    let state = AppState::with(
+        crate::db::Db::in_memory().await.expect("db"),
+        Arc::new(MemoryStore::default()),
+    );
+    let ssh = connect_ssh(&state).await;
+    let plugin = connect_plugin(&state).await;
+
+    let (_, rows, _) = run(&state, &[&ssh, &plugin], None).await;
+    for (row, docker) in [(&rows[0], SSH), (&rows[1], PLUGIN)] {
+        let outcome = outcome_of(row, "fp-loadfatal");
+        assert!(
+            matches!(
+                outcome,
+                Some((Outcome::RolledBack, _)) | Some((Outcome::Failed, Some(_)))
+            ),
+            "{}: {outcome:?} in {:?}",
+            docker.0,
+            changes(row)
+        );
+        assert_eq!(
+            version(docker, "fp-loadfatal"),
+            "1.0.0",
+            "{}: back on the old version",
+            docker.0
+        );
+        assert_eq!(
+            wp(docker, &["plugin", "get", "fp-loadfatal", "--field=status"]),
+            "active",
+            "{}: and switched on again",
+            docker.0
+        );
+        assert_eq!(probe(docker.2).await.status, Some(200), "{}", docker.0);
+    }
 
     wizard::remove_from_server(
         &state.db,

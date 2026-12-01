@@ -3,6 +3,7 @@
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
+use crate::sites::busy;
 use tauri::{AppHandle, State};
 
 use crate::db::backups::Backup;
@@ -93,7 +94,10 @@ pub async fn restore_site_backup(
     id: String,
     backup_id: String,
 ) -> AppResult<HealthReport> {
-    service::restore_backup(&state, &id, &backup_id).await
+    busy::while_locked(&state.db, &id, || async {
+        service::restore_backup(&state, &id, &backup_id).await
+    })
+    .await
 }
 
 /// Switches a plugin off on a site that is not loading, then checks the site.
@@ -103,5 +107,8 @@ pub async fn disable_site_plugin(
     id: String,
     slug: String,
 ) -> AppResult<HealthReport> {
-    service::disable_plugin(&state, &id, &slug).await
+    busy::while_locked(&state.db, &id, || async {
+        service::disable_plugin(&state, &id, &slug).await
+    })
+    .await
 }

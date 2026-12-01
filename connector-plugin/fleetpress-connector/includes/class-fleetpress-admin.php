@@ -53,8 +53,9 @@ class FleetPress_Admin {
 		$do = isset( $_POST['fleetpress_do'] ) ? sanitize_key( wp_unslash( $_POST['fleetpress_do'] ) ) : '';
 		switch ( $do ) {
 			case 'create_code':
-				// The code is shown once, on the next page load, and is not stored anywhere readable.
-				set_transient( 'fleetpress_code_' . get_current_user_id(), FleetPress_Pairing::create_code( get_current_user_id() ), FleetPress_Pairing::CODE_LIFETIME );
+				// Waits for the next page load encrypted with a key from wp-config.php, so a
+				// database leak alone does not reveal a usable code.
+				set_transient( 'fleetpress_code_' . get_current_user_id(), FleetPress_Pairing::seal_code( FleetPress_Pairing::create_code( get_current_user_id() ), wp_salt( 'auth' ) ), FleetPress_Pairing::CODE_LIFETIME );
 				break;
 			case 'cancel_code':
 				FleetPress_Pairing::cancel();
@@ -97,7 +98,7 @@ class FleetPress_Admin {
 		}
 		$keys    = FleetPress_Store::keys();
 		$pending = FleetPress_Pairing::pending();
-		$code    = $pending ? get_transient( 'fleetpress_code_' . get_current_user_id() ) : false;
+		$code    = $pending ? FleetPress_Pairing::open_code( get_transient( 'fleetpress_code_' . get_current_user_id() ), wp_salt( 'auth' ) ) : null;
 		$rescue  = FleetPress_Rescue::status();
 		?>
 		<div class="wrap">

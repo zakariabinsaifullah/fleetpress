@@ -32,7 +32,8 @@ class FleetPress_Backups {
 	 * @return bool
 	 */
 	public static function is_slug( $slug ) {
-		return is_string( $slug ) && 1 === preg_match( '/^[a-z0-9._-]{1,200}$/', $slug ) && '.' !== $slug && '..' !== $slug;
+		// No leading "-": WP-CLI and similar tools would read it as an option.
+		return is_string( $slug ) && 1 === preg_match( '/^[a-z0-9._][a-z0-9._-]{0,199}$/', $slug ) && '.' !== $slug && '..' !== $slug;
 	}
 
 	/**
