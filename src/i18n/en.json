@@ -98,6 +98,15 @@
       "stale_other": "{{count}} sites have not been checked for over {{days}} days.",
       "checkThem_one": "Check it now",
       "checkThem_other": "Check them now"
+    },
+    "security": {
+      "title": "Security",
+      "checking": "Looking up known security problems…",
+      "none": "No known security problems in what your sites run.",
+      "fixedIn": "Fixed in version {{version}}",
+      "noFix": "No fixed version yet: consider switching this plugin off or replacing it.",
+      "install_one": "Install the fix on {{count}} site…",
+      "install_other": "Install the fixes on {{count}} sites…"
     }
   },
   "settings": {
@@ -214,6 +223,12 @@
       "on": "On",
       "off": "Off",
       "tray": "Closing the window keeps FleetPress running in the menu bar (tray) so the check can happen. Quit from its icon there."
+    },
+    "security": {
+      "label": "Security alerts",
+      "description": "Look your installed plugins and themes up in WPVulnerability, a public database of known security problems, and show the ones that affect your sites. Only plugin and theme names are sent.",
+      "on": "On",
+      "off": "Off"
     }
   },
   "languages": {

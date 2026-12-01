@@ -8,6 +8,7 @@ import { BackupBeforeUpdatesRow } from "@/features/settings/BackupBeforeUpdatesR
 import { AboutPanel } from "@/features/settings/AboutPanel";
 import { AiSettings } from "@/features/settings/AiSettings";
 import { DailyCheckRow } from "@/features/settings/DailyCheckRow";
+import { SecurityAlertsRow } from "@/features/settings/SecurityAlertsRow";
 import { DiagnosticsRow } from "@/features/settings/DiagnosticsRow";
 import { MoveDataRow } from "@/features/settings/MoveDataRow";
 import { NumberStepper } from "@/features/settings/NumberStepper";
@@ -78,6 +79,7 @@ export function SettingsPage() {
           </div>
         ) : null}
         {settings.data ? <DailyCheckRow settings={settings.data} /> : null}
+        {settings.data ? <SecurityAlertsRow enabled={settings.data.securityAlerts} /> : null}
         {settings.data ? <AiSettings settings={settings.data} /> : null}
         <MoveDataRow />
         <DiagnosticsRow />

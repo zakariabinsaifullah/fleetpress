@@ -31,6 +31,7 @@ who make FleetPress.
 | **Claude** (Anthropic), via Claude Code or api.anthropic.com | Only during an AI session you start | What the AI's tools read from that site; see "AI features" |
 | **Google PageSpeed Insights** | Only during an AI Speed check | The address of the page to measure |
 | **WordPress.org** (`api.wordpress.org`) | When you open "What's new" for a waiting plugin update | The plugin's slug (its public name) only |
+| **WPVulnerability** (`wpvulnerability.net`) | Only if you switch on Security alerts in Settings (off by default) | The slugs of your installed plugins and themes; versions are compared on your computer |
 
 Your WordPress sites themselves contact wordpress.org (and the makers of any premium
 plugins) to learn about updates, as they always do. FleetPress asks them to do that when it

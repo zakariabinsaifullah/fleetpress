@@ -25,7 +25,7 @@
 | 7 | Packaging and release (v1.0) | 5 / 8 | In progress | 7.2, 7.3 wait on GitHub; 7.4 next |
 | 8 | AI with Claude (v1.1) | 7 / 8 | Built; 8.7 waits on a check by hand | |
 | 9 | Later options | not counted | Backlog | |
-| 10 | Fleet features (after Phase 8) | 9 / 10 | In progress | |
+| 10 | Fleet features (after Phase 8) | 10 / 10 | Built; in-app check by hand open | |
 
 **Current task:** finish Phase 6: allow FleetPress notifications and see one (6.5); run the Backups live test once the docker sites are back (6.7); the beginner test and keyboard check (phase exit). Then 7.1. Open from earlier phases: PHPCS for 4.2.12, a click-through of the plugin wizard in the real app.
 
@@ -647,7 +647,7 @@ Order chosen on 2026-12-01: 10.1, 10.2, 10.5, 10.8, 10.6, 10.9, 10.3, 10.7, 10.1
   - Accept: the run form shows the preview (sites, updates by kind, backups on/off, core policy) before Start, computed from the stored inventories (unit-tested); a finished update run shows a digest line with counts and links to each site that needs attention.
 - [x] **10.3 Scheduled checks** from the menu bar or tray: a check every morning, a notification only when something is wrong (Phase 9's "Scheduled runs").
   - Accept: Settings has "Check all sites every day at HH:MM" (off by default); while FleetPress runs (window open or hidden to the tray), the check starts at that time if no run is active, and a notification appears only when a site fails or needs attention. The schedule logic (next time, missed-while-asleep) is unit-tested.
-- [ ] **10.4 Security alerts**: flag installed plugin and theme versions with known vulnerabilities, from a public vulnerability feed, and offer the fixing update.
+- [x] **10.4 Security alerts** (WPVulnerability.net, no key; off by default; matching is unit-tested on the real answer format): flag installed plugin and theme versions with known vulnerabilities, from a public vulnerability feed, and offer the fixing update.
   - Accept: after a check, each installed plugin/theme version is looked up in a public vulnerability database (cached per version for a day); vulnerable ones are flagged on the site and dashboard with the fixing version when known; the lookup sends only slugs and versions, is listed in PRIVACY.md, and can be switched off.
 - [x] **10.5 Fleet-wide plugin search**: "which sites run plugin X older than version Y?", with one click to update them.
   - Accept: a Plugins page lists every plugin and theme across all sites from stored inventories, filterable by name and "older than version"; selecting the result opens the run form with those sites ticked. The search/filter is unit-tested.
@@ -663,7 +663,7 @@ Order chosen on 2026-12-01: 10.1, 10.2, 10.5, 10.8, 10.6, 10.9, 10.3, 10.7, 10.1
   - Accept: a backup in the Backups tab can be downloaded to this computer (both modes), stored under the data folder, listed, and the newest N per site are kept (setting); a downloaded copy can be uploaded back for a restore.
 
 **Phase exit**
-- [ ] Each feature that was built has its acceptance written into its task before work starts.
+- [x] Each feature that was built has its acceptance written into its task before work starts.
 - [ ] Tracker row updated.
 
 ---

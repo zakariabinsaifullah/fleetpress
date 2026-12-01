@@ -42,6 +42,8 @@ export interface Settings {
   dailyCheckTime: string | null;
   /** This computer's offset from UTC, as last reported by the window. */
   utcOffsetMinutes: number;
+  /** Look installed versions up in a public vulnerability database. Off by default. */
+  securityAlerts: boolean;
 }
 
 /** Mirrors `settings::SettingsPatch`: fields left out stay as they are. */
@@ -476,6 +478,18 @@ export interface UpdateProgress {
   total: number | null;
 }
 
+/** Mirrors `security::Vulnerability`. */
+export interface Vulnerability {
+  siteId: string;
+  siteName: string;
+  kind: "plugin" | "theme";
+  slug: string;
+  name: string;
+  version: string;
+  title: string;
+  fixedIn: string | null;
+}
+
 /** Mirrors `sites::offsite::OffsiteCopy`. */
 export interface OffsiteCopy {
   fileName: string;
@@ -653,6 +667,8 @@ export const api = {
   undoAiChange: (changeId: string): Promise<AiChange> => invoke("undo_ai_change", { changeId }),
 
   setSiteTest: (id: string, test: boolean): Promise<Site> => invoke("set_site_test", { id, test }),
+  /** Known vulnerabilities across the sites (empty while security alerts are off). */
+  securityAlerts: (): Promise<Vulnerability[]> => invoke("security_alerts"),
   /** Downloads a backup from the site to this computer; returns the kept copies. */
   downloadSiteBackup: (id: string, backupId: string): Promise<OffsiteCopy[]> =>
     invoke("download_site_backup", { id, backupId }),

@@ -166,3 +166,16 @@ pub async fn update_changelog(
 ) -> AppResult<crate::changelog::Changelog> {
     crate::changelog::for_update(&slug, &from, &to).await
 }
+
+/// Known vulnerabilities in the sites' installed plugins and themes. Empty while security
+/// alerts are switched off in Settings (nothing is looked up then).
+#[tauri::command]
+pub async fn security_alerts(
+    state: State<'_, AppState>,
+) -> AppResult<Vec<crate::security::Vulnerability>> {
+    if !crate::settings::load(&state.db).await?.security_alerts {
+        return Ok(Vec::new());
+    }
+    let sites = crate::db::sites::list(&state.db).await?;
+    crate::security::scan(&sites).await
+}

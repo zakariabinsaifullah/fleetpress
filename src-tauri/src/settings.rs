@@ -27,6 +27,7 @@ mod key {
     pub const DAILY_CHECK_TIME: &str = "daily_check_time";
     pub const UTC_OFFSET_MINUTES: &str = "utc_offset_minutes";
     pub const LAST_SCHEDULED_DATE: &str = "last_scheduled_date";
+    pub const SECURITY_ALERTS: &str = "security_alerts";
     pub const ANTHROPIC_KEY_REF: &str = "anthropic_key_ref";
 }
 
@@ -98,6 +99,8 @@ pub struct Settings {
     pub daily_check_time: Option<String>,
     /// The computer's offset from UTC, as the window last reported it.
     pub utc_offset_minutes: i32,
+    /// Look installed versions up in a public vulnerability database. Off by default.
+    pub security_alerts: bool,
 }
 
 /// A change to some settings. Fields left out stay as they are.
@@ -115,6 +118,7 @@ pub struct SettingsPatch {
     /// "HH:MM" to switch the daily check on, "" to switch it off.
     pub daily_check_time: Option<String>,
     pub utc_offset_minutes: Option<i32>,
+    pub security_alerts: Option<bool>,
 }
 
 pub async fn load(db: &Db) -> AppResult<Settings> {
@@ -137,6 +141,7 @@ pub async fn load(db: &Db) -> AppResult<Settings> {
         daily_check_time: read::<String>(&stored, key::DAILY_CHECK_TIME)
             .filter(|time| crate::schedule::parse_time(time).is_some()),
         utc_offset_minutes: read(&stored, key::UTC_OFFSET_MINUTES).unwrap_or(0),
+        security_alerts: read(&stored, key::SECURITY_ALERTS).unwrap_or(false),
     })
 }
 
@@ -206,6 +211,7 @@ pub async fn update(db: &Db, patch: &SettingsPatch) -> AppResult<Settings> {
         key::UTC_OFFSET_MINUTES,
         patch.utc_offset_minutes,
     )?;
+    push(&mut changes, key::SECURITY_ALERTS, patch.security_alerts)?;
     if !changes.is_empty() {
         db::settings::set_many(db, &changes).await?;
     }
@@ -317,6 +323,7 @@ mod tests {
             has_anthropic_key: false,
             daily_check_time: None,
             utc_offset_minutes: 0,
+            security_alerts: false,
         }
     }
 
@@ -528,6 +535,7 @@ mod tests {
                 "hasAnthropicKey": false,
                 "dailyCheckTime": null,
                 "utcOffsetMinutes": 0,
+                "securityAlerts": false,
                 "language": "en",
                 "theme": "system",
                 "coreUpdatePolicy": "minor",

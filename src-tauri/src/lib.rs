@@ -16,6 +16,7 @@ pub mod reports;
 pub mod runner;
 pub mod schedule;
 pub mod secrets;
+pub mod security;
 pub mod settings;
 pub mod sites;
 pub mod state;
@@ -120,6 +121,7 @@ pub fn run() {
             commands::app::export_app_data,
             commands::app::client_report,
             commands::app::update_changelog,
+            commands::app::security_alerts,
             commands::app::save_report_file,
             commands::app::check_for_update,
             commands::app::install_update,
