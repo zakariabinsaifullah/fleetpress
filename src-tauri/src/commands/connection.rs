@@ -176,3 +176,38 @@ pub async fn clean_site_backups(state: State<'_, AppState>, id: String) -> AppRe
     })
     .await
 }
+
+/// Downloads a backup from the site to this computer and keeps the newest few.
+#[tauri::command]
+pub async fn download_site_backup(
+    state: State<'_, AppState>,
+    id: String,
+    backup_id: String,
+) -> AppResult<Vec<crate::sites::offsite::OffsiteCopy>> {
+    busy::while_locked(&state.db, &id, || async {
+        crate::sites::offsite::download(&state, &id, &backup_id).await
+    })
+    .await
+}
+
+/// The backup copies kept on this computer for a site.
+#[tauri::command]
+pub async fn list_offsite_copies(
+    state: State<'_, AppState>,
+    id: String,
+) -> AppResult<Vec<crate::sites::offsite::OffsiteCopy>> {
+    crate::sites::offsite::list(&state, &id).await
+}
+
+/// Sends a kept copy back to the site and restores it.
+#[tauri::command]
+pub async fn restore_offsite_copy(
+    state: State<'_, AppState>,
+    id: String,
+    file_name: String,
+) -> AppResult<crate::health::HealthReport> {
+    busy::while_locked(&state.db, &id, || async {
+        crate::sites::offsite::restore(&state, &id, &file_name).await
+    })
+    .await
+}

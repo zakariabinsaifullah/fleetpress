@@ -605,6 +605,33 @@ impl SiteConnection for ConnectorConnection {
         }
     }
 
+    async fn download_backup(&self, backup: &BackupRef) -> AppResult<Vec<u8>> {
+        let answer = self
+            .client
+            .get(
+                "/backup/download",
+                &[("backup_id", backup.location.as_str())],
+            )
+            .await?;
+        use base64::Engine as _;
+        base64::engine::general_purpose::STANDARD
+            .decode(answer["content"].as_str().unwrap_or_default())
+            .map_err(|error| errors::other(format!("the backup could not be read: {error}")))
+    }
+
+    async fn upload_backup(&self, backup: &BackupRef, bytes: &[u8]) -> AppResult<()> {
+        self.client
+            .send(
+                reqwest::Method::POST,
+                "/backup/upload",
+                &[("backup_id", backup.location.as_str())],
+                Payload::Bytes(bytes),
+                WORK_TIMEOUT,
+            )
+            .await?;
+        Ok(())
+    }
+
     async fn read_file(&self, path: &SitePath) -> AppResult<FileContent> {
         let file: FileContent = decode(
             self.client

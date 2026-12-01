@@ -476,6 +476,14 @@ export interface UpdateProgress {
   total: number | null;
 }
 
+/** Mirrors `sites::offsite::OffsiteCopy`. */
+export interface OffsiteCopy {
+  fileName: string;
+  size: number;
+  /** Seconds since 1970. */
+  savedAt: number;
+}
+
 /** Mirrors `changelog::Changelog`. */
 export interface Changelog {
   available: boolean;
@@ -645,6 +653,13 @@ export const api = {
   undoAiChange: (changeId: string): Promise<AiChange> => invoke("undo_ai_change", { changeId }),
 
   setSiteTest: (id: string, test: boolean): Promise<Site> => invoke("set_site_test", { id, test }),
+  /** Downloads a backup from the site to this computer; returns the kept copies. */
+  downloadSiteBackup: (id: string, backupId: string): Promise<OffsiteCopy[]> =>
+    invoke("download_site_backup", { id, backupId }),
+  listOffsiteCopies: (id: string): Promise<OffsiteCopy[]> => invoke("list_offsite_copies", { id }),
+  /** Sends a kept copy back to the site and restores it. */
+  restoreOffsiteCopy: (id: string, fileName: string): Promise<HealthReport> =>
+    invoke("restore_offsite_copy", { id, fileName }),
   /** What changed in a plugin between two versions, from WordPress.org (plain text). */
   updateChangelog: (slug: string, from: string, to: string): Promise<Changelog> =>
     invoke("update_changelog", { slug, from, to }),

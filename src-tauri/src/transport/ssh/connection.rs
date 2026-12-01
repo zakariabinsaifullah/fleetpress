@@ -430,6 +430,37 @@ impl SiteConnection for SshSite {
         Ok(())
     }
 
+    async fn download_backup(&self, backup: &BackupRef) -> AppResult<Vec<u8>> {
+        let file = self.backups_dir()?.join(&backup.location)?;
+        // Base64, so binary bytes survive the text channel.
+        let output = self
+            .run_ok(&Sh::new("base64").read_from(&file).build(), WORK_TIMEOUT)
+            .await?;
+        use base64::Engine as _;
+        let text: String = output.stdout.split_whitespace().collect();
+        base64::engine::general_purpose::STANDARD
+            .decode(text)
+            .map_err(|error| {
+                errors::backup_failed(format!("the backup could not be read: {error}"))
+            })
+    }
+
+    async fn upload_backup(&self, backup: &BackupRef, bytes: &[u8]) -> AppResult<()> {
+        let dir = self.backups_dir()?;
+        let file = dir.join(&backup.location)?;
+        let partial = dir.join(&format!(".partial-{}", backup.location))?;
+        let command = Sh::new("mkdir")
+            .flag("-p")
+            .path(&dir)
+            .and(Sh::new("cat").write_to(&partial))
+            .and(Sh::new("mv").flag("-f").path(&partial).path(&file))
+            .build();
+        self.run_with_input(&command, bytes, WORK_TIMEOUT)
+            .await?
+            .into_success()?;
+        Ok(())
+    }
+
     async fn read_file(&self, path: &SitePath) -> AppResult<FileContent> {
         self.read_site_file(path).await
     }

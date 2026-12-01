@@ -68,6 +68,8 @@ class FleetPress_Routes {
 		self::signed( 'POST', '/backup', 'update_plugins', array( __CLASS__, 'backup' ) );
 		self::signed( 'GET', '/backups', 'update_plugins', array( __CLASS__, 'backups' ) );
 		self::signed( 'POST', '/backup/delete', 'update_plugins', array( __CLASS__, 'backup_delete' ) );
+		self::signed( 'GET', '/backup/download', 'update_plugins', array( __CLASS__, 'backup_download' ) );
+		self::signed( 'POST', '/backup/upload', 'update_plugins', array( __CLASS__, 'backup_upload' ) );
 		self::signed( 'POST', '/restore', 'update_plugins', array( __CLASS__, 'restore' ) );
 
 		self::signed( 'POST', '/update/core', 'update_core', array( __CLASS__, 'update_core' ) );
@@ -120,6 +122,59 @@ class FleetPress_Routes {
 		FleetPress_Pairing::touch( $verify['key_id'] );
 		$request->set_param( 'fleetpress_key_id', $verify['key_id'] );
 		return true;
+	}
+
+	/**
+	 * GET /backup/download?backup_id= : a backup file's bytes, base64 in JSON (up to 50 MB),
+	 * so the app can keep a copy off the site.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return array|WP_Error
+	 */
+	public static function backup_download( WP_REST_Request $request ) {
+		$path = FleetPress_Backups::path( (string) $request->get_param( 'backup_id' ) );
+		if ( is_wp_error( $path ) ) {
+			return $path;
+		}
+		if ( filesize( $path ) > 50 * 1024 * 1024 ) {
+			return new WP_Error( 'fleetpress_file_too_large', __( 'This backup is too large to download through the plugin.', 'fleetpress-connector' ), array( 'status' => 413 ) );
+		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local backup file.
+		$bytes = (string) file_get_contents( $path );
+		return array(
+			'backup_id' => basename( $path ),
+			'size'      => strlen( $bytes ),
+			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Binary file in JSON.
+			'content'   => base64_encode( $bytes ),
+		);
+	}
+
+	/**
+	 * POST /backup/upload?backup_id= with the raw file: puts a backup kept by the app back
+	 * on the site under its own name, so it can be restored. Never overwrites a backup.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return array|WP_Error
+	 */
+	public static function backup_upload( WP_REST_Request $request ) {
+		$name = (string) $request->get_param( 'backup_id' );
+		$dir  = FleetPress_Backups::dir();
+		if ( is_wp_error( $dir ) ) {
+			return $dir;
+		}
+		if ( null === FleetPress_Backups::parse_name( $name ) ) {
+			return new WP_Error( 'fleetpress_invalid_backup', __( 'That is not a FleetPress backup.', 'fleetpress-connector' ), array( 'status' => 400 ) );
+		}
+		if ( file_exists( $dir . $name ) ) {
+			return array( 'backup' => FleetPress_Backups::describe( $name ) );
+		}
+		$bytes = (string) $request->get_body();
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Into the protected backups folder.
+		if ( '' === $bytes || false === file_put_contents( $dir . '.partial-' . $name, $bytes ) || ! rename( $dir . '.partial-' . $name, $dir . $name ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename
+			return new WP_Error( 'fleetpress_failed', __( 'The site could not save the backup.', 'fleetpress-connector' ), array( 'status' => 500 ) );
+		}
+		FleetPress_Log::add( 'backup', __( 'A backup was put back on the site from the app', 'fleetpress-connector' ) );
+		return array( 'backup' => FleetPress_Backups::describe( $name ) );
 	}
 
 	/**

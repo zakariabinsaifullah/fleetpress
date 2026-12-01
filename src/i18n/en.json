@@ -1629,7 +1629,16 @@
     "cleanMessage_one": "FleetPress keeps the newest backup of each plugin, theme and the database, and deletes the rest from the site. You can change how many are kept in Settings.",
     "cleanMessage_other": "FleetPress keeps the newest {{count}} backups of each plugin, theme and the database, and deletes the rest from the site. You can change how many are kept in Settings.",
     "cleaned_one": "{{count}} old backup removed.",
-    "cleaned_other": "{{count}} old backups removed."
+    "cleaned_other": "{{count}} old backups removed.",
+    "offsite": {
+      "title": "Copies on this computer",
+      "intro": "Backups you kept here. If the site loses its own backup, put one back from here.",
+      "keep": "Keep a copy",
+      "keepHint": "Download this backup to this computer.",
+      "restore": "Put back on the site",
+      "confirmTitle": "Put this copy back on the site?",
+      "confirmMessage": "{{name}} is sent to the site and restored. What it replaces is changed back to this backup."
+    }
   },
   "ai": {
     "intro": "Claude looks at the site with FleetPress's tools and suggests improvements. It cannot change anything until you approve its plan, every change is backed up first, and each one can be undone.",

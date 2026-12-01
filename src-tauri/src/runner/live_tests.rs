@@ -882,3 +882,90 @@ async fn a_plugin_that_fails_while_loading_is_put_back_in_both_modes() {
     reset(SSH).await;
     reset(PLUGIN).await;
 }
+
+/// 10.10: a backup is copied to this computer, removed from the site, and restored from
+/// the copy, in both modes.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the dev/ docker sites"]
+async fn a_backup_kept_on_this_computer_can_be_restored_after_the_site_lost_it() {
+    use crate::transport::types::BackupTarget;
+    let _ssh = crate::transport::ssh::live_tests::TURN.lock().await;
+    let _plugin = crate::transport::connector::live_tests::TURN.lock().await;
+    reset(SSH).await;
+    reset(PLUGIN).await;
+    let state = AppState::with(
+        crate::db::Db::in_memory().await.expect("db"),
+        Arc::new(MemoryStore::default()),
+    );
+    for site in [connect_ssh(&state).await, connect_plugin(&state).await] {
+        let connection = connect::open(&state, &site).await.expect("open");
+        let made = connection
+            .backup(&BackupTarget::Plugin("akismet".into()))
+            .await
+            .expect("backup");
+        // The Backups screen records what the site has.
+        crate::sites::backups::list(&state, &site.id)
+            .await
+            .expect("list");
+        let record = crate::db::backups::list_for_site(&state.db, &site.id)
+            .await
+            .expect("records")
+            .into_iter()
+            .find(|record| record.location == made.location)
+            .expect("recorded");
+
+        let copies = crate::sites::offsite::download(&state, &site.id, &record.id)
+            .await
+            .expect("download");
+        assert!(
+            copies
+                .iter()
+                .any(|copy| copy.file_name == made.location && copy.size > 0),
+            "{}: {copies:?}",
+            site.name
+        );
+
+        connection
+            .delete_backup(&made)
+            .await
+            .expect("delete on the site");
+        assert!(
+            !connection
+                .list_backups()
+                .await
+                .expect("list")
+                .iter()
+                .any(|backup| backup.location == made.location),
+            "gone from the site"
+        );
+
+        let health = crate::sites::offsite::restore(&state, &site.id, &made.location)
+            .await
+            .expect("restore from the copy");
+        assert_ne!(health.level, crate::health::Level::Fail, "{}", site.name);
+        assert!(
+            connection
+                .list_backups()
+                .await
+                .expect("list")
+                .iter()
+                .any(|backup| backup.location == made.location),
+            "{}: back on the site",
+            site.name
+        );
+    }
+    let ssh_site = crate::db::sites::list(&state.db)
+        .await
+        .expect("sites")
+        .into_iter()
+        .find(|site| site.connection_mode == ConnectionMode::Ssh)
+        .expect("ssh site");
+    wizard::remove_from_server(
+        &state.db,
+        state.secrets.as_ref(),
+        state.ssh.as_ref(),
+        &ssh_site.id,
+    )
+    .await
+    .expect("remove key");
+}

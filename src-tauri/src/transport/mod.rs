@@ -82,6 +82,17 @@ pub trait SiteConnection: Send + Sync {
     /// Removes a `.maintenance` file left behind by an update that was cut short.
     async fn clear_maintenance_mode(&self) -> AppResult<()>;
 
+    /// A backup file's bytes, to keep a copy on this computer (Phase 10.10).
+    async fn download_backup(&self, backup: &BackupRef) -> AppResult<Vec<u8>> {
+        let _ = backup;
+        Err(not_supported(self.mode(), "download backups"))
+    }
+    /// Puts a backup file back on the site under its own name, so it can be restored.
+    async fn upload_backup(&self, backup: &BackupRef, bytes: &[u8]) -> AppResult<()> {
+        let _ = (backup, bytes);
+        Err(not_supported(self.mode(), "upload backups"))
+    }
+
     // --- AI features (Phase 8). Paths are checked by `ai::paths` before they get here. ---
 
     /// Reads a text file inside the WordPress folder (symlinks followed and re-checked).

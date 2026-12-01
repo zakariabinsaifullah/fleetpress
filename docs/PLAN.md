@@ -25,7 +25,7 @@
 | 7 | Packaging and release (v1.0) | 5 / 8 | In progress | 7.2, 7.3 wait on GitHub; 7.4 next |
 | 8 | AI with Claude (v1.1) | 7 / 8 | Built; 8.7 waits on a check by hand | |
 | 9 | Later options | not counted | Backlog | |
-| 10 | Fleet features (after Phase 8) | 8 / 10 | In progress | |
+| 10 | Fleet features (after Phase 8) | 9 / 10 | In progress | |
 
 **Current task:** finish Phase 6: allow FleetPress notifications and see one (6.5); run the Backups live test once the docker sites are back (6.7); the beginner test and keyboard check (phase exit). Then 7.1. Open from earlier phases: PHPCS for 4.2.12, a click-through of the plugin wizard in the real app.
 
@@ -659,7 +659,7 @@ Order chosen on 2026-12-01: 10.1, 10.2, 10.5, 10.8, 10.6, 10.9, 10.3, 10.7, 10.1
   - Accept: each check records the site's TLS certificate expiry; sites expiring within 21 days and sites not checked for 7 days are flagged on the dashboard with a one-click check of those sites. Unit-tested thresholds.
 - [x] **10.9 Client reports**: a monthly report per tag (client), built from the runs, as a file to send.
   - Accept: Reports → choose a tag and month → an HTML report file (sites, updates installed, rollbacks, health, uptime of checks) is saved to Downloads; built only from stored runs (unit-tested), no site is contacted.
-- [ ] **10.10 Off-site backup copy**: download backups to this computer, and keep the newest N locally.
+- [x] **10.10 Off-site backup copy** (connector downloads are limited to 50 MB): download backups to this computer, and keep the newest N locally.
   - Accept: a backup in the Backups tab can be downloaded to this computer (both modes), stored under the data folder, listed, and the newest N per site are kept (setting); a downloaded copy can be uploaded back for a restore.
 
 **Phase exit**

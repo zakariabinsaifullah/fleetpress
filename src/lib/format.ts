@@ -67,3 +67,23 @@ export function formatClock(iso: string, language: string): string {
         hour12: false,
       }).format(date);
 }
+
+/** "1.4 MB": sizes in the user's language. */
+export function formatSize(bytes: number | null, language: string): string | null {
+  if (bytes === null) {
+    return null;
+  }
+  const units = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return new Intl.NumberFormat(language, {
+    style: "unit",
+    unit: units[unit],
+    unitDisplay: "short",
+    maximumFractionDigits: 1,
+  }).format(value);
+}

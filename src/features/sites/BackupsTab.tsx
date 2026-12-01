@@ -12,27 +12,9 @@ import { LoadingBlocks } from "@/components/Skeleton";
 import { useActiveRun } from "@/features/runs/queries";
 import { useSettings } from "@/features/settings/useSettings";
 import { api, type Backup, type Site } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatSize } from "@/lib/format";
 
-/** "1.4 MB": sizes in the user's language. */
-function formatSize(bytes: number | null, language: string): string | null {
-  if (bytes === null) {
-    return null;
-  }
-  const units = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return new Intl.NumberFormat(language, {
-    style: "unit",
-    unit: units[unit],
-    unitDisplay: "short",
-    maximumFractionDigits: 1,
-  }).format(value);
-}
+import { OffsiteCopies, offsiteKey } from "./OffsiteCopies";
 
 type Pending = { action: "restore" | "delete"; backup: Backup } | { action: "clean" } | null;
 
@@ -103,6 +85,11 @@ export function BackupsTab({ site }: { site: Site }) {
     };
   }
 
+  const keepCopy = useMutation({
+    mutationFn: (backupId: string) => api.downloadSiteBackup(site.id, backupId),
+    onSuccess: (copies) => queryClient.setQueryData(offsiteKey(site.id), copies),
+  });
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -171,6 +158,17 @@ export function BackupsTab({ site }: { site: Site }) {
                       {t("backups.restore")}
                     </Button>
                   )}
+                  {backup.status === "available" && !backup.location.startsWith("app:") ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy || keepCopy.isPending}
+                      title={t("backups.offsite.keepHint")}
+                      onClick={() => keepCopy.mutate(backup.id)}
+                    >
+                      {t("backups.offsite.keep")}
+                    </Button>
+                  ) : null}
                   <Button size="sm" variant="ghost" disabled={busy} onClick={() => ask({ action: "delete", backup })}>
                     {backup.status === "missing" ? t("backups.forget") : t("backups.delete")}
                   </Button>
@@ -180,6 +178,9 @@ export function BackupsTab({ site }: { site: Site }) {
           })}
         </ul>
       ) : null}
+
+      {keepCopy.error ? <ErrorNote error={keepCopy.error} /> : null}
+      <OffsiteCopies site={site} busy={busy} />
 
       {dialog && pending ? (
         <ConfirmDialog
