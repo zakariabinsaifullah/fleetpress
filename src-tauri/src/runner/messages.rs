@@ -76,6 +76,7 @@ pub mod key {
         HEALTH_AFTER_WARN = "healthAfterWarn",
         HEALTH_AFTER_FAIL = "healthAfterFail",
         STOPPING = "stopping",
+        TEST_SITE_FAILED = "testSiteFailed",
         STOPPED = "stopped",
         SITE_FAILED = "siteFailed",
         SITE_DONE = "siteDone",

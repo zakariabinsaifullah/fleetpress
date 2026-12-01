@@ -242,6 +242,15 @@ export function RunSetup({ sites }: { sites: Site[] }) {
               label={t("runs.new.updateAnyway")}
               hint={t("runs.new.updateAnywayHint")}
             />
+            {sites.some((site) => site.isTestSite && selected.has(site.id)) ? (
+              <Choice
+                type="checkbox"
+                checked={options.testSitesFirst}
+                onChange={(testSitesFirst) => set({ testSitesFirst })}
+                label={t("runs.new.testSitesFirst")}
+                hint={t("runs.new.testSitesFirstHint")}
+              />
+            ) : null}
           </div>
         )}
       </Section>

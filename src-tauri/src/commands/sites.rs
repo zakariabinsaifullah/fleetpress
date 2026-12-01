@@ -37,6 +37,12 @@ pub async fn create_site(state: State<'_, AppState>, input: CreateSite) -> AppRe
     sites::create(&state.db, input).await
 }
 
+/// Marks a site as a test site (updated first in "test sites first" runs), or not.
+#[tauri::command]
+pub async fn set_site_test(state: State<'_, AppState>, id: String, test: bool) -> AppResult<Site> {
+    crate::db::sites::set_test_site(&state.db, &id, test).await
+}
+
 #[tauri::command]
 pub async fn update_site(
     state: State<'_, AppState>,

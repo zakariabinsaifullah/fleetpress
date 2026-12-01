@@ -50,9 +50,10 @@ describe("run options", () => {
       includeThemes: true,
       includeTranslations: false,
       updateAnyway: true,
+      testSitesFirst: false,
     };
     saveOptions(chosen, storage);
-    expect(loadOptions(storage)).toEqual({ ...chosen, checkOnly: true, updateAnyway: false });
+    expect(loadOptions(storage)).toEqual({ ...chosen, checkOnly: true, updateAnyway: false, testSitesFirst: false });
     expect(loadOptions(memory('{"checkOnly":false,"includeCore":"yes"}'))).toEqual(FIRST_OPTIONS);
   });
 
@@ -63,6 +64,7 @@ describe("run options", () => {
       includeThemes: true,
       includeTranslations: true,
       updateAnyway: true,
+      testSitesFirst: false,
     };
     expect(effective(options)).toEqual(FIRST_OPTIONS);
     expect(effective({ ...options, checkOnly: false })).toEqual({ ...options, checkOnly: false });

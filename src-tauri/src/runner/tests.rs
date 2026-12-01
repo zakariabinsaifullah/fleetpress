@@ -533,6 +533,7 @@ const EVERYTHING: RunOptions = RunOptions {
     include_themes: true,
     include_translations: true,
     update_anyway: false,
+    test_sites_first: false,
 };
 const PLUGINS_ONLY: RunOptions = RunOptions {
     check_only: false,
@@ -540,6 +541,7 @@ const PLUGINS_ONLY: RunOptions = RunOptions {
     include_themes: false,
     include_translations: false,
     update_anyway: false,
+    test_sites_first: false,
 };
 const CHECK_ONLY: RunOptions = RunOptions {
     check_only: true,
@@ -547,6 +549,7 @@ const CHECK_ONLY: RunOptions = RunOptions {
     include_themes: false,
     include_translations: false,
     update_anyway: false,
+    test_sites_first: false,
 };
 
 impl Harness {
@@ -1935,5 +1938,68 @@ async fn secrets_in_server_output_are_redacted_before_the_log_stores_them() {
     assert!(
         !details.iter().any(|detail| detail.contains("hunter2")),
         "{details:?}"
+    );
+}
+
+#[tokio::test]
+async fn with_test_sites_first_a_failing_test_site_keeps_the_others_untouched() {
+    // "Shop" is listed first, but "Staging" is the test site: it goes first.
+    let harness = Harness::new(&["Shop", "Staging"], two_plugins).await;
+    let staging = harness.site("Staging").await;
+    crate::db::sites::set_test_site(&harness.runner.db, &staging.id, true)
+        .await
+        .expect("mark test site");
+    harness.world("Staging").set("alpha", Behaviour::Breaks);
+
+    let (_, rows) = harness
+        .run(RunOptions {
+            test_sites_first: true,
+            ..PLUGINS_ONLY
+        })
+        .await;
+    let status_of = |name: &str| {
+        rows.iter()
+            .find(|row| row.site_name == name)
+            .map(|row| (row.status, row.error.clone()))
+            .expect(name)
+    };
+    assert_eq!(
+        status_of("Staging").0,
+        RunStatus::Partial,
+        "rolled back on the test site"
+    );
+    assert_eq!(
+        status_of("Shop"),
+        (RunStatus::Skipped, Some("test_site_failed".to_owned()))
+    );
+    assert!(
+        harness.world("Shop").work().is_empty(),
+        "nothing was done on Shop"
+    );
+    assert!(harness.keys().contains(&"testSiteFailed".to_owned()));
+}
+
+#[tokio::test]
+async fn with_test_sites_first_a_good_test_site_lets_the_others_go_ahead() {
+    let harness = Harness::new(&["Shop", "Staging"], two_plugins).await;
+    let staging = harness.site("Staging").await;
+    crate::db::sites::set_test_site(&harness.runner.db, &staging.id, true)
+        .await
+        .expect("mark test site");
+    let (_, rows) = harness
+        .run(RunOptions {
+            test_sites_first: true,
+            ..PLUGINS_ONLY
+        })
+        .await;
+    assert!(
+        rows.iter().all(|row| row.status == RunStatus::Succeeded),
+        "{rows:?}"
+    );
+    assert!(
+        harness
+            .world("Shop")
+            .work()
+            .contains(&"update_plugin:alpha".to_owned())
     );
 }

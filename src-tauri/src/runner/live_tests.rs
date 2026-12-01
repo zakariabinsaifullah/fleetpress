@@ -231,6 +231,7 @@ const PLUGINS_ONLY: RunOptions = RunOptions {
     include_themes: false,
     include_translations: false,
     update_anyway: false,
+    test_sites_first: false,
 };
 
 async fn run(

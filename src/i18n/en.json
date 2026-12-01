@@ -807,7 +807,11 @@
       "updating": "Updating…",
       "updated": "The connector is now {{version}}."
     },
-    "updateThis": "Update this site"
+    "updateThis": "Update this site",
+    "testSite": {
+      "label": "Test site",
+      "hint": "Updated first when a run uses “test sites first”, so a bad update shows here before it reaches your other sites."
+    }
   },
   "wizard": {
     "title": "Add a site",
@@ -1115,7 +1119,9 @@
       "starting": "Starting…",
       "active": "A check or update is in progress. You can start another one when it finishes.",
       "viewActive": "See progress",
-      "noBackups": "Backups before plugin and theme updates are switched off. A broken update can't be put back. Change this in"
+      "noBackups": "Backups before plugin and theme updates are switched off. A broken update can't be put back. Change this in",
+      "testSitesFirst": "Update test sites first",
+      "testSitesFirstHint": "If a test site has a problem, the other sites are left alone."
     },
     "kind": {
       "check": "Check",
@@ -1219,7 +1225,8 @@
       "left_broken": "An update broke the site and could not be undone. See the recovery steps.",
       "interrupted": "FleetPress closed while working on this site. Check it now.",
       "other": "FleetPress could not finish this site.",
-      "stopped": "Stopped, as you asked. What was left was not started."
+      "stopped": "Stopped, as you asked. What was left was not started.",
+      "test_site_failed": "A test site had a problem with these updates, so this site was left alone."
     },
     "healthReason": {
       "notLoading": "{{url}} answers with an error",
@@ -1371,7 +1378,8 @@
     "siteFailed": "Something went wrong inside FleetPress while working on this site.",
     "siteDone": "Finished {{name}}.",
     "backupSkipped": "Updating {{name}} without a backup, as set in Settings. If it breaks the site, the old version cannot be put back.",
-    "translationsNoBackup": "Updating translations without a backup, as set in Settings."
+    "translationsNoBackup": "Updating translations without a backup, as set in Settings.",
+    "testSiteFailed": "{{name}} was not updated: a test site had a problem with these updates."
   },
   "notifications": {
     "checkFinished": "Check finished",

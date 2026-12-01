@@ -167,6 +167,8 @@ export interface Site {
   phpVersion: string | null;
   needsAttention: string | null;
   lockedByRunId: string | null;
+  /** Updated first in runs that use "test sites first". */
+  isTestSite: boolean;
   lockedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -342,6 +344,8 @@ export interface RunOptions {
   includeThemes: boolean;
   includeTranslations: boolean;
   updateAnyway: boolean;
+  /** Update test sites first; stop before the others if one has a problem. */
+  testSitesFirst: boolean;
 }
 
 /** Mirrors `health::Level`. */
@@ -610,6 +614,7 @@ export const api = {
   listAiSessions: (siteId: string): Promise<AiSession[]> => invoke("list_ai_sessions", { siteId }),
   undoAiChange: (changeId: string): Promise<AiChange> => invoke("undo_ai_change", { changeId }),
 
+  setSiteTest: (id: string, test: boolean): Promise<Site> => invoke("set_site_test", { id, test }),
   /** Asks the releases page whether a newer FleetPress exists. */
   checkForUpdate: (): Promise<UpdateCheck> => invoke("check_for_update"),
   /** Downloads, checks, installs the new version and restarts. Refused during a run. */

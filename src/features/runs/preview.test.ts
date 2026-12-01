@@ -33,6 +33,7 @@ const ALL = {
   includeThemes: true,
   includeTranslations: true,
   updateAnyway: false,
+  testSitesFirst: false,
 };
 
 describe("run preview", () => {

@@ -55,6 +55,7 @@ export function OverviewTab({ site, onOpenTab }: { site: Site; onOpenTab: (tab: 
   const reload = () => void queryClient.invalidateQueries({ queryKey: ["sites"] });
   const test = useMutation({ mutationFn: () => api.testSiteConnection(site.id), onSettled: reload });
   const refresh = useMutation({ mutationFn: () => api.refreshSiteInventory(site.id), onSettled: reload });
+  const markTest = useMutation({ mutationFn: (test: boolean) => api.setSiteTest(site.id, test), onSettled: reload });
 
   const state = siteState(site);
   const tone = stateTone(state);
@@ -239,6 +240,19 @@ export function OverviewTab({ site, onOpenTab }: { site: Site; onOpenTab: (tab: 
       {start.error ? <ErrorNote error={start.error} /> : null}
 
       <Panel title={t("siteDetail.quick.details")}>
+        <label className="mb-3 flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 size-4 accent-primary"
+            checked={site.isTestSite}
+            disabled={markTest.isPending}
+            onChange={(event) => markTest.mutate(event.target.checked)}
+          />
+          <span>
+            <span className="font-medium">{t("siteDetail.testSite.label")}</span>
+            <span className="block text-muted-foreground">{t("siteDetail.testSite.hint")}</span>
+          </span>
+        </label>
         <dl className="grid grid-cols-[minmax(8rem,auto)_1fr] gap-x-6 gap-y-2.5 text-sm">
           <dt className="text-muted-foreground">{t("siteDetail.overview.address")}</dt>
           <dd className="min-w-0 break-words">

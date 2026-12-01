@@ -22,6 +22,7 @@ export const FIRST_OPTIONS: RunOptions = {
   includeThemes: false,
   includeTranslations: false,
   updateAnyway: false,
+  testSitesFirst: false,
 };
 
 const STORAGE_KEY = "fleetpress.runOptions";
@@ -45,6 +46,7 @@ export function loadOptions(storage: Pick<Storage, "getItem"> = localStorage): R
       includeTranslations: flag("includeTranslations"),
       // Updating a site that is already broken is never remembered: it has to be chosen each time.
       updateAnyway: false,
+      testSitesFirst: flag("testSitesFirst"),
     };
   } catch {
     return FIRST_OPTIONS;

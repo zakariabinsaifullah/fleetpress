@@ -90,7 +90,7 @@ export function changeText(change: Change, t: Translate): string {
   }
 }
 
-const SITE_NOTES = ["unhealthy_before", "locked", "site_gone", "core_broke_site", "left_broken"];
+const SITE_NOTES = ["unhealthy_before", "locked", "site_gone", "core_broke_site", "left_broken", "test_site_failed"];
 
 /**
  * Why a site was skipped or failed, in a sentence. `null` when its changes say it all.

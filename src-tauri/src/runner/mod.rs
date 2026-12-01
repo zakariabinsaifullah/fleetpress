@@ -50,6 +50,9 @@ pub struct RunOptions {
     pub include_translations: bool,
     /// Update a site even though it is already showing a problem. Off unless asked for.
     pub update_anyway: bool,
+    /// Update test sites first, and stop before the others if one of them has a problem.
+    #[serde(default)]
+    pub test_sites_first: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -204,16 +207,57 @@ impl Runner {
         let settings = settings::load(&self.db).await?;
         runs::mark_started(&self.db, run_id).await?;
 
+        let mut rows = runs::sites(&self.db, run_id).await?;
+        let mut test_sites = std::collections::HashSet::new();
+        if options.test_sites_first && !options.check_only {
+            for row in &rows {
+                if db::sites::find(&self.db, &row.site_id)
+                    .await?
+                    .is_some_and(|site| site.is_test_site)
+                {
+                    test_sites.insert(row.site_id.clone());
+                }
+            }
+            // Test sites first; the order among the others stays as chosen.
+            rows.sort_by_key(|row| !test_sites.contains(&row.site_id));
+        }
+        let mut test_failed = false;
         let mut statuses = Vec::new();
-        for row in runs::sites(&self.db, run_id).await? {
+        for row in rows {
+            let is_test = test_sites.contains(&row.site_id);
             let status = if self.stop_requested() {
                 // Not started, because the user stopped the run.
                 self.set_status(run_id, &row.site_id, RunStatus::Stopped, None)
                     .await?;
                 RunStatus::Stopped
+            } else if test_failed && !is_test {
+                // A test site had trouble with these updates: the others are left alone.
+                self.write(
+                    run_id,
+                    Some(&row.site_id),
+                    Line {
+                        level: LogLevel::Warning,
+                        step: "start",
+                        key: messages::key::TEST_SITE_FAILED,
+                        params: json!({ "name": row.site_name }),
+                        detail: None,
+                    },
+                )
+                .await?;
+                self.set_status(
+                    run_id,
+                    &row.site_id,
+                    RunStatus::Skipped,
+                    Some("test_site_failed"),
+                )
+                .await?;
+                RunStatus::Skipped
             } else {
                 self.run_site(run_id, &row, options, &settings).await?
             };
+            if is_test && matches!(status, RunStatus::Failed | RunStatus::Partial) {
+                test_failed = true;
+            }
             statuses.push(status);
         }
 

@@ -105,6 +105,7 @@ pub fn run() {
             commands::sites::check_site_url,
             commands::sites::create_site,
             commands::sites::update_site,
+            commands::sites::set_site_test,
             commands::sites::switch_site_connection,
             commands::sites::delete_site,
             commands::sites::import_sites,

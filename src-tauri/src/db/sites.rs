@@ -77,6 +77,8 @@ pub struct Site {
     pub locked_at: Option<String>,
     pub created_at: String,
     pub updated_at: String,
+    /// Updated first when a run uses "test sites first".
+    pub is_test_site: bool,
 }
 
 /// What is needed to add a site. It starts as `pending` until its connection is set up.
@@ -352,6 +354,20 @@ pub async fn clear_connector(db: &Db, id: &str) -> AppResult<()> {
     .execute(db.pool())
     .await?;
     require_one(result.rows_affected())
+}
+
+/// Marks a site as a test site (updated first), or not.
+pub async fn set_test_site(db: &Db, id: &str, test: bool) -> AppResult<Site> {
+    let result = sqlx::query("UPDATE sites SET is_test_site = ?, updated_at = ? WHERE id = ?")
+        .bind(test)
+        .bind(clock::now())
+        .bind(id)
+        .execute(db.pool())
+        .await?;
+    if result.rows_affected() == 0 {
+        return Err(not_found());
+    }
+    get(db, id).await
 }
 
 /// Records the connector version a site reports.
