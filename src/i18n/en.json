@@ -206,6 +206,14 @@
         "claude-fable-5-2": "Claude Fable 5.2 (most capable, costs more)"
       },
       "privacy": "While an AI session runs, what the tools read from the site (pages, files you allow, plugin lists) is sent to Claude through:"
+    },
+    "dailyCheck": {
+      "label": "Daily check",
+      "description": "Check all connected sites every day at this time, while FleetPress is running. You get a notification only when something is wrong. Nothing is installed.",
+      "time": "Time of the daily check",
+      "on": "On",
+      "off": "Off",
+      "tray": "Closing the window keeps FleetPress running in the menu bar (tray) so the check can happen. Quit from its icon there."
     }
   },
   "languages": {
@@ -562,6 +570,9 @@
     },
     "invalid_report_month": {
       "message": "Choose a month for the report."
+    },
+    "invalid_check_time": {
+      "message": "Choose a time such as 08:00."
     }
   },
   "sites": {
@@ -1724,5 +1735,10 @@
       },
       "footer": "Made with FleetPress: every update is backed up first and checked afterwards."
     }
+  },
+  "tray": {
+    "open": "Open FleetPress",
+    "check": "Check all sites now",
+    "quit": "Quit FleetPress"
   }
 }

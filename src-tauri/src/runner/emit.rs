@@ -20,6 +20,8 @@ pub const CLOSE_REQUESTED: &str = "app:close-requested";
 pub struct WindowEvents {
     pub app: AppHandle,
     pub db: Db,
+    /// Scheduled checks: no "finished" notification when everything is fine.
+    pub quiet_when_fine: bool,
 }
 
 impl WindowEvents {
@@ -66,6 +68,9 @@ impl RunEvents for WindowEvents {
     }
     fn finished(&self, run: &Run) {
         self.send(RUN_FINISHED, run);
+        if self.quiet_when_fine && run.status == RunStatus::Succeeded {
+            return;
+        }
         let run = run.clone();
         self.notify(move |language| notify::run_finished(language, &run));
     }

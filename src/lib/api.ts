@@ -38,6 +38,10 @@ export interface Settings {
   aiModel: string;
   /** Whether an Anthropic API key is saved. The key itself never leaves the keychain. */
   hasAnthropicKey: boolean;
+  /** Local "HH:MM" of the daily check, or null when it is off. */
+  dailyCheckTime: string | null;
+  /** This computer's offset from UTC, as last reported by the window. */
+  utcOffsetMinutes: number;
 }
 
 /** Mirrors `settings::SettingsPatch`: fields left out stay as they are. */

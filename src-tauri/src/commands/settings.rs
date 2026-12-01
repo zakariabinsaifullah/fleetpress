@@ -14,5 +14,10 @@ pub async fn update_settings(
     state: State<'_, AppState>,
     patch: SettingsPatch,
 ) -> AppResult<Settings> {
-    settings::update(&state.db, &patch).await
+    let saved = settings::update(&state.db, &patch).await?;
+    state.keep_running.store(
+        saved.daily_check_time.is_some(),
+        std::sync::atomic::Ordering::SeqCst,
+    );
+    Ok(saved)
 }

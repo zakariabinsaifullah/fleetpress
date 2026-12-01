@@ -24,6 +24,9 @@ mod key {
     pub const ONBOARDING_DONE: &str = "onboarding_done";
     pub const BACKUP_BEFORE_UPDATES: &str = "backup_before_updates";
     pub const AI_MODEL: &str = "ai_model";
+    pub const DAILY_CHECK_TIME: &str = "daily_check_time";
+    pub const UTC_OFFSET_MINUTES: &str = "utc_offset_minutes";
+    pub const LAST_SCHEDULED_DATE: &str = "last_scheduled_date";
     pub const ANTHROPIC_KEY_REF: &str = "anthropic_key_ref";
 }
 
@@ -91,6 +94,10 @@ pub struct Settings {
     pub ai_model: String,
     /// Whether an Anthropic API key is saved. The key itself stays in the keychain.
     pub has_anthropic_key: bool,
+    /// Local "HH:MM" of the daily check, or `None` when it is off.
+    pub daily_check_time: Option<String>,
+    /// The computer's offset from UTC, as the window last reported it.
+    pub utc_offset_minutes: i32,
 }
 
 /// A change to some settings. Fields left out stay as they are.
@@ -105,6 +112,9 @@ pub struct SettingsPatch {
     pub onboarding_done: Option<bool>,
     pub backup_before_updates: Option<bool>,
     pub ai_model: Option<String>,
+    /// "HH:MM" to switch the daily check on, "" to switch it off.
+    pub daily_check_time: Option<String>,
+    pub utc_offset_minutes: Option<i32>,
 }
 
 pub async fn load(db: &Db) -> AppResult<Settings> {
@@ -124,6 +134,9 @@ pub async fn load(db: &Db) -> AppResult<Settings> {
             .filter(|model| crate::ai::api::MODELS.contains(&model.as_str()))
             .unwrap_or_else(|| crate::ai::api::DEFAULT_MODEL.to_owned()),
         has_anthropic_key: read::<String>(&stored, key::ANTHROPIC_KEY_REF).is_some(),
+        daily_check_time: read::<String>(&stored, key::DAILY_CHECK_TIME)
+            .filter(|time| crate::schedule::parse_time(time).is_some()),
+        utc_offset_minutes: read(&stored, key::UTC_OFFSET_MINUTES).unwrap_or(0),
     })
 }
 
@@ -166,10 +179,46 @@ pub async fn update(db: &Db, patch: &SettingsPatch) -> AppResult<Settings> {
         patch.backup_before_updates,
     )?;
     push(&mut changes, key::AI_MODEL, patch.ai_model.clone())?;
+    if let Some(time) = &patch.daily_check_time
+        && !time.is_empty()
+        && crate::schedule::parse_time(time).is_none()
+    {
+        return Err(AppError::Validation {
+            code: code::INVALID_CHECK_TIME,
+            message: "Choose a time such as 08:00.".into(),
+        });
+    }
+    if let Some(offset) = patch.utc_offset_minutes
+        && !(-840..=840).contains(&offset)
+    {
+        return Err(AppError::Validation {
+            code: code::INVALID_CHECK_TIME,
+            message: "That time zone is not valid.".into(),
+        });
+    }
+    push(
+        &mut changes,
+        key::DAILY_CHECK_TIME,
+        patch.daily_check_time.clone(),
+    )?;
+    push(
+        &mut changes,
+        key::UTC_OFFSET_MINUTES,
+        patch.utc_offset_minutes,
+    )?;
     if !changes.is_empty() {
         db::settings::set_many(db, &changes).await?;
     }
     load(db).await
+}
+
+/// The local date the daily check last started.
+pub async fn last_scheduled_date(db: &Db) -> AppResult<Option<String>> {
+    read_ref(db, key::LAST_SCHEDULED_DATE).await
+}
+
+pub async fn set_last_scheduled_date(db: &Db, date: &str) -> AppResult<()> {
+    db::settings::set(db, key::LAST_SCHEDULED_DATE, Value::from(date)).await
 }
 
 /// Where the Anthropic API key is kept in the keychain.
@@ -266,6 +315,8 @@ mod tests {
             backup_before_updates: true,
             ai_model: "claude-opus-5-5".into(),
             has_anthropic_key: false,
+            daily_check_time: None,
+            utc_offset_minutes: 0,
         }
     }
 
@@ -475,6 +526,8 @@ mod tests {
             json!({
                 "aiModel": "claude-opus-5-5",
                 "hasAnthropicKey": false,
+                "dailyCheckTime": null,
+                "utcOffsetMinutes": 0,
                 "language": "en",
                 "theme": "system",
                 "coreUpdatePolicy": "minor",

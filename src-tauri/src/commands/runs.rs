@@ -34,6 +34,7 @@ pub async fn start_run(
     let events = Arc::new(WindowEvents {
         app,
         db: state.db.clone(),
+        quiet_when_fine: false,
     });
     service::start(&state, events, options, &site_ids, when_done).await
 }

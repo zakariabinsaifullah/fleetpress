@@ -28,6 +28,8 @@ pub struct AppState {
     pub quit_after_run: Arc<AtomicBool>,
     /// The app's data folder. AI backups are kept under `ai-backups/` in it.
     pub data_dir: std::path::PathBuf,
+    /// A daily check is set: closing the window hides it to the tray instead of quitting.
+    pub keep_running: Arc<AtomicBool>,
     /// The AI session that is working, if any. Only one at a time.
     pub ai: Arc<crate::ai::session::AiSessions>,
 }
@@ -66,6 +68,7 @@ impl AppState {
             quit_after_run: Arc::default(),
             // Tests use a throwaway folder; `start` sets the real one.
             ai: Arc::default(),
+            keep_running: Arc::default(),
             data_dir: std::env::temp_dir().join(format!("fleetpress-{}", uuid::Uuid::now_v7())),
         }
     }

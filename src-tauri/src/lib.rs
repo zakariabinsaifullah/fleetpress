@@ -13,14 +13,18 @@ pub mod health;
 pub mod logging;
 pub mod reports;
 pub mod runner;
+pub mod schedule;
 pub mod secrets;
 pub mod settings;
 pub mod sites;
 pub mod state;
 pub mod transport;
+pub mod tray;
 pub mod updates;
 
 use tauri::{Emitter, Manager};
+
+use std::sync::Arc;
 
 use crate::state::AppState;
 
@@ -68,18 +72,35 @@ pub fn run() {
                 let state = state.clone();
                 tauri::async_runtime::spawn(async move { dev_seed::run_if_asked(&state).await });
             }
+            let current = tauri::async_runtime::block_on(settings::load(&state.db))?;
+            state
+                .keep_running
+                .store(current.daily_check_time.is_some(), std::sync::atomic::Ordering::SeqCst);
+            let handle = app.handle().clone();
+            schedule::spawn(
+                state.clone(),
+                Arc::new(move |sites| tray::start_check(&handle, sites, true)),
+            );
             app.manage(state);
+            if let Err(error) = tray::install(app.handle(), current.language) {
+                tracing::warn!(%error, "could not add the tray icon");
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
             // Closing during a run would cut an update short. Ask first; the window offers
             // "stop after this step and quit".
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event
-                && window.state::<AppState>().runs.active_run_id().is_some()
-            {
-                api.prevent_close();
-                if let Err(error) = window.emit(runner::emit::CLOSE_REQUESTED, ()) {
-                    tracing::warn!(%error, "could not ask the window to confirm closing");
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let state = window.state::<AppState>();
+                if state.runs.active_run_id().is_some() {
+                    api.prevent_close();
+                    if let Err(error) = window.emit(runner::emit::CLOSE_REQUESTED, ()) {
+                        tracing::warn!(%error, "could not ask the window to confirm closing");
+                    }
+                } else if state.keep_running.load(std::sync::atomic::Ordering::SeqCst) {
+                    // A daily check is set: keep running in the tray.
+                    api.prevent_close();
+                    let _ = window.hide();
                 }
             }
         })
@@ -146,6 +167,12 @@ pub fn run() {
             commands::runs::restore_site_backup,
             commands::runs::disable_site_plugin,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running FleetPress");
+        .build(tauri::generate_context!())
+        .expect("error while building FleetPress")
+        .run(|app, event| {
+            // macOS: clicking the Dock icon brings a hidden window back.
+            if let tauri::RunEvent::Reopen { .. } = event {
+                tray::show_window(app);
+            }
+        });
 }
