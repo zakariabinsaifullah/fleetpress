@@ -52,7 +52,16 @@ jobs:
       - name: Frontend build
         run: pnpm build
 
-      # PHP comes with the GitHub runners. The plugin's tests have no dependencies.
+      # Not every runner image has PHP (macOS does not), so install the same version everywhere.
+      - name: Install PHP
+        if: runner.os != 'Windows'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: sodium, zip
+          coverage: none
+
+      # The plugin's tests have no dependencies.
       - name: Connector plugin checks (PHP lint, signing and pairing tests)
         if: runner.os != 'Windows'
         run: pnpm check:php

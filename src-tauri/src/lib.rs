@@ -176,10 +176,12 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("error while building FleetPress")
-        .run(|app, event| {
-            // macOS: clicking the Dock icon brings a hidden window back.
-            if let tauri::RunEvent::Reopen { .. } = event {
-                tray::show_window(app);
+        .run(|_app, _event| {
+            // macOS: clicking the Dock icon brings a hidden window back. (The event exists
+            // on macOS only; elsewhere the tray icon does this.)
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                tray::show_window(_app);
             }
         });
 }
