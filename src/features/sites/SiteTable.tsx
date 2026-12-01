@@ -7,8 +7,8 @@ import type { Site } from "@/lib/api";
 import { displayUrl, formatDateTime, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import { siteState, type SortDirection, type SortKey, stateTone } from "./filter";
-import { ModeBadge, StatusPill } from "./SiteBadges";
+import { type SortDirection, type SortKey } from "./filter";
+import { ModeBadge, StateMarker, StatusPill } from "./SiteBadges";
 
 export interface TableSort {
   key: SortKey;
@@ -24,14 +24,6 @@ const COLUMNS: { id: string; sort: SortKey | null; className?: string }[] = [
   { id: "updates", sort: "updates", className: "text-right" },
   { id: "checked", sort: "checked" },
 ];
-
-/** A thin coloured edge on the first cell, so a site in trouble stands out. */
-const EDGE = {
-  danger: "border-l-danger",
-  warning: "border-l-warning",
-  success: "border-l-transparent",
-  neutral: "border-l-transparent",
-} as const;
 
 interface SiteTableProps {
   sites: Site[];
@@ -99,7 +91,8 @@ export function SiteTable({ sites, sort, onSort }: SiteTableProps) {
               className="cursor-pointer transition-colors hover:bg-accent/40"
               onClick={() => void navigate(`/sites/${site.id}`)}
             >
-              <td className={cn("border-l-4 px-4 py-3", EDGE[stateTone(siteState(site))])}>
+              <td className="relative px-4 py-3">
+                <StateMarker site={site} className="top-1/2 h-9 -translate-y-1/2" />
                 {/* The link makes the row reachable by keyboard; the row click is for the mouse. */}
                 <Link
                   to={`/sites/${site.id}`}

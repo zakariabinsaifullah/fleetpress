@@ -91,3 +91,31 @@ export function StatusPill({ site }: { site: Pick<Site, "needsAttention" | "last
     </span>
   );
 }
+
+const MARKER_COLOR: Partial<Record<StateTone, string>> = {
+  danger: "bg-danger",
+  warning: "bg-warning",
+};
+
+/**
+ * A short rounded bar just inside the left edge of a row or card whose site needs a look.
+ * Decoration only: the status pill next to it carries the words.
+ */
+export function StateMarker({
+  site,
+  className,
+}: {
+  site: Pick<Site, "needsAttention" | "lastHealth" | "connectionStatus">;
+  className?: string;
+}) {
+  const color = MARKER_COLOR[stateTone(siteState(site))];
+  if (!color) {
+    return null;
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("pointer-events-none absolute left-1.5 w-1 rounded-full", color, className)}
+    />
+  );
+}
