@@ -135,7 +135,15 @@
       "app": "App",
       "version": "Version",
       "licence": "Licence",
-      "description": "FleetPress keeps your WordPress sites updated from this computer. Your sites, keys and history stay here; nothing is sent to FleetPress."
+      "description": "FleetPress keeps your WordPress sites updated from this computer. Your sites, keys and history stay here; nothing is sent to FleetPress.",
+      "check": "Check for updates",
+      "checking": "Checking…",
+      "upToDate": "You have the newest version.",
+      "notConfigured": "This build cannot update itself. Download new versions from the releases page.",
+      "available": "Version {{version}} is available. FleetPress restarts after installing it.",
+      "install": "Install {{version}} and restart",
+      "installing": "Installing…",
+      "downloading": "Downloading… {{percent}}%"
     },
     "move": {
       "label": "Move to another computer",
@@ -443,6 +451,14 @@
     "invalid_export_file": {
       "message": "This file cannot be imported.",
       "hint": "Choose a file made with Settings → Export in FleetPress."
+    },
+    "app_update_failed": {
+      "message": "FleetPress could not check for or install a new version.",
+      "hint": "Check your internet connection and try again later, or download the new version from the releases page."
+    },
+    "run_in_progress": {
+      "message": "A check or update is running.",
+      "hint": "Wait for it to finish, then try again."
     }
   },
   "sites": {

@@ -8,6 +8,7 @@ use crate::diagnostics;
 use crate::error::{AppError, AppResult};
 use crate::sites::transfer;
 use crate::state::AppState;
+use crate::updates;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -85,4 +86,23 @@ pub async fn import_app_data(
     text: String,
 ) -> AppResult<transfer::TransferReport> {
     transfer::import(&state.db, &text).await
+}
+
+/// Whether a newer FleetPress is published.
+#[tauri::command]
+pub async fn check_for_update(app: AppHandle) -> AppResult<updates::UpdateCheck> {
+    updates::check(&app).await
+}
+
+/// Installs the newer version and restarts. Refused while a check or update runs, so a
+/// restart never cuts a site's update short.
+#[tauri::command]
+pub async fn install_update(app: AppHandle, state: State<'_, AppState>) -> AppResult<()> {
+    if state.runs.active_run_id().is_some() {
+        return Err(AppError::Conflict {
+            code: crate::error::code::RUN_IN_PROGRESS,
+            message: "Wait for the check or update to finish, then install the new version.".into(),
+        });
+    }
+    updates::install(&app).await
 }

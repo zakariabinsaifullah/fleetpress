@@ -16,6 +16,7 @@ pub mod settings;
 pub mod sites;
 pub mod state;
 pub mod transport;
+pub mod updates;
 
 use tauri::{Emitter, Manager};
 
@@ -45,6 +46,9 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         // Used from Rust only, when a run finishes or a site fails; the webview has no permission for it.
         .plugin(tauri_plugin_notification::init())
+        // Used from Rust only (Settings → About); the webview has no permission for it.
+        // The release address and key are set at build time, see `updates.rs`.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let paths = app.path();
             // Logging comes first so that everything after it is recorded. The app still
@@ -80,6 +84,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::app::export_diagnostics,
             commands::app::export_app_data,
+            commands::app::check_for_update,
+            commands::app::install_update,
             commands::app::import_app_data,
             commands::settings::get_settings,
             commands::settings::update_settings,

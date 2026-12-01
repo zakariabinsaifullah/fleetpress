@@ -368,6 +368,18 @@ export interface SavedFile {
   folder: string;
 }
 
+/** Mirrors `updates::UpdateCheck`. */
+export type UpdateCheck =
+  | { state: "notConfigured" }
+  | { state: "upToDate" }
+  | { state: "available"; version: string; notes: string | null; date: string | null };
+
+/** Payload of the `update:progress` event. */
+export interface UpdateProgress {
+  downloaded: number;
+  total: number | null;
+}
+
 /** Mirrors `sites::transfer::TransferReport`. */
 export interface TransferReport {
   imported: number;
@@ -495,6 +507,10 @@ export const api = {
 
   /** Saves a diagnostics file (no passwords or keys) to the Downloads folder and shows it. */
   exportDiagnostics: (): Promise<SavedFile> => invoke("export_diagnostics"),
+  /** Asks the releases page whether a newer FleetPress exists. */
+  checkForUpdate: (): Promise<UpdateCheck> => invoke("check_for_update"),
+  /** Downloads, checks, installs the new version and restarts. Refused during a run. */
+  installUpdate: (): Promise<void> => invoke("install_update"),
   /** The Connector plugin version bundled with this app. */
   bundledConnectorVersion: (): Promise<string> => invoke("bundled_connector_version"),
   /** Updates a site's Connector plugin to the bundled version, over the connector itself. */
@@ -538,4 +554,6 @@ export const events = {
   onRunFinished: (handler: (run: Run) => void) => on("run:finished", handler),
   /** The user tried to close the window while a run was in progress. */
   onCloseRequested: (handler: () => void) => on<null>("app:close-requested", handler),
+  /** Download progress while a new FleetPress version is being installed. */
+  onUpdateProgress: (handler: (progress: UpdateProgress) => void) => on("update:progress", handler),
 };

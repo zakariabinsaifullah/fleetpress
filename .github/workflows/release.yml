@@ -102,7 +102,10 @@ jobs:
               { echo "$name<<$delimiter"; echo "$value"; echo "$delimiter"; } >> "$GITHUB_ENV"
             fi
           done
-          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            # Signed update files (.app.tar.gz, .msi/.exe, .AppImage with .sig) for the updater.
+            echo "UPDATER_ARGS=--config src-tauri/tauri.updater.conf.json" >> "$GITHUB_ENV"
+          else
             echo "::warning::No updater key: installers are built, but this release cannot update older installs."
           fi
 
@@ -111,6 +114,10 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Baked into the app (src-tauri/src/updates.rs): where to look for new versions,
+          # and the public key their files must be signed with (a repository variable).
+          FLEETPRESS_UPDATE_URL: https://github.com/${{ github.repository }}/releases/latest/download/latest.json
+          FLEETPRESS_UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
         with:
           tagName: ${{ github.ref_name }}
           releaseName: FleetPress ${{ github.ref_name }}
@@ -118,7 +125,7 @@ jobs:
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true
-          args: ${{ matrix.args }}
+          args: ${{ matrix.args }} ${{ env.UPDATER_ARGS }}
 
       # The connector plugin is also released on its own, for sites set up by hand.
       - name: Attach the connector plugin zip

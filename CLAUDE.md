@@ -52,6 +52,7 @@ Run `cargo clippy`, `cargo test`, `pnpm lint`, `pnpm typecheck` before every com
   sqlx (sqlite, runtime-tokio, migrate), russh (SSH client + Ed25519 key generation),
   reqwest (rustls), keyring (OS keychain; enable the apple/windows/secret-service features),
   ed25519-dalek + sha2 + base64 (connector request signing), uuid, time/chrono, shell-escape.
+- **Self-update (Phase 7.4):** `tauri-plugin-updater`, used from Rust only; the release address and public key are set at build time by CI.
 - **MCP sidecar (Phase 8):** separate crate `crates/fleetpress-mcp` using `rmcp` (official Rust MCP SDK), bundled via Tauri `externalBin`.
 - **Connector plugin:** PHP 7.4+, WordPress 6.3+, no Composer runtime deps. Uses WP's bundled sodium (`sodium_crypto_sign_verify_detached`).
 - **Storage:** local SQLite file in the app data dir. No server, no cloud database.

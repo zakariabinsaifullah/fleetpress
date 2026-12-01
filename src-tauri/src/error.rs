@@ -115,6 +115,8 @@ pub mod code {
     pub const CSV_MISSING_COLUMNS: &str = "csv_missing_columns";
     pub const CSV_TOO_LARGE: &str = "csv_too_large";
     pub const INVALID_EXPORT_FILE: &str = "invalid_export_file";
+    pub const APP_UPDATE_FAILED: &str = "app_update_failed";
+    pub const RUN_IN_PROGRESS: &str = "run_in_progress";
 
     pub const SSH_NOT_CONFIGURED: &str = "ssh_not_configured";
     pub const SSH_AUTH_FAILED: &str = "ssh_auth_failed";
@@ -185,6 +187,8 @@ pub mod code {
         CSV_MISSING_COLUMNS,
         CSV_TOO_LARGE,
         INVALID_EXPORT_FILE,
+        APP_UPDATE_FAILED,
+        RUN_IN_PROGRESS,
         SSH_NOT_CONFIGURED,
         SSH_AUTH_FAILED,
         SSH_PASSWORD_REJECTED,

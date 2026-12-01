@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { Mono } from "@/components/Mono";
 import { api } from "@/lib/api";
 
+import { AppUpdate } from "./AppUpdate";
+
 /** SPDX identifier of the app's licence; the same in every language. */
 const LICENCE = "GPL-3.0-or-later";
 
@@ -28,6 +30,7 @@ export function AboutPanel() {
         </dd>
       </dl>
       <p className="mt-3 text-sm text-muted-foreground">{t("settings.about.description")}</p>
+      <AppUpdate />
     </section>
   );
 }

@@ -43,9 +43,14 @@ losing it means existing installs can no longer update themselves.
 pnpm tauri signer generate -w ~/.tauri/fleetpress.key
 ```
 
-- Put the **public** key in `src-tauri/tauri.conf.json` → `plugins.updater.pubkey` and commit it.
-- Add the **private** key file's contents as the secret `TAURI_SIGNING_PRIVATE_KEY`, and its
-  password as `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Never commit the private key.
+- Add the **public** key (the contents of `~/.tauri/fleetpress.key.pub`) as the repository
+  **variable** `TAURI_UPDATER_PUBKEY`. CI builds it into the app with the release address;
+  local builds have neither and say "This build cannot update itself".
+- Add the **private** key file's contents as the **secret** `TAURI_SIGNING_PRIVATE_KEY`, and
+  its password as `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Never commit the private key.
+- Installed apps check `https://github.com/<owner>/<repo>/releases/latest/download/latest.json`.
+  The first release with the key cannot update older installs that were built without it;
+  those users download it once by hand.
 
 ## Connector plugin
 
