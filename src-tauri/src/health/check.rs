@@ -113,6 +113,22 @@ pub async fn check_page(url: &str, required: bool) -> PageCheck {
     }
 }
 
+/// When an https site's certificate expires, from one request to its home page.
+async fn certificate_expiry(url: &str) -> Option<String> {
+    if !url.starts_with("https://") {
+        return None;
+    }
+    let client = reqwest::Client::builder()
+        .timeout(TIMEOUT)
+        .tls_info(true)
+        .user_agent(concat!("FleetPress/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .ok()?;
+    let response = client.head(url).send().await.ok()?;
+    let info = response.extensions().get::<reqwest::tls::TlsInfo>()?;
+    super::cert::not_after(info.peer_certificate()?)
+}
+
 fn home_of(site: &Site) -> String {
     format!("{}/", site.url.trim_end_matches('/'))
 }
@@ -132,7 +148,9 @@ impl HealthChecker for HttpHealth {
             )
             .await,
         );
-        HealthReport::from_pages(pages, clock::now())
+        let mut report = HealthReport::from_pages(pages, clock::now());
+        report.certificate_expires_at = certificate_expiry(&home_of(site)).await;
+        report
     }
 
     async fn quick(&self, site: &Site) -> HealthReport {

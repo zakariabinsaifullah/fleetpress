@@ -11,6 +11,7 @@ import { LoadingBlocks } from "@/components/Skeleton";
 import { Stat, StatStrip } from "@/components/StatStrip";
 import { Button } from "@/components/ui/button";
 import { attentionReason, summarize } from "@/features/dashboard/summary";
+import { WatchPanel } from "@/features/dashboard/WatchPanel";
 import { offerSetup } from "@/features/onboarding/setup";
 import { useActiveRun, useRuns, useStartRun } from "@/features/runs/queries";
 import type { InstallPreset } from "@/features/runs/RunSetup";
@@ -195,6 +196,7 @@ export function DashboardPage() {
               )}
             </Card>
           </div>
+          <WatchPanel sites={all} busy={Boolean(active.data)} />
         </>
       )}
     </>

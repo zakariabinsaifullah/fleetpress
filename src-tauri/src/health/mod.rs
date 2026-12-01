@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::db::sites::Site;
 
+pub mod cert;
 pub use check::HttpHealth;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -159,6 +160,9 @@ pub struct HealthReport {
     pub reasons: Vec<Reason>,
     pub pages: Vec<PageCheck>,
     pub checked_at: String,
+    /// When the site's TLS certificate expires (full checks of https sites only).
+    #[serde(default)]
+    pub certificate_expires_at: Option<String>,
 }
 
 impl HealthReport {
@@ -170,6 +174,7 @@ impl HealthReport {
             reasons,
             pages,
             checked_at,
+            certificate_expires_at: None,
         }
     }
 

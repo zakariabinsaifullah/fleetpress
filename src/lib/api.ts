@@ -378,6 +378,8 @@ export interface HealthReport {
   reasons: { code: HealthReasonCode; url: string }[];
   pages: PageCheck[];
   checkedAt: string;
+  /** When the site's TLS certificate expires (https sites, full checks). */
+  certificateExpiresAt?: string | null;
 }
 
 /** Mirrors `runner::ChangeKind`. */

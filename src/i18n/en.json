@@ -85,7 +85,19 @@
     "lastRun": "Last check or update",
     "noRuns": "No checks yet. Press “Check all sites” to run the first one.",
     "empty": "Add your first WordPress site to see its health here.",
-    "addSite": "Add a site"
+    "addSite": "Add a site",
+    "watch": {
+      "title": "Keep an eye on",
+      "certificates_one": "{{count}} security certificate expires soon",
+      "certificates_other": "{{count}} security certificates expire soon",
+      "expiresIn_one": "expires in {{count}} day",
+      "expiresIn_other": "expires in {{count}} days",
+      "expired": "expired on {{date}}",
+      "stale_one": "{{count}} site has not been checked for over {{days}} days.",
+      "stale_other": "{{count}} sites have not been checked for over {{days}} days.",
+      "checkThem_one": "Check it now",
+      "checkThem_other": "Check them now"
+    }
   },
   "settings": {
     "title": "Settings",
