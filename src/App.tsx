@@ -8,6 +8,7 @@ import { DashboardPage } from "@/app/pages/DashboardPage";
 import { HelpPage } from "@/app/pages/HelpPage";
 import { ImportSitesPage } from "@/app/pages/ImportSitesPage";
 import { RunDetailPage } from "@/app/pages/RunDetailPage";
+import { PluginsPage } from "@/app/pages/PluginsPage";
 import { RunsPage } from "@/app/pages/RunsPage";
 import { SettingsPage } from "@/app/pages/SettingsPage";
 import { SiteDetailPage } from "@/app/pages/SiteDetailPage";
@@ -39,6 +40,7 @@ export default function App() {
               <Route path="sites/import" element={<ImportSitesPage />} />
               <Route path="sites/:id" element={<SiteDetailPage />} />
               <Route path="sites/:id/connect" element={<ConnectSitePage />} />
+              <Route path="plugins" element={<PluginsPage />} />
               <Route path="runs" element={<RunsPage />} />
               <Route path="runs/:id" element={<RunDetailPage />} />
               <Route path="settings" element={<SettingsPage />} />

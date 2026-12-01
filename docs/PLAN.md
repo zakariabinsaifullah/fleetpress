@@ -25,7 +25,7 @@
 | 7 | Packaging and release (v1.0) | 5 / 8 | In progress | 7.2, 7.3 wait on GitHub; 7.4 next |
 | 8 | AI with Claude (v1.1) | 7 / 8 | Built; 8.7 waits on a check by hand | |
 | 9 | Later options | not counted | Backlog | |
-| 10 | Fleet features (after Phase 8) | 2 / 10 | In progress | |
+| 10 | Fleet features (after Phase 8) | 3 / 10 | In progress | |
 
 **Current task:** finish Phase 6: allow FleetPress notifications and see one (6.5); run the Backups live test once the docker sites are back (6.7); the beginner test and keyboard check (phase exit). Then 7.1. Open from earlier phases: PHPCS for 4.2.12, a click-through of the plugin wizard in the real app.
 
@@ -649,7 +649,7 @@ Order chosen on 2026-12-01: 10.1, 10.2, 10.5, 10.8, 10.6, 10.9, 10.3, 10.7, 10.1
   - Accept: Settings has "Check all sites every day at HH:MM" (off by default); while FleetPress runs (window open or hidden to the tray), the check starts at that time if no run is active, and a notification appears only when a site fails or needs attention. The schedule logic (next time, missed-while-asleep) is unit-tested.
 - [ ] **10.4 Security alerts**: flag installed plugin and theme versions with known vulnerabilities, from a public vulnerability feed, and offer the fixing update.
   - Accept: after a check, each installed plugin/theme version is looked up in a public vulnerability database (cached per version for a day); vulnerable ones are flagged on the site and dashboard with the fixing version when known; the lookup sends only slugs and versions, is listed in PRIVACY.md, and can be switched off.
-- [ ] **10.5 Fleet-wide plugin search**: "which sites run plugin X older than version Y?", with one click to update them.
+- [x] **10.5 Fleet-wide plugin search**: "which sites run plugin X older than version Y?", with one click to update them.
   - Accept: a Plugins page lists every plugin and theme across all sites from stored inventories, filterable by name and "older than version"; selecting the result opens the run form with those sites ticked. The search/filter is unit-tested.
 - [ ] **10.6 Safer rollouts**: update a chosen test site first, then the rest; optionally wait N days after a release before installing it.
   - Accept: a site can be marked "test site"; with "Test site first" ticked, the run updates test sites first and stops before the others if any test site fails or rolls back (runner test); optional "only updates released at least N days ago" skips newer versions with a clear reason.

@@ -14,7 +14,8 @@
     "attention_one": "{{count}} site needs attention",
     "attention_other": "{{count}} sites need attention",
     "running": "Run in progress",
-    "runningOpen": "See progress"
+    "runningOpen": "See progress",
+    "plugins": "Plugins"
   },
   "pages": {
     "dashboard": {
@@ -1652,5 +1653,21 @@
       "ok": "Used {{name}}",
       "failed": "{{name}} did not work"
     }
+  },
+  "plugins": {
+    "title": "Plugins",
+    "description": "Every plugin and theme across your sites, from each site's last check.",
+    "search": "Find a plugin or theme",
+    "olderThan": "Older than version…",
+    "updatesOnly": "Only with an update waiting",
+    "none": "Nothing matches. Check your sites first to list what they run.",
+    "kind": {
+      "plugin": "Plugin",
+      "theme": "Theme"
+    },
+    "updateSites_one": "Update on {{count}} site…",
+    "updateSites_other": "Update on {{count}} sites…",
+    "toVersion": "→ {{version}}",
+    "inactive": "inactive"
   }
 }
