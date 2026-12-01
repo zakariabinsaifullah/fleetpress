@@ -7,11 +7,13 @@ import { EmptyState } from "@/components/EmptyState";
 import { ErrorNote } from "@/components/ErrorNote";
 import { PageHeader } from "@/components/PageHeader";
 import { Panel } from "@/components/Panel";
+import { LoadingBlocks } from "@/components/Skeleton";
 import { Stat, StatStrip } from "@/components/StatStrip";
 import { Button } from "@/components/ui/button";
 import { attentionReason, summarize } from "@/features/dashboard/summary";
 import { offerSetup } from "@/features/onboarding/setup";
 import { useActiveRun, useRuns, useStartRun } from "@/features/runs/queries";
+import type { InstallPreset } from "@/features/runs/RunSetup";
 import { FIRST_OPTIONS, pick } from "@/features/runs/selection";
 import { StatusBadge } from "@/features/runs/StatusBadge";
 import type { HealthLevel } from "@/features/sites/filter";
@@ -97,7 +99,7 @@ export function DashboardPage() {
           <>
             {summary.updates > 0 ? (
               <Button variant="outline" asChild>
-                <Link to="/runs">
+                <Link to="/runs" state={{ install: true } satisfies InstallPreset}>
                   {t("dashboard.installUpdates")}
                   <ArrowRight aria-hidden="true" />
                 </Link>
@@ -119,76 +121,82 @@ export function DashboardPage() {
       {error ? <ErrorNote error={error} /> : null}
       {start.error ? <ErrorNote error={start.error} /> : null}
 
-      <StatStrip className="mb-4">
-        {HEALTH_ORDER.map((level) => (
-          <Stat
-            key={level}
-            label={t(`sites.health.${level}`)}
-            dot={HEALTH_TONE[level]}
-            value={summary.health[level]}
-            className={
-              summary.health[level] > 0 && level !== "ok" && level !== "unknown" ? TILE_TINT[level] : undefined
-            }
-          />
-        ))}
-        <Stat
-          label={t("dashboard.updates")}
-          value={summary.updates}
-          caption={
-            summary.updates > 0
-              ? t("dashboard.updatesAcross", { count: summary.sitesWithUpdates, updates: summary.updates })
-              : t("dashboard.upToDate")
-          }
-        />
-      </StatStrip>
+      {sites.isPending ? (
+        <LoadingBlocks />
+      ) : (
+        <>
+          <StatStrip className="mb-4">
+            {HEALTH_ORDER.map((level) => (
+              <Stat
+                key={level}
+                label={t(`sites.health.${level}`)}
+                dot={HEALTH_TONE[level]}
+                value={summary.health[level]}
+                className={
+                  summary.health[level] > 0 && level !== "ok" && level !== "unknown" ? TILE_TINT[level] : undefined
+                }
+              />
+            ))}
+            <Stat
+              label={t("dashboard.updates")}
+              value={summary.updates}
+              caption={
+                summary.updates > 0
+                  ? t("dashboard.updatesAcross", { count: summary.sitesWithUpdates, updates: summary.updates })
+                  : t("dashboard.upToDate")
+              }
+            />
+          </StatStrip>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card title={t("dashboard.attention")}>
-          {summary.attention.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("dashboard.noAttention")}</p>
-          ) : (
-            <ul className="divide-y">
-              {summary.attention.map((site) => (
-                <li key={site.id}>
-                  <Link
-                    to={`/sites/${site.id}`}
-                    className="flex items-center justify-between gap-3 rounded-sm py-2 text-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium">{site.name}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {t(`dashboard.reason.${attentionReason(site) ?? "warn"}`)}
-                      </span>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card title={t("dashboard.attention")}>
+              {summary.attention.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t("dashboard.noAttention")}</p>
+              ) : (
+                <ul className="divide-y">
+                  {summary.attention.map((site) => (
+                    <li key={site.id}>
+                      <Link
+                        to={`/sites/${site.id}`}
+                        className="flex items-center justify-between gap-3 rounded-sm py-2 text-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">{site.name}</span>
+                          <span className="block text-xs text-muted-foreground">
+                            {t(`dashboard.reason.${attentionReason(site) ?? "warn"}`)}
+                          </span>
+                        </span>
+                        <HealthLabel site={site} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+
+            <Card title={t("dashboard.lastRun")}>
+              {lastRun ? (
+                <Link
+                  to={`/runs/${lastRun.id}`}
+                  className="flex items-center justify-between gap-3 rounded-sm text-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-medium">{t(`runs.kind.${lastRun.kind}`)}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {formatDateTime(lastRun.startedAt ?? lastRun.createdAt, i18n.language)}
+                      {" · "}
+                      {t("runs.history.sites", { count: lastRun.siteNames.length })}
                     </span>
-                    <HealthLabel site={site} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card title={t("dashboard.lastRun")}>
-          {lastRun ? (
-            <Link
-              to={`/runs/${lastRun.id}`}
-              className="flex items-center justify-between gap-3 rounded-sm text-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <span className="min-w-0">
-                <span className="block font-medium">{t(`runs.kind.${lastRun.kind}`)}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {formatDateTime(lastRun.startedAt ?? lastRun.createdAt, i18n.language)}
-                  {" · "}
-                  {t("runs.history.sites", { count: lastRun.siteNames.length })}
-                </span>
-              </span>
-              <StatusBadge status={lastRun.status} />
-            </Link>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("dashboard.noRuns")}</p>
-          )}
-        </Card>
-      </div>
+                  </span>
+                  <StatusBadge status={lastRun.status} />
+                </Link>
+              ) : (
+                <p className="text-sm text-muted-foreground">{t("dashboard.noRuns")}</p>
+              )}
+            </Card>
+          </div>
+        </>
+      )}
     </>
   );
 }

@@ -141,6 +141,8 @@ impl RunManager {
         let manager = Arc::clone(self);
         let run_id = run.id.clone();
         tokio::spawn(async move {
+            let db = deps.db.clone();
+            let events = Arc::clone(&deps.events);
             let runner = Runner {
                 db: deps.db,
                 connections: deps.connections,
@@ -149,12 +151,23 @@ impl RunManager {
                 stop,
                 timing: Timing::default(),
             };
-            if let Err(error) = runner.run(&run_id).await {
-                tracing::error!(run_id, code = error.code(), detail = ?error, "the run ended with an internal error");
+            // The run works in its own task, so even a panic inside it comes back here as
+            // an error and the slot below is always freed for the next run.
+            let worker = {
+                let run_id = run_id.clone();
+                tokio::spawn(async move { runner.run(&run_id).await })
+            };
+            let failure = match worker.await {
+                Ok(Ok(_)) => None,
+                Ok(Err(error)) => Some(format!("{}: {error:?}", error.code())),
+                Err(panic) => Some(format!("panic: {panic}")),
+            };
+            if let Some(detail) = failure {
+                tracing::error!(run_id, detail, "the run ended with an internal error");
                 // Leave nothing "running" behind: the same clean-up as after a crash.
-                let _ = db::recovery::recover_interrupted_runs(&runner.db).await;
-                if let Ok(run) = runs::get(&runner.db, &run_id).await {
-                    runner.events.finished(&run);
+                let _ = db::recovery::recover_interrupted_runs(&db).await;
+                if let Ok(run) = runs::get(&db, &run_id).await {
+                    events.finished(&run);
                 }
             }
             *manager.lock() = None;

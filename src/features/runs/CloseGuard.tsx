@@ -9,6 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { ErrorNote } from "@/components/ErrorNote";
 import { Button } from "@/components/ui/button";
 import { api, events } from "@/lib/api";
 
@@ -20,6 +21,7 @@ export function CloseGuard() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [failure, setFailure] = useState<unknown>(null);
 
   useEffect(() => {
     const subscription = events.onCloseRequested(() => setOpen(true));
@@ -33,6 +35,7 @@ export function CloseGuard() {
           <AlertDialogTitle>{t("runs.close.title")}</AlertDialogTitle>
           <AlertDialogDescription>{closing ? t("runs.close.closing") : t("runs.close.message")}</AlertDialogDescription>
         </AlertDialogHeader>
+        {failure ? <ErrorNote error={failure} /> : null}
         <AlertDialogFooter>
           <Button variant="outline" disabled={closing} onClick={() => setOpen(false)}>
             {t("runs.close.keep")}
@@ -41,7 +44,13 @@ export function CloseGuard() {
             disabled={closing}
             onClick={() => {
               setClosing(true);
-              void api.stopRunAndQuit();
+              setFailure(null);
+              // If stopping fails, say so and let the user choose again instead of
+              // leaving the dialog stuck on "closing".
+              api.stopRunAndQuit().catch((error: unknown) => {
+                setFailure(error);
+                setClosing(false);
+              });
             }}
           >
             {t("runs.close.stopAndQuit")}

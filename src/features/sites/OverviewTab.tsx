@@ -10,6 +10,7 @@ import { Panel } from "@/components/Panel";
 import { Stat, StatStrip } from "@/components/StatStrip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { InstallPreset } from "@/features/runs/RunSetup";
 import { useActiveRun, useStartRun } from "@/features/runs/queries";
 import { FIRST_OPTIONS } from "@/features/runs/selection";
 import { useSettings } from "@/features/settings/useSettings";
@@ -169,7 +170,9 @@ export function OverviewTab({ site, onOpenTab }: { site: Site; onOpenTab: (tab: 
             action={
               site.updatesCount > 0 ? (
                 <Button size="sm" variant="outline" asChild>
-                  <Link to="/runs">{t("siteDetail.quick.install")}</Link>
+                  <Link to="/runs" state={{ install: true, siteIds: [site.id] } satisfies InstallPreset}>
+                    {t("siteDetail.quick.install")}
+                  </Link>
                 </Button>
               ) : (
                 <Button

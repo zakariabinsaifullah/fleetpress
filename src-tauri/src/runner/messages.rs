@@ -49,6 +49,7 @@ pub mod key {
         CORE_BACKUP_FAILED = "coreBackupFailed",
         CORE_UPDATING = "coreUpdating",
         CORE_UPDATED = "coreUpdated",
+        CORE_ALREADY_CURRENT = "coreAlreadyCurrent",
         CORE_FAILED = "coreFailed",
         CORE_BROKE = "coreBroke",
         BACKUP_START = "backupStart",

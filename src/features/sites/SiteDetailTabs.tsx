@@ -75,11 +75,16 @@ export function HistoryTab({ site }: { site: Site }) {
   return (
     <ul className="divide-y rounded-xl border">
       {history.data.map((run) => (
-        <li key={run.runId} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-          <span>
-            {run.startedAt ? formatDateTime(run.startedAt, i18n.language) : t("siteDetail.history.notStarted")}
-          </span>
-          <Badge variant="secondary">{t(`siteDetail.runStatus.${run.status}`)}</Badge>
+        <li key={run.runId}>
+          <Link
+            to={`/runs/${run.runId}`}
+            className="flex items-center justify-between gap-4 px-4 py-3 text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <span>
+              {run.startedAt ? formatDateTime(run.startedAt, i18n.language) : t("siteDetail.history.notStarted")}
+            </span>
+            <Badge variant="secondary">{t(`siteDetail.runStatus.${run.status}`)}</Badge>
+          </Link>
         </li>
       ))}
     </ul>

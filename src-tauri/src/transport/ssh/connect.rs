@@ -50,13 +50,28 @@ pub async fn open_session(
     SshSession::connect(&target, &SshAuth::Key(key), trusted.as_deref()).await
 }
 
+/// A site's open connection, if any, behind its own lock.
+type Slot = Arc<Mutex<Option<Arc<SshSession>>>>;
+
 /// Open connections, one per site, reused between commands.
 #[derive(Default)]
 pub struct SshPool {
-    sessions: Mutex<HashMap<String, Arc<SshSession>>>,
+    /// One slot per site. The map's lock is held only to find a slot; opening a
+    /// connection holds that site's slot alone, so a slow server never holds up others.
+    sessions: Mutex<HashMap<String, Slot>>,
 }
 
 impl SshPool {
+    async fn slot(&self, site_id: &str) -> Slot {
+        Arc::clone(
+            self.sessions
+                .lock()
+                .await
+                .entry(site_id.to_owned())
+                .or_default(),
+        )
+    }
+
     /// The site's open connection, or a new one if there is none or it has dropped.
     pub async fn session(
         &self,
@@ -64,20 +79,24 @@ impl SshPool {
         secrets: &dyn SecretStore,
         site: &Site,
     ) -> AppResult<Arc<SshSession>> {
-        let mut sessions = self.sessions.lock().await;
-        if let Some(existing) = sessions.get(&site.id)
+        let slot = self.slot(&site.id).await;
+        let mut current = slot.lock().await;
+        if let Some(existing) = current.as_ref()
             && !existing.is_closed()
         {
             return Ok(Arc::clone(existing));
         }
         let session = Arc::new(open_session(db, secrets, site).await?);
-        sessions.insert(site.id.clone(), Arc::clone(&session));
+        *current = Some(Arc::clone(&session));
         Ok(session)
     }
 
     /// Closes and forgets a site's connection, for example after its details change.
     pub async fn forget(&self, site_id: &str) {
-        if let Some(session) = self.sessions.lock().await.remove(site_id) {
+        let slot = self.sessions.lock().await.remove(site_id);
+        if let Some(slot) = slot
+            && let Some(session) = slot.lock().await.take()
+        {
             session.close().await;
         }
     }

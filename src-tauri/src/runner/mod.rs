@@ -162,6 +162,9 @@ impl Runner {
         line: Line<'_>,
     ) -> AppResult<()> {
         let message = messages::english(line.key, &line.params);
+        // Raw server output can carry passwords or keys (a plugin printing its settings,
+        // a URL with a token): clean it before it is stored or shown.
+        let detail = line.detail.as_deref().map(crate::logging::redact);
         let log = run_logs::append(
             &self.db,
             NewRunLog {
@@ -170,7 +173,7 @@ impl Runner {
                 level: line.level,
                 step: Some(line.step),
                 message: &message,
-                detail: line.detail.as_deref(),
+                detail: detail.as_deref(),
                 key: Some(line.key),
                 params: Some(&line.params),
             },

@@ -186,25 +186,36 @@ impl SshSession {
                 Ok(Ok(handle)) => handle,
             };
 
-        let logged_in = match auth {
-            SshAuth::Key(key) => {
-                let hash = handle
-                    .best_supported_rsa_hash()
-                    .await
-                    .map_err(|error| errors::connect_failed(&error))?
-                    .flatten();
-                handle
-                    .authenticate_publickey(
-                        &target.user,
-                        PrivateKeyWithHashAlg::new(Arc::clone(key), hash),
-                    )
-                    .await
-                    .map_err(|error| errors::connect_failed(&error))?
-                    .success()
+        // A server that accepts the connection but never answers the login must not hold
+        // up the app (or the site's connection slot) for ever.
+        let login = async {
+            Ok::<bool, AppError>(match auth {
+                SshAuth::Key(key) => {
+                    let hash = handle
+                        .best_supported_rsa_hash()
+                        .await
+                        .map_err(|error| errors::connect_failed(&error))?
+                        .flatten();
+                    handle
+                        .authenticate_publickey(
+                            &target.user,
+                            PrivateKeyWithHashAlg::new(Arc::clone(key), hash),
+                        )
+                        .await
+                        .map_err(|error| errors::connect_failed(&error))?
+                        .success()
+                }
+                SshAuth::Password(password) => {
+                    password_login(&mut handle, &target.user, password).await?
+                }
+            })
+        };
+        let logged_in = match timeout(CONNECT_TIMEOUT, login).await {
+            Err(_) => {
+                let _ = handle.disconnect(Disconnect::ByApplication, "", "en").await;
+                return Err(errors::timeout());
             }
-            SshAuth::Password(password) => {
-                password_login(&mut handle, &target.user, password).await?
-            }
+            Ok(outcome) => outcome?,
         };
         if !logged_in {
             let _ = handle.disconnect(Disconnect::ByApplication, "", "en").await;

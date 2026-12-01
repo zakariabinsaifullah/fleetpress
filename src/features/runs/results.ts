@@ -68,7 +68,7 @@ export function changeName(change: Change, t: Translate): string {
 }
 
 const FAILED_REASONS = ["update_failed", "backup_failed", "broke_site", "rollback_failed"];
-const SKIPPED_REASONS = ["no_db_backup", "backup_failed"];
+const SKIPPED_REASONS = ["no_db_backup", "backup_failed", "already_current"];
 
 /** One change in a sentence, for the results list and the report. */
 export function changeText(change: Change, t: Translate): string {

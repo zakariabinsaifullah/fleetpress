@@ -22,13 +22,18 @@ export function ConnectPlugin({ site: initial }: { site: Site }) {
   const [step, setStep] = useState<Step>(initial.connectorVersion ? "code" : "install");
   const [code, setCode] = useState("");
   const [report, setReport] = useState<ConnectionReport | null>(null);
+  // The code works once. After it was accepted, a failed test is retried without it.
+  const [paired, setPaired] = useState(false);
   const current = STEPS.indexOf(step);
 
   const save = useMutation({ mutationFn: api.saveConnectorPlugin });
   const open = useMutation({ mutationFn: (page: AdminPage) => api.openSiteAdmin(site.id, page) });
   const pair = useMutation({
     mutationFn: async (typed: string) => {
-      await api.connectorPair(site.id, typed);
+      if (!paired) {
+        await api.connectorPair(site.id, typed);
+        setPaired(true);
+      }
       const tested = await api.testSiteConnection(site.id);
       // The updates list is a bonus: a failure there must not undo a working connection.
       const connected = await api.refreshSiteInventory(site.id).catch(() => api.getSite(site.id));
@@ -118,7 +123,13 @@ export function ConnectPlugin({ site: initial }: { site: Site }) {
               {t("connect.plugin.code.openTools")}
             </Button>
           </div>
-          <div className="max-w-xs">
+          {paired ? (
+            <p role="status" className="flex items-start gap-2 text-sm">
+              <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+              {t("connect.plugin.code.pairedTestFailed")}
+            </p>
+          ) : null}
+          <div className={paired ? "hidden" : "max-w-xs"}>
             <Field
               label={t("connect.plugin.code.label")}
               hint={t("connect.plugin.code.hint")}
@@ -143,8 +154,8 @@ export function ConnectPlugin({ site: initial }: { site: Site }) {
             <Button type="button" variant="outline" onClick={() => setStep("install")}>
               {t("common.back")}
             </Button>
-            <Button type="submit" disabled={pair.isPending || code.trim() === ""}>
-              {t("connect.plugin.code.submit")}
+            <Button type="submit" disabled={pair.isPending || (!paired && code.trim() === "")}>
+              {paired ? t("connect.plugin.code.testAgain") : t("connect.plugin.code.submit")}
             </Button>
           </div>
         </form>

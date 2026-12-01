@@ -31,7 +31,7 @@ export function useStartRun() {
     mutationFn: ({ siteIds, options }: { siteIds: string[]; options: RunOptions }) => api.startRun(siteIds, options),
     onSuccess: (run) => {
       queryClient.setQueryData(ACTIVE_RUN_KEY, run.id);
-      void queryClient.invalidateQueries({ queryKey: RUNS_KEY, exact: true });
+      void queryClient.invalidateQueries({ queryKey: [...RUNS_KEY, "list"] });
     },
     // Another run may have started meanwhile: look again.
     onError: () => void queryClient.invalidateQueries({ queryKey: ACTIVE_RUN_KEY }),

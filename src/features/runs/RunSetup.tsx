@@ -1,7 +1,7 @@
 import { TriangleAlert } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import { ErrorNote } from "@/components/ErrorNote";
 import { Badge } from "@/components/ui/badge";
@@ -52,13 +52,37 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Pick sites and what to do, then start. Not shown while another run is in progress. */
+/**
+ * What an "Install updates" button asks for when it opens this page: install mode, with
+ * the given sites (or every site with updates) ticked. The user still presses Start.
+ */
+export interface InstallPreset {
+  install: true;
+  siteIds?: string[];
+}
+
+function presetOf(state: unknown): InstallPreset | null {
+  if (typeof state !== "object" || state === null || !("install" in state) || state.install !== true) {
+    return null;
+  }
+  const ids = "siteIds" in state && Array.isArray(state.siteIds) ? state.siteIds : undefined;
+  return { install: true, siteIds: ids?.filter((id): id is string => typeof id === "string") };
+}
+
 export function RunSetup({ sites }: { sites: Site[] }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const preset = presetOf(useLocation().state);
   const settings = useSettings();
   const start = useStartRun();
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [options, setOptions] = useState<RunOptions>(loadOptions);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() =>
+    preset
+      ? new Set(pick(sites, (site) => (preset.siteIds ? preset.siteIds.includes(site.id) : site.updatesCount > 0)))
+      : new Set(),
+  );
+  const [options, setOptions] = useState<RunOptions>(() =>
+    preset ? { ...loadOptions(), checkOnly: false } : loadOptions(),
+  );
   const tags = tagsOf(sites);
   const coreOff = settings.data?.coreUpdatePolicy === "none";
 

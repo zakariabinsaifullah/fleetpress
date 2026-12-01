@@ -452,10 +452,12 @@ impl<'a> SiteRun<'a> {
             .changes
             .iter()
             .any(|change| matches!(change.outcome, Outcome::Failed | Outcome::RolledBack));
-        Ok(if self.stopped {
-            RunStatus::Stopped
-        } else if failing {
+        // A site left failing is reported as failing even when Stop was pressed: that is
+        // what the user must act on.
+        Ok(if failing {
             RunStatus::Failed
+        } else if self.stopped {
+            RunStatus::Stopped
         } else if had_trouble {
             RunStatus::Partial
         } else {
@@ -638,8 +640,13 @@ impl<'a> SiteRun<'a> {
         self.step("core").await?;
         self.log(LogLevel::Info, "core", key::CORE_UPDATING, names.clone())
             .await?;
+        let mut already_current = false;
         let updated = match connection.update_core(self.policy, &backup).await {
-            Ok(result) if result.success => true,
+            Ok(result) if result.success => {
+                // "Success" with the same version before and after: nothing was installed.
+                already_current = result.from.is_some() && result.from == result.to;
+                true
+            }
             Ok(result) => {
                 self.log_detail(
                     LogLevel::Error,
@@ -690,6 +697,15 @@ impl<'a> SiteRun<'a> {
             self.log(LogLevel::Error, "core", key::CORE_BROKE, json!({}))
                 .await?;
             push(self, Outcome::Failed, Some("broke_site"), Some(&backup));
+        } else if already_current {
+            self.log(LogLevel::Info, "core", key::CORE_ALREADY_CURRENT, names)
+                .await?;
+            push(
+                self,
+                Outcome::Skipped,
+                Some("already_current"),
+                Some(&backup),
+            );
         } else {
             self.log(LogLevel::Success, "core", key::CORE_UPDATED, names)
                 .await?;

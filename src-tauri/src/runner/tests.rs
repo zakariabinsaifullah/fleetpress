@@ -43,6 +43,8 @@ enum Behaviour {
     LostAnswerNothingInstalled,
     /// Reports failure, but leaves the site not loading (a half-applied core update).
     FailsAndBreaks,
+    /// Reports success, but the version did not change (it was already current).
+    AlreadyCurrent,
 }
 
 struct World {
@@ -178,14 +180,14 @@ impl World {
             success,
             rolled_back,
             message: String::new(),
-            detail: Some("server said things".into()),
+            detail: Some("server said things password=hunter2".into()),
         };
         match behaviour {
             Behaviour::Works => {
                 self.set_version(slug, &to, true);
                 Ok(result(true, false))
             }
-            Behaviour::Fails => Ok(result(false, false)),
+            Behaviour::Fails | Behaviour::AlreadyCurrent => Ok(result(false, false)),
             Behaviour::FailsAndBreaks => {
                 self.broken.store(true, Ordering::SeqCst);
                 Ok(result(false, false))
@@ -301,12 +303,16 @@ impl SiteConnection for FakeConnection {
             .unwrap_or(Behaviour::Works);
         let mut inventory = self.0.inventory.lock().expect("lock");
         let from = inventory.core.version.clone();
-        let to = inventory
-            .core
-            .minor_update_version
-            .clone()
-            .or(inventory.core.update_version.clone())
-            .unwrap_or_default();
+        let to = if behaviour == Behaviour::AlreadyCurrent {
+            from.clone()
+        } else {
+            inventory
+                .core
+                .minor_update_version
+                .clone()
+                .or(inventory.core.update_version.clone())
+                .unwrap_or_default()
+        };
         let installed = !matches!(behaviour, Behaviour::Fails | Behaviour::FailsAndBreaks);
         if installed {
             inventory.core.version = to.clone();
@@ -962,8 +968,8 @@ async fn an_update_that_reports_failure_changes_nothing_and_the_rest_continues()
         .expect("logged");
     assert_eq!(
         failure.detail.as_deref(),
-        Some("server said things"),
-        "the server's words are kept as technical detail"
+        Some("server said things password=[REDACTED]"),
+        "the server's words are kept as technical detail, without secrets"
     );
     assert_eq!(
         failure.message,
@@ -1878,5 +1884,55 @@ async fn a_failed_wordpress_update_that_left_the_site_fine_carries_on_with_plugi
             Outcome::Failed,
             Some("update_failed".to_owned())
         )
+    );
+}
+
+#[tokio::test]
+async fn a_site_left_broken_is_reported_failing_even_when_stop_was_pressed() {
+    let harness = Harness::new(&["Shop"], with_core_update).await;
+    harness.world("Shop").set("core", Behaviour::Breaks);
+    *harness.world("Shop").stop_on.lock().expect("lock") = Some("update_core".into());
+    let (_, rows) = harness.run(EVERYTHING).await;
+    assert_eq!(rows[0].status, RunStatus::Failed);
+}
+
+#[tokio::test]
+async fn wordpress_that_was_already_current_is_not_counted_as_updated() {
+    let harness = Harness::new(&["Shop"], with_core_update).await;
+    harness.world("Shop").set("core", Behaviour::AlreadyCurrent);
+    let (_, rows) = harness.run(EVERYTHING).await;
+    assert_eq!(
+        changes(&rows[0])[0],
+        (
+            "core".to_owned(),
+            Outcome::Skipped,
+            Some("already_current".to_owned())
+        )
+    );
+    assert!(harness.keys().contains(&"coreAlreadyCurrent".to_owned()));
+}
+
+#[tokio::test]
+async fn secrets_in_server_output_are_redacted_before_the_log_stores_them() {
+    let harness = Harness::new(&["Shop"], two_plugins).await;
+    harness.world("Shop").set("alpha", Behaviour::Fails);
+    harness.run(PLUGINS_ONLY).await;
+    let details: Vec<String> = harness
+        .events
+        .logs
+        .lock()
+        .expect("lock")
+        .iter()
+        .filter_map(|log| log.detail.clone())
+        .collect();
+    assert!(
+        details
+            .iter()
+            .any(|detail| detail.contains("password=[REDACTED]")),
+        "{details:?}"
+    );
+    assert!(
+        !details.iter().any(|detail| detail.contains("hunter2")),
+        "{details:?}"
     );
 }

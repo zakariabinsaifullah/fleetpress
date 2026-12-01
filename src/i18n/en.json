@@ -907,7 +907,9 @@
         "label": "Pairing code",
         "hint": "8 letters and numbers, for example ABCD-2345. It works once, for ten minutes.",
         "submit": "Connect",
-        "connecting": "Connecting…"
+        "connecting": "Connecting…",
+        "pairedTestFailed": "The code was accepted and the site is paired. Checking the connection did not work yet: fix the problem below, then test again. You do not need a new code.",
+        "testAgain": "Test again"
       },
       "done": {
         "rescueReady": "Rescue is ready: FleetPress can switch off a broken plugin even when the site is down.",
@@ -1037,6 +1039,7 @@
       "excluded": "{{name}}: on this site's “never update” list",
       "skipped": {
         "no_db_backup": "{{name}} {{to}}: not updated, because this site cannot back up its database",
+        "already_current": "{{name}}: already up to date, nothing was installed",
         "backup_failed": "{{name}} {{to}}: not updated, because the database backup failed"
       }
     },
@@ -1142,6 +1145,7 @@
     "coreBackupFailed": "The database backup failed, so WordPress itself was not updated. Plugins and themes carry on.",
     "coreUpdating": "Updating WordPress from {{from}} to {{to}}.",
     "coreUpdated": "WordPress is now {{to}}.",
+    "coreAlreadyCurrent": "WordPress was already up to date. Nothing was installed.",
     "coreFailed": "WordPress could not be updated. It is still on {{from}}.",
     "coreBroke": "The site stopped loading after the WordPress update. FleetPress stopped here so nothing else changes. See the recovery steps for this site.",
     "backupStart": "Backing up {{name}}.",
