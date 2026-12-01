@@ -179,7 +179,7 @@
     },
     "keychain": {
       "message": "FleetPress could not read or save a secret in your computer's secure password storage.",
-      "hint": "If your computer asked for permission, choose Allow. Then try again."
+      "hint": "If your computer asks for permission, choose Always Allow. If it doesn't ask, quit FleetPress completely and open it again (this happens after FleetPress was updated while it was open), then try once more."
     },
     "database": {
       "message": "FleetPress could not read or save its data.",
