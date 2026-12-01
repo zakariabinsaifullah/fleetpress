@@ -4,6 +4,8 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+import fleetpress from "./eslint-rules/no-literal-ui-text.js";
+
 export default tseslint.config(
   { ignores: ["dist", "target", "src-tauri/gen", "src-tauri/target", "src/components/ui"] },
   js.configs.recommended,
@@ -11,9 +13,11 @@ export default tseslint.config(
   {
     files: ["src/**/*.{ts,tsx}"],
     languageOptions: { globals: globals.browser },
-    plugins: { "react-hooks": reactHooks },
+    plugins: { "react-hooks": reactHooks, fleetpress },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // Every word a user reads comes from src/i18n (English and Bangla).
+      "fleetpress/no-literal-ui-text": "error",
       "@typescript-eslint/no-explicit-any": "error",
       // Architecture rule: only src/lib/api.ts may talk to the Rust backend.
       "no-restricted-imports": [
@@ -34,7 +38,12 @@ export default tseslint.config(
     rules: { "no-restricted-imports": "off" },
   },
   {
-    files: ["*.config.{js,ts}", "scripts/*.mjs"],
+    // Tests write example UI text on purpose.
+    files: ["src/**/*.test.{ts,tsx}"],
+    rules: { "fleetpress/no-literal-ui-text": "off" },
+  },
+  {
+    files: ["*.config.{js,ts}", "scripts/*.mjs", "eslint-rules/*.js"],
     languageOptions: { globals: globals.node },
   },
   prettier,
