@@ -32,7 +32,11 @@ function build(triple) {
 const exe = wanted.includes("windows") ? ".exe" : "";
 const target = path.join(outDir, `fleetpress-mcp-${wanted}${exe}`);
 if (wanted === "universal-apple-darwin") {
-  const parts = ["aarch64-apple-darwin", "x86_64-apple-darwin"].map(build);
+  // Tauri builds each architecture on its own first and wants a sidecar for each, then
+  // the universal one for the final bundle.
+  const arches = ["aarch64-apple-darwin", "x86_64-apple-darwin"];
+  const parts = arches.map(build);
+  arches.forEach((arch, index) => copyFileSync(parts[index], path.join(outDir, `fleetpress-mcp-${arch}`)));
   execFileSync("lipo", ["-create", "-output", target, ...parts], { stdio: "inherit" });
 } else {
   copyFileSync(build(wanted), target);
