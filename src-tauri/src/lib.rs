@@ -5,6 +5,7 @@ pub mod commands;
 pub mod db;
 #[cfg(debug_assertions)]
 mod dev_seed;
+pub mod diagnostics;
 pub mod error;
 pub mod health;
 pub mod logging;
@@ -35,6 +36,8 @@ pub fn run() {
     tauri::Builder::default()
         // Used from Rust only (open a wp-admin page, show a saved file); the webview has no permission for it.
         .plugin(tauri_plugin_opener::init())
+        // Used from Rust only, when a run finishes or a site fails; the webview has no permission for it.
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let paths = app.path();
             // Logging comes first so that everything after it is recorded. The app still
@@ -68,6 +71,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            commands::app::export_diagnostics,
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::sites::list_sites,

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet } from "react-router";
 
+import { SetupReminder } from "@/features/onboarding/SetupReminder";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +49,7 @@ export function AppShell() {
       </aside>
 
       <main className="flex-1 overflow-y-auto px-10 py-8">
+        <SetupReminder />
         <Outlet />
       </main>
     </div>

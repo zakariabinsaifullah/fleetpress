@@ -42,7 +42,7 @@ describe("run options", () => {
     expect(loadOptions(memory('"text"'))).toEqual(FIRST_OPTIONS);
   });
 
-  it("remembers the last choice, except updating a site that is already broken", () => {
+  it("always starts on check only, and remembers only the extra update options", () => {
     const storage = memory();
     const chosen = {
       checkOnly: false,
@@ -52,11 +52,8 @@ describe("run options", () => {
       updateAnyway: true,
     };
     saveOptions(chosen, storage);
-    expect(loadOptions(storage)).toEqual({ ...chosen, updateAnyway: false });
-    expect(loadOptions(memory('{"checkOnly":false,"includeCore":"yes"}'))).toEqual({
-      ...FIRST_OPTIONS,
-      checkOnly: false,
-    });
+    expect(loadOptions(storage)).toEqual({ ...chosen, checkOnly: true, updateAnyway: false });
+    expect(loadOptions(memory('{"checkOnly":false,"includeCore":"yes"}'))).toEqual(FIRST_OPTIONS);
   });
 
   it("sends no update options with a check", () => {

@@ -134,6 +134,50 @@ pub async fn list(db: &Db, limit: u32) -> AppResult<Vec<Run>> {
     )
 }
 
+/// Which runs to list. Every field left out matches everything.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RunFilter {
+    /// Only runs that included this site.
+    pub site_id: Option<String>,
+    pub status: Option<RunStatus>,
+}
+
+/// A run in the history list, with the names of the sites it covered.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunListItem {
+    #[serde(flatten)]
+    pub run: Run,
+    pub site_names: Vec<String>,
+}
+
+/// The most recent matching runs first.
+pub async fn list_filtered(db: &Db, filter: &RunFilter, limit: u32) -> AppResult<Vec<RunListItem>> {
+    let runs: Vec<Run> = sqlx::query_as(
+        "SELECT * FROM runs
+         WHERE (?1 IS NULL OR status = ?1)
+           AND (?2 IS NULL OR id IN (SELECT run_id FROM run_sites WHERE site_id = ?2))
+         ORDER BY created_at DESC, id DESC LIMIT ?3",
+    )
+    .bind(filter.status)
+    .bind(filter.site_id.as_deref())
+    .bind(limit)
+    .fetch_all(db.pool())
+    .await?;
+    let mut items = Vec::with_capacity(runs.len());
+    for run in runs {
+        let site_names: Vec<String> = sqlx::query_scalar(
+            "SELECT site_name FROM run_sites WHERE run_id = ? ORDER BY position",
+        )
+        .bind(&run.id)
+        .fetch_all(db.pool())
+        .await?;
+        items.push(RunListItem { run, site_names });
+    }
+    Ok(items)
+}
+
 pub async fn mark_started(db: &Db, id: &str) -> AppResult<()> {
     let result = sqlx::query("UPDATE runs SET status = ?, started_at = ? WHERE id = ?")
         .bind(RunStatus::Running)
@@ -305,6 +349,73 @@ pub(crate) mod tests {
                 site_name: (*name).to_owned(),
             })
             .collect()
+    }
+
+    #[tokio::test]
+    async fn the_history_can_be_filtered_by_site_and_status() {
+        let db = Db::in_memory().await.expect("db");
+        let first = create(&db, RunKind::Check, &json!({}), &targets(&["a", "b"]))
+            .await
+            .expect("first");
+        let second = create(&db, RunKind::Update, &json!({}), &targets(&["b"]))
+            .await
+            .expect("second");
+        finish(&db, &first.id, RunStatus::Succeeded, &json!({}))
+            .await
+            .expect("finish");
+        finish(&db, &second.id, RunStatus::Failed, &json!({}))
+            .await
+            .expect("finish");
+        let ids = |items: Vec<RunListItem>| {
+            items
+                .into_iter()
+                .map(|item| item.run.id)
+                .collect::<Vec<_>>()
+        };
+
+        let all = list_filtered(&db, &RunFilter::default(), 10)
+            .await
+            .expect("all");
+        assert_eq!(all[1].site_names, ["a", "b"], "site names in run order");
+        assert_eq!(
+            ids(all),
+            [second.id.clone(), first.id.clone()],
+            "newest first"
+        );
+
+        let site_a = RunFilter {
+            site_id: Some("site-a".into()),
+            status: None,
+        };
+        assert_eq!(
+            ids(list_filtered(&db, &site_a, 10).await.expect("a")),
+            std::slice::from_ref(&first.id)
+        );
+        let failed = RunFilter {
+            site_id: None,
+            status: Some(RunStatus::Failed),
+        };
+        assert_eq!(
+            ids(list_filtered(&db, &failed, 10).await.expect("failed")),
+            std::slice::from_ref(&second.id)
+        );
+        let both = RunFilter {
+            site_id: Some("site-a".into()),
+            status: Some(RunStatus::Failed),
+        };
+        assert!(
+            list_filtered(&db, &both, 10)
+                .await
+                .expect("none")
+                .is_empty()
+        );
+        assert_eq!(
+            list_filtered(&db, &RunFilter::default(), 1)
+                .await
+                .expect("limit")
+                .len(),
+            1
+        );
     }
 
     #[tokio::test]

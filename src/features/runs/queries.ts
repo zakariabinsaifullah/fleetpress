@@ -1,15 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { api, type RunOptions } from "@/lib/api";
+import { api, type RunFilter, type RunOptions } from "@/lib/api";
 
 export const RUNS_KEY = ["runs"] as const;
 export const runKey = (id: string) => ["runs", id] as const;
 export const runLogsKey = (id: string) => ["runs", id, "logs"] as const;
 export const ACTIVE_RUN_KEY = ["active-run"] as const;
 
-/** Earlier runs, newest first. */
-export function useRuns() {
-  return useQuery({ queryKey: RUNS_KEY, queryFn: api.listRuns });
+/** Earlier runs, newest first, optionally only some of them. */
+export function useRuns(filter: RunFilter = {}) {
+  return useQuery({ queryKey: [...RUNS_KEY, "list", filter], queryFn: () => api.listRuns(filter) });
 }
 
 /** The id of the run in progress, or `null`. Kept current by `RunEventsSync`. */

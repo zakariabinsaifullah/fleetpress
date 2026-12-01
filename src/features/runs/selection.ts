@@ -26,7 +26,10 @@ export const FIRST_OPTIONS: RunOptions = {
 
 const STORAGE_KEY = "fleetpress.runOptions";
 
-/** The options used last time, or the first-time defaults. */
+/**
+ * The options used last time, or the first-time defaults. Every visit starts on "Check
+ * only": installing updates is always chosen on purpose, never carried over.
+ */
 export function loadOptions(storage: Pick<Storage, "getItem"> = localStorage): RunOptions {
   try {
     const stored: unknown = JSON.parse(storage.getItem(STORAGE_KEY) ?? "null");
@@ -36,7 +39,7 @@ export function loadOptions(storage: Pick<Storage, "getItem"> = localStorage): R
     const saved = stored as Record<string, unknown>;
     const flag = (name: keyof RunOptions) => (typeof saved[name] === "boolean" ? saved[name] : FIRST_OPTIONS[name]);
     return {
-      checkOnly: flag("checkOnly"),
+      checkOnly: true,
       includeCore: flag("includeCore"),
       includeThemes: flag("includeThemes"),
       includeTranslations: flag("includeTranslations"),
@@ -49,7 +52,7 @@ export function loadOptions(storage: Pick<Storage, "getItem"> = localStorage): R
 }
 
 export function saveOptions(options: RunOptions, storage: Pick<Storage, "setItem"> = localStorage): void {
-  storage.setItem(STORAGE_KEY, JSON.stringify({ ...options, updateAnyway: false }));
+  storage.setItem(STORAGE_KEY, JSON.stringify({ ...options, checkOnly: true, updateAnyway: false }));
 }
 
 /** What is sent to the backend: a check ignores every update option. */

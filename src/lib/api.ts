@@ -30,6 +30,8 @@ export interface Settings {
   backupRetention: number;
   aiProvider: AiProvider;
   hasPagespeedKey: boolean;
+  /** The first-run setup was finished or skipped. */
+  onboardingDone: boolean;
 }
 
 /** Mirrors `settings::SettingsPatch`: fields left out stay as they are. */
@@ -334,6 +336,32 @@ export interface RunSite {
   changes: Change[] | null;
 }
 
+/** Mirrors `db::runs::RunFilter`: fields left out match every run. */
+export interface RunFilter {
+  siteId?: string;
+  status?: RunStatus;
+}
+
+/** Mirrors `db::runs::RunListItem`: a run in the history list. */
+export interface RunListItem extends Run {
+  siteNames: string[];
+}
+
+/** Mirrors `sites::backups::BackupList`. */
+export interface BackupList {
+  /** Newest first, without deleted ones. */
+  backups: Backup[];
+  /** Whether the site was asked which backups it has. If not, `problem` says why. */
+  checked: boolean;
+  problem: AppError | null;
+}
+
+/** Mirrors `commands::app::SavedFile`. */
+export interface SavedFile {
+  fileName: string;
+  folder: string;
+}
+
 /** Mirrors `runner::service::RunDetail`. */
 export interface RunDetail {
   run: Run;
@@ -447,9 +475,13 @@ export const api = {
   // --- Using a connection (both modes) ---
   testSiteConnection: (id: string): Promise<ConnectionReport> => invoke("test_site_connection", { id }),
   refreshSiteInventory: (id: string): Promise<Site> => invoke("refresh_site_inventory", { id }),
-  listSiteBackups: (id: string): Promise<BackupRef[]> => invoke("list_site_backups", { id }),
-  deleteSiteBackup: (id: string, backup: BackupRef): Promise<void> => invoke("delete_site_backup", { id, backup }),
+  /** The site's backups, checked against what is really on the site. */
+  listSiteBackups: (id: string): Promise<BackupList> => invoke("list_site_backups", { id }),
+  deleteSiteBackup: (id: string, backupId: string): Promise<void> => invoke("delete_site_backup", { id, backupId }),
   cleanSiteBackups: (id: string): Promise<number> => invoke("clean_site_backups", { id }),
+
+  /** Saves a diagnostics file (no passwords or keys) to the Downloads folder and shows it. */
+  exportDiagnostics: (): Promise<SavedFile> => invoke("export_diagnostics"),
 
   // --- Checks and update runs ---
   /** Starts a run over the given sites. Rejects with `run_already_active` if one is in progress. */
@@ -460,7 +492,7 @@ export const api = {
   activeRun: (): Promise<string | null> => invoke("active_run"),
   /** Stops the run after its current step, then closes the app. */
   stopRunAndQuit: (): Promise<void> => invoke("stop_run_and_quit"),
-  listRuns: (): Promise<Run[]> => invoke("list_runs"),
+  listRuns: (filter: RunFilter = {}): Promise<RunListItem[]> => invoke("list_runs", { filter }),
   getRun: (id: string): Promise<RunDetail> => invoke("get_run", { id }),
   getRunLogs: (id: string): Promise<RunLog[]> => invoke("get_run_logs", { id }),
   listRunBackups: (id: string, siteId: string): Promise<Backup[]> => invoke("list_run_backups", { id, siteId }),

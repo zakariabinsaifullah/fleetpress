@@ -99,7 +99,7 @@ export function RunSiteCard({ runSite, site, logs, waiting, isCheck }: RunSiteCa
           <Changes title={t("runs.summary.attention")} changes={groups.attention} t={tr} />
           <Changes title={t("runs.summary.leftAlone")} changes={groups.leftAlone} t={tr} />
           {runSite.beforeHealth || runSite.afterHealth ? (
-            <HealthCompare before={runSite.beforeHealth} after={isCheck ? null : runSite.afterHealth} />
+            <HealthCompare before={runSite.beforeHealth} after={runSite.afterHealth} single={isCheck} />
           ) : null}
           {leftBroken(runSite) ? <RecoveryCard site={site} runSite={runSite} /> : null}
         </div>

@@ -15,7 +15,7 @@
   "pages": {
     "dashboard": {
       "title": "Dashboard",
-      "description": "The health of your sites and their available updates will show up here."
+      "description": "All your sites at a glance."
     },
     "runs": {
       "title": "Runs",
@@ -23,8 +23,64 @@
     },
     "help": {
       "title": "Help",
-      "description": "Guides and answers to common questions will live here."
+      "description": "Answers to common questions, and what to do about each message FleetPress can show."
     }
+  },
+  "welcome": {
+    "title": "Welcome to FleetPress",
+    "intro": "FleetPress keeps your WordPress sites updated and healthy, from this computer. Nothing is sent to any FleetPress server.",
+    "steps": "Setting up takes a few minutes: choose your language, add a site, connect it, and run a first check. The first check only looks; it changes nothing.",
+    "start": "Let's start",
+    "skip": "Skip setup",
+    "languageTitle": "Which language?",
+    "languageIntro": "You can change this later in Settings.",
+    "progressTitle": "Set up your first site",
+    "milestone": {
+      "addSite": "Add your first site",
+      "connect": "Connect it",
+      "check": "Run a first check"
+    },
+    "milestoneHint": {
+      "addSite": "Give it a name and its address. FleetPress helps you choose how to connect.",
+      "connect": "Follow the steps for the connection you chose. You can come back here any time.",
+      "check": "FleetPress looks at the site's health and the waiting updates. Nothing is changed."
+    },
+    "addSite": "Add a site",
+    "connect": "Connect {{name}}",
+    "runCheck": "Run my first check",
+    "doneTitle": "You're set up!",
+    "doneIntro": "Your first check has finished. Here is how to carry on:",
+    "doneDashboard": "The Dashboard shows every site's health and waiting updates.",
+    "doneRuns": "Runs is where you install updates. Each plugin is backed up first and put back if the site breaks.",
+    "doneHelp": "Help explains every message and how to fix it.",
+    "toDashboard": "Go to the dashboard",
+    "seeResults": "See the results",
+    "reminder": "You're nearly set up.",
+    "continue": "Continue setup"
+  },
+  "dashboard": {
+    "checkAll": "Check all sites",
+    "checkAllHint": "Looks at every connected site's health and waiting updates. Changes nothing.",
+    "noRunnable": "Connect a site first, then you can check it from here.",
+    "health": "Site health",
+    "updates": "Updates",
+    "updatesAcross_one": "available on {{count}} site",
+    "updatesAcross_other": "available across {{count}} sites",
+    "upToDate": "Every site is up to date, as far as the last check knows.",
+    "installUpdates": "Install updates",
+    "attention": "Needs your attention",
+    "noAttention": "Nothing needs your attention.",
+    "reason": {
+      "broken": "Was not loading after the last run",
+      "interrupted": "An update was interrupted",
+      "notLoading": "Was not loading at the last check",
+      "connection": "FleetPress cannot connect to it",
+      "warn": "Loads, but something looked different"
+    },
+    "lastRun": "Last check or update",
+    "noRuns": "No checks yet. Press “Check all sites” to run the first one.",
+    "empty": "Add your first WordPress site to see its health here.",
+    "addSite": "Add a site"
   },
   "settings": {
     "title": "Settings",
@@ -52,6 +108,13 @@
       "description": "How many backups FleetPress keeps for each plugin or theme. Older ones are removed.",
       "decrease": "Keep fewer backups",
       "increase": "Keep more backups"
+    },
+    "diagnostics": {
+      "label": "Help from support",
+      "description": "Saves a file with FleetPress's version and its recent log, to send to someone helping you. Passwords, keys and codes are removed. Site addresses can appear in it.",
+      "save": "Export diagnostics",
+      "saving": "Saving…",
+      "saved": "Saved {{file}} in {{folder}}."
     }
   },
   "languages": {
@@ -393,7 +456,8 @@
       "updates": "Updates",
       "history": "History",
       "connection": "Connection",
-      "notes": "Notes"
+      "notes": "Notes",
+      "backups": "Backups"
     },
     "overview": {
       "health": "Health",
@@ -828,7 +892,12 @@
       "title": "Earlier runs",
       "empty": "Every check and update you run will be listed here.",
       "sites_one": "{{count}} site",
-      "sites_other": "{{count}} sites"
+      "sites_other": "{{count}} sites",
+      "filterSite": "Show runs for",
+      "allSites": "All sites",
+      "filterStatus": "Show runs that",
+      "allStatuses": "Any result",
+      "noMatches": "No runs match these filters."
     },
     "detail": {
       "back": "Back to runs",
@@ -1026,5 +1095,224 @@
     "stopped": "Stopped. What was left was not started.",
     "siteFailed": "Something went wrong inside FleetPress while working on this site.",
     "siteDone": "Finished {{name}}."
+  },
+  "notifications": {
+    "checkFinished": "Check finished",
+    "updateFinished": "Update finished",
+    "runStopped": "Stopped",
+    "updated_one": "{{count}} update installed.",
+    "updated_other": "{{count}} updates installed.",
+    "rolledBack_one": "{{count}} update was undone because it broke a site.",
+    "rolledBack_other": "{{count}} updates were undone because they broke a site.",
+    "problems_one": "{{count}} site needs your attention.",
+    "problems_other": "{{count}} sites need your attention.",
+    "allFine_one": "{{count}} site checked. It looks fine.",
+    "allFine_other": "{{count}} sites checked. All look fine.",
+    "siteFailedTitle": "{{name}} needs attention",
+    "siteFailedBody": "Open FleetPress to see what happened."
+  },
+  "help": {
+    "intro": "Answers to common questions, and what to do about each message FleetPress can show.",
+    "search": "Search help",
+    "noMatches": "Nothing in Help matches that. Try a shorter word.",
+    "sections": {
+      "choose": "Which connection should I choose?",
+      "hosts": "Adding FleetPress's key on your host",
+      "problems": "Common problems and how to fix them",
+      "glossary": "Words explained"
+    },
+    "choose": {
+      "intro": "Both ways update your site safely, with a backup first. You can switch a site from one to the other at any time in its Connection tab.",
+      "pickSsh": "Choose SSH if your hosting gives you SSH access. It is the strongest way, and it can bring back a site that is completely down.",
+      "pickPlugin": "Choose the plugin if your hosting has no SSH. It needs permission to install plugins and an https:// address."
+    },
+    "hosts": {
+      "intro": "SSH logins use a key instead of a password. Here is where each hosting company lets you add one. Menu names can differ a little.",
+      "port": "Usual SSH port: {{port}}"
+    },
+    "messages": "Messages this covers",
+    "fix": "How to fix this",
+    "topics": {
+      "sshLogin": {
+        "title": "FleetPress cannot log in over SSH",
+        "intro": "The server answered, but did not accept FleetPress's login. Usually the key was not added, or was added for a different user.",
+        "steps": {
+          "1": "Check that the SSH user name is the one your hosting panel shows for SSH, not your WordPress or panel login.",
+          "2": "Add FleetPress's public key again, using the guide for your host below. Some hosts also need the key to be authorised or switched on.",
+          "3": "Or use “Use my SSH password once” in the connect steps. FleetPress adds the key itself and forgets the password."
+        }
+      },
+      "sshReach": {
+        "title": "FleetPress cannot reach the server",
+        "intro": "The server did not answer, or the connection dropped. The address, the port, or a firewall is usually the cause.",
+        "steps": {
+          "1": "Check the server address and the SSH port. Many hosts use a port other than 22; see the host guides below.",
+          "2": "Make sure SSH access is switched on in your hosting panel. Some hosts only allow SSH from addresses you add to a list.",
+          "3": "If it worked before, wait a few minutes and try again. After several failed logins some servers block new connections for a while."
+        }
+      },
+      "serverIdentity": {
+        "title": "The server's identity",
+        "intro": "The first time FleetPress connects, it shows the server's fingerprint and asks you to trust it. If the fingerprint changes later, FleetPress stops, because someone could be pretending to be your server.",
+        "steps": {
+          "1": "A new fingerprint on a first connection is normal. Compare it with the one your host shows, if they show one, and trust it.",
+          "2": "A changed fingerprint after a server move or reinstall is expected. Ask your host to confirm the new fingerprint before you accept it.",
+          "3": "If nothing changed on your side, do not accept the new fingerprint. Contact your host first."
+        }
+      },
+      "serverTools": {
+        "title": "A problem with the server's tools",
+        "intro": "FleetPress uses PHP and WP-CLI on the server. Some servers miss them, limit their memory, or run out of disk space.",
+        "steps": {
+          "1": "If WP-CLI is missing, let FleetPress install it in the connect steps. It goes into FleetPress's own folder on the server.",
+          "2": "For memory or time-out messages, try again later, or ask your host to raise PHP's memory limit for the command line.",
+          "3": "If the disk is full, remove old backups (each site's Backups tab) or ask your host for more space."
+        }
+      },
+      "wordpress": {
+        "title": "A problem with the WordPress site itself",
+        "intro": "FleetPress reached the server, but the WordPress site there is not as expected: not found, broken, in maintenance, or a multisite network.",
+        "steps": {
+          "1": "Check that the WordPress folder chosen in the connect steps is the right one. You can choose it again in the site's Connection tab.",
+          "2": "If the site shows an error, open it in your browser. A database error usually means the database server is down; ask your host.",
+          "3": "A site stuck on “Briefly unavailable for scheduled maintenance” clears itself within ten minutes. With SSH, FleetPress clears it sooner."
+        }
+      },
+      "pluginSetup": {
+        "title": "Setting up the FleetPress Connector plugin",
+        "intro": "The plugin needs to be installed and switched on, and this computer needs a fresh pairing code from it.",
+        "steps": {
+          "1": "In WordPress, go to Plugins and check that FleetPress Connector is installed, switched on, and up to date.",
+          "2": "Open Tools → FleetPress in WordPress and create a new pairing code. Each code works once, for ten minutes.",
+          "3": "After several wrong codes the site waits a while before accepting new ones. Wait fifteen minutes, then use a new code."
+        }
+      },
+      "pluginRequests": {
+        "title": "The site turned down or did not answer FleetPress",
+        "intro": "The plugin is installed, but a request did not get through. A security plugin, a firewall, a wrong clock, or a slow host is usually the cause.",
+        "steps": {
+          "1": "Check that this computer's date and time are set automatically. Requests are refused when the clock is more than five minutes off.",
+          "2": "If a security plugin or your host's firewall blocks the WordPress REST API, allow requests to /wp-json/fleetpress/.",
+          "3": "If the site was busy or slow, try again in a minute. Very large files may be over the host's upload limit."
+        }
+      },
+      "updatesBackups": {
+        "title": "An update, backup or restore did not work",
+        "intro": "FleetPress backs up before every change and checks the site after it. When one of these steps fails, nothing more is changed on that site.",
+        "steps": {
+          "1": "Open the run's results and “Show technical details” on the line that failed. It shows what the server said.",
+          "2": "A backup failure is often a full disk. Remove old backups in the site's Backups tab and try again.",
+          "3": "If a backup is missing, it was removed from the site. Its record stays so you know it existed."
+        }
+      },
+      "runs": {
+        "title": "Starting a check or update",
+        "intro": "FleetPress runs one check or update at a time, one site after another.",
+        "steps": {
+          "1": "If a run is already going, wait for it to finish, or open it and press Stop.",
+          "2": "Choose at least one site. Sites that are not connected yet cannot be chosen.",
+          "3": "Runs from earlier stay in the Runs list with their full log."
+        }
+      },
+      "input": {
+        "title": "Something you typed was not accepted",
+        "intro": "FleetPress checks what you type before saving it, so mistakes are caught early.",
+        "steps": {
+          "1": "Read the message under the field: it says what is expected.",
+          "2": "Site addresses start with https:// or http://. Each site can be added only once.",
+          "3": "For a file import, use the template's column names and keep the file under the size limit."
+        }
+      },
+      "app": {
+        "title": "A problem inside FleetPress",
+        "intro": "Something went wrong on this computer, not on your site: its data, its files, or the system's secure storage for keys.",
+        "steps": {
+          "1": "Close FleetPress and open it again.",
+          "2": "If a message mentions secure storage (the keychain), unlock it or allow FleetPress to use it when your computer asks.",
+          "3": "If it keeps happening, use Settings → Export diagnostics and send the file to support. It contains no passwords or keys."
+        }
+      }
+    },
+    "glossary": {
+      "ssh": {
+        "term": "SSH",
+        "meaning": "A secure way to log in to a server. FleetPress uses it to run commands that update WordPress."
+      },
+      "wpCli": {
+        "term": "WP-CLI",
+        "meaning": "WordPress's own command-line tool. FleetPress uses it over SSH to update plugins, themes and WordPress itself."
+      },
+      "connector": {
+        "term": "FleetPress Connector",
+        "meaning": "A small plugin you install on a site so FleetPress can update it without SSH. Every request to it is signed, so only your computer can use it."
+      },
+      "rescue": {
+        "term": "Rescue helper",
+        "meaning": "A small file the Connector installs that works even when WordPress itself is broken, so FleetPress can still undo a bad update."
+      },
+      "fingerprint": {
+        "term": "Server fingerprint",
+        "meaning": "A short code that identifies a server. FleetPress remembers it, and stops if it ever changes unexpectedly."
+      },
+      "backup": {
+        "term": "Backup",
+        "meaning": "A copy of a plugin, theme, translations or the database, made on the site just before FleetPress changes it."
+      },
+      "rollback": {
+        "term": "Roll back",
+        "meaning": "Putting the backed-up version back. FleetPress does this by itself when an update breaks a site."
+      },
+      "healthCheck": {
+        "term": "Health check",
+        "meaning": "FleetPress opens the site's pages like a visitor would and checks that they load, before and after every change."
+      },
+      "maintenance": {
+        "term": "Maintenance mode",
+        "meaning": "WordPress shows “Briefly unavailable for scheduled maintenance” while it updates. It normally lasts a few seconds."
+      },
+      "checkOnly": {
+        "term": "Check only",
+        "meaning": "A run that looks at each site's health and waiting updates without changing anything."
+      }
+    }
+  },
+  "backups": {
+    "intro": "FleetPress backs up a plugin, theme, translations or the database on the site right before changing it. You can put a backup back, or remove backups you no longer need.",
+    "refresh": "Check the site",
+    "clean": "Remove old backups",
+    "empty": "No backups yet. FleetPress makes one before every change.",
+    "notChecked": "FleetPress could not ask the site which backups it has, so this list is what it last knew.",
+    "runActive": "A check or update is running. Backups can be restored or removed when it has finished.",
+    "fromRun": "made during a run",
+    "kind": {
+      "plugin": "Plugin {{name}} {{version}}",
+      "theme": "Theme {{name}} {{version}}",
+      "languages": "Translations",
+      "db": "Database",
+      "file": "File {{name}}"
+    },
+    "status": {
+      "available": "Available",
+      "restored": "Put back",
+      "missing": "No longer on the site",
+      "deleted": "Removed"
+    },
+    "restore": "Put back",
+    "restoreTitle": "Put back {{what}}?",
+    "restoreMessage": "The version in this backup replaces the one on the site now. FleetPress checks the site afterwards.",
+    "restoreDbMessage": "Every post, page, order and setting changed since this backup was made will be lost. Only do this if the site is broken and you cannot fix it another way.",
+    "restored": "Put back. The site loads fine.",
+    "restoredBroken": "Put back, but the site is still not loading. See Help for the next steps.",
+    "delete": "Remove",
+    "forget": "Remove from list",
+    "deleteTitle": "Remove the backup of {{what}}?",
+    "deleteMessage": "The backup file is deleted from the site. You cannot put this version back afterwards.",
+    "forgetMessage": "This backup is no longer on the site. Removing it only clears it from this list.",
+    "deleted": "Backup removed.",
+    "cleanTitle": "Remove old backups?",
+    "cleanMessage_one": "FleetPress keeps the newest backup of each plugin, theme and the database, and deletes the rest from the site. You can change how many are kept in Settings.",
+    "cleanMessage_other": "FleetPress keeps the newest {{count}} backups of each plugin, theme and the database, and deletes the rest from the site. You can change how many are kept in Settings.",
+    "cleaned_one": "{{count}} old backup removed.",
+    "cleaned_other": "{{count}} old backups removed."
   }
 }

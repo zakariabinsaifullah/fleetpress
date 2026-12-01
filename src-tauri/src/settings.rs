@@ -21,6 +21,7 @@ mod key {
     pub const BACKUP_RETENTION: &str = "backup_retention";
     pub const PAGESPEED_KEY_REF: &str = "pagespeed_key_ref";
     pub const AI_PROVIDER: &str = "ai_provider";
+    pub const ONBOARDING_DONE: &str = "onboarding_done";
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -77,6 +78,8 @@ pub struct Settings {
     pub ai_provider: AiProvider,
     /// Whether a PageSpeed key is saved. The key lives in the keychain; even its reference stays in the backend.
     pub has_pagespeed_key: bool,
+    /// The first-run setup was finished or skipped.
+    pub onboarding_done: bool,
 }
 
 /// A change to some settings. Fields left out stay as they are.
@@ -88,6 +91,7 @@ pub struct SettingsPatch {
     pub core_update_policy: Option<CorePolicy>,
     pub backup_retention: Option<u32>,
     pub ai_provider: Option<AiProvider>,
+    pub onboarding_done: Option<bool>,
 }
 
 pub async fn load(db: &Db) -> AppResult<Settings> {
@@ -101,6 +105,7 @@ pub async fn load(db: &Db) -> AppResult<Settings> {
             .unwrap_or(DEFAULT_BACKUP_RETENTION),
         ai_provider: read(&stored, key::AI_PROVIDER).unwrap_or_default(),
         has_pagespeed_key: read::<String>(&stored, key::PAGESPEED_KEY_REF).is_some(),
+        onboarding_done: read(&stored, key::ONBOARDING_DONE).unwrap_or(false),
     })
 }
 
@@ -127,6 +132,7 @@ pub async fn update(db: &Db, patch: &SettingsPatch) -> AppResult<Settings> {
     )?;
     push(&mut changes, key::BACKUP_RETENTION, patch.backup_retention)?;
     push(&mut changes, key::AI_PROVIDER, patch.ai_provider)?;
+    push(&mut changes, key::ONBOARDING_DONE, patch.onboarding_done)?;
     if !changes.is_empty() {
         db::settings::set_many(db, &changes).await?;
     }
@@ -172,6 +178,7 @@ mod tests {
             backup_retention: 5,
             ai_provider: AiProvider::ClaudeCli,
             has_pagespeed_key: false,
+            onboarding_done: false,
         }
     }
 
@@ -306,6 +313,21 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    async fn first_run_setup_is_remembered_once_finished_or_skipped() {
+        let db = Db::in_memory().await.expect("db");
+        assert!(
+            !load(&db).await.expect("load").onboarding_done,
+            "a fresh database shows setup"
+        );
+        let patch = SettingsPatch {
+            onboarding_done: Some(true),
+            ..Default::default()
+        };
+        assert!(update(&db, &patch).await.expect("update").onboarding_done);
+        assert!(load(&db).await.expect("reload").onboarding_done);
+    }
+
     #[test]
     fn the_frontend_shape_is_camel_case_and_patches_reject_unknown_fields() {
         assert_eq!(
@@ -316,7 +338,8 @@ mod tests {
                 "coreUpdatePolicy": "minor",
                 "backupRetention": 5,
                 "aiProvider": "claudeCli",
-                "hasPagespeedKey": false
+                "hasPagespeedKey": false,
+                "onboardingDone": false
             })
         );
         let patch: SettingsPatch =

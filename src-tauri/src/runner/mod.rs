@@ -13,6 +13,7 @@ pub mod emit;
 mod live_tests;
 pub mod manager;
 pub mod messages;
+pub mod notify;
 pub mod service;
 mod site_run;
 #[cfg(test)]

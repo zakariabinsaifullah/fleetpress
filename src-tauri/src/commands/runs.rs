@@ -7,7 +7,7 @@ use tauri::{AppHandle, State};
 
 use crate::db::backups::Backup;
 use crate::db::run_logs::{self, RunLog};
-use crate::db::runs::{self, Run};
+use crate::db::runs::{self, Run, RunFilter, RunListItem};
 use crate::error::AppResult;
 use crate::health::HealthReport;
 use crate::runner::RunOptions;
@@ -30,14 +30,11 @@ pub async fn start_run(
             handle.exit(0);
         }
     };
-    service::start(
-        &state,
-        Arc::new(WindowEvents(app)),
-        options,
-        &site_ids,
-        when_done,
-    )
-    .await
+    let events = Arc::new(WindowEvents {
+        app,
+        db: state.db.clone(),
+    });
+    service::start(&state, events, options, &site_ids, when_done).await
 }
 
 /// Asks the run to stop after its current step. Returns false if it is not running.
@@ -62,8 +59,12 @@ pub fn stop_run_and_quit(app: AppHandle, state: State<'_, AppState>) {
 }
 
 #[tauri::command]
-pub async fn list_runs(state: State<'_, AppState>) -> AppResult<Vec<Run>> {
-    runs::list(&state.db, service::RUNS_LIMIT).await
+pub async fn list_runs(
+    state: State<'_, AppState>,
+    filter: Option<RunFilter>,
+) -> AppResult<Vec<RunListItem>> {
+    // The site id is only ever a bound query value; no further check is needed.
+    runs::list_filtered(&state.db, &filter.unwrap_or_default(), service::RUNS_LIMIT).await
 }
 
 #[tauri::command]

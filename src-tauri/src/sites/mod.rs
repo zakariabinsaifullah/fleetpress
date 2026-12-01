@@ -1,6 +1,7 @@
 //! Managing the list of sites: adding, editing, deleting and importing.
 //! Connecting to a site (SSH or connector) comes in Phases 3 and 4.
 
+pub mod backups;
 pub mod connect;
 pub mod import;
 pub mod probe;

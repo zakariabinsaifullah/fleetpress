@@ -12,6 +12,7 @@ import { RunsPage } from "@/app/pages/RunsPage";
 import { SettingsPage } from "@/app/pages/SettingsPage";
 import { SiteDetailPage } from "@/app/pages/SiteDetailPage";
 import { SitesPage } from "@/app/pages/SitesPage";
+import { WelcomePage } from "@/app/pages/WelcomePage";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { CloseGuard } from "@/features/runs/CloseGuard";
 import { RunEventsSync } from "@/features/runs/RunEventsSync";
@@ -42,6 +43,7 @@ export default function App() {
               <Route path="runs/:id" element={<RunDetailPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="help" element={<HelpPage />} />
+              <Route path="welcome" element={<WelcomePage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

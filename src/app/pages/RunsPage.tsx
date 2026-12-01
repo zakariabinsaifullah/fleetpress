@@ -1,4 +1,5 @@
 import { ListChecks } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -10,12 +11,19 @@ import { useActiveRun, useRuns } from "@/features/runs/queries";
 import { RunSetup } from "@/features/runs/RunSetup";
 import { StatusBadge } from "@/features/runs/StatusBadge";
 import { useSites } from "@/features/sites/queries";
+import type { RunFilter, RunStatus } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
+
+const FILTER_STATUSES: RunStatus[] = ["succeeded", "partial", "failed", "skipped", "stopped", "interrupted"];
+const SELECT =
+  "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
 
 export function RunsPage() {
   const { t, i18n } = useTranslation();
   const sites = useSites();
-  const runs = useRuns();
+  const [filter, setFilter] = useState<RunFilter>({});
+  const runs = useRuns(filter);
+  const filtered = filter.siteId !== undefined || filter.status !== undefined;
   const active = useActiveRun();
   const error = sites.error ?? runs.error ?? active.error;
 
@@ -42,8 +50,44 @@ export function RunsPage() {
       ) : null}
 
       <section className="mt-8">
-        <h2 className="mb-2 text-sm font-medium">{t("runs.history.title")}</h2>
-        {runs.data?.length === 0 ? <p className="text-sm text-muted-foreground">{t("runs.history.empty")}</p> : null}
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-medium">{t("runs.history.title")}</h2>
+          <div className="flex flex-wrap gap-2">
+            <select
+              aria-label={t("runs.history.filterSite")}
+              className={SELECT}
+              value={filter.siteId ?? ""}
+              onChange={(event) => setFilter({ ...filter, siteId: event.target.value || undefined })}
+            >
+              <option value="">{t("runs.history.allSites")}</option>
+              {(sites.data ?? []).map((site) => (
+                <option key={site.id} value={site.id}>
+                  {site.name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label={t("runs.history.filterStatus")}
+              className={SELECT}
+              value={filter.status ?? ""}
+              onChange={(event) =>
+                setFilter({ ...filter, status: FILTER_STATUSES.find((status) => status === event.target.value) })
+              }
+            >
+              <option value="">{t("runs.history.allStatuses")}</option>
+              {FILTER_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {t(`runs.status.${status}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        {runs.data?.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {filtered ? t("runs.history.noMatches") : t("runs.history.empty")}
+          </p>
+        ) : null}
         {runs.data && runs.data.length > 0 ? (
           <ul className="divide-y rounded-xl border">
             {runs.data.map((run) => (
@@ -57,7 +101,7 @@ export function RunsPage() {
                     <span className="text-muted-foreground">
                       {" · "}
                       {formatDateTime(run.startedAt ?? run.createdAt, i18n.language)}
-                      {run.summary?.sites ? ` · ${t("runs.history.sites", { count: run.summary.sites })}` : null}
+                      {` · ${run.siteNames.length === 1 ? run.siteNames[0] : t("runs.history.sites", { count: run.siteNames.length })}`}
                     </span>
                   </span>
                   <StatusBadge status={run.status} />

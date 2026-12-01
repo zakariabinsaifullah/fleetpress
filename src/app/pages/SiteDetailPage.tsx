@@ -12,10 +12,11 @@ import { EditSiteDialog } from "@/features/sites/EditSiteDialog";
 import { useDeleteSite, useSite } from "@/features/sites/queries";
 import { HealthLabel, ModeBadge, StatusLabel } from "@/features/sites/SiteBadges";
 import { ConnectionTab, HistoryTab, NotConnectedNote, NotesTab, OverviewTab } from "@/features/sites/SiteDetailTabs";
+import { BackupsTab } from "@/features/sites/BackupsTab";
 import { UpdatesTab } from "@/features/sites/UpdatesTab";
 import type { Site } from "@/lib/api";
 
-const TABS = ["overview", "updates", "history", "connection", "notes"] as const;
+const TABS = ["overview", "updates", "backups", "history", "connection", "notes"] as const;
 
 function BackLink() {
   const { t } = useTranslation();
@@ -99,6 +100,9 @@ function SiteDetail({ site }: { site: Site }) {
         </TabsContent>
         <TabsContent value="updates">
           {site.connectionStatus === "pending" ? <NotConnectedNote site={site} /> : <UpdatesTab site={site} />}
+        </TabsContent>
+        <TabsContent value="backups">
+          {site.connectionStatus === "pending" ? <NotConnectedNote site={site} /> : <BackupsTab site={site} />}
         </TabsContent>
         <TabsContent value="history">
           <HistoryTab site={site} />

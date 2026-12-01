@@ -58,7 +58,7 @@ pub async fn detail(state: &AppState, run_id: &str) -> AppResult<RunDetail> {
 }
 
 /// Recovery actions change a site, so they wait their turn like everything else.
-fn refuse_during_a_run(state: &AppState) -> AppResult<()> {
+pub(crate) fn refuse_during_a_run(state: &AppState) -> AppResult<()> {
     if state.runs.active_run_id().is_some() {
         return Err(AppError::Conflict {
             code: code::RUN_ALREADY_ACTIVE,
@@ -111,6 +111,13 @@ pub async fn restore_backup(
         }
     }
     backups::set_status(&state.db, &record.id, BackupStatus::Restored).await?;
+    // What is installed has changed. Best effort: the site may still be down.
+    if let Err(error) = connect::refresh_inventory(state, site_id).await {
+        tracing::info!(
+            code = error.code(),
+            "could not re-read the site after a restore"
+        );
+    }
     check_after_recovery(state, site_id).await
 }
 

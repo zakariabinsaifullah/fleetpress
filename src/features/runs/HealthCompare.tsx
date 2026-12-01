@@ -8,7 +8,7 @@ function Column({ title, report }: { title: string; report: HealthReport | null 
   const { t } = useTranslation();
   return (
     <div className="min-w-0">
-      <p className="mb-1 text-xs text-muted-foreground">{title}</p>
+      {title ? <p className="mb-1 text-xs text-muted-foreground">{title}</p> : null}
       {report ? (
         <>
           <HealthLabel site={{ lastHealth: report }} />
@@ -32,16 +32,29 @@ function Column({ title, report }: { title: string; report: HealthReport | null 
 }
 
 /** A site's health before and after a run, side by side, with what got worse. */
-export function HealthCompare({ before, after }: { before: HealthReport | null; after: HealthReport | null }) {
+export function HealthCompare({
+  before,
+  after,
+  single = false,
+}: {
+  before: HealthReport | null;
+  after: HealthReport | null;
+  /** A check looks once: show one column, not "before" and an empty "after". */
+  single?: boolean;
+}) {
   const { t } = useTranslation();
   const reasons = (after ?? before)?.reasons ?? [];
   return (
     <div>
       <h4 className="mb-2 text-sm font-medium">{t("runs.summary.health")}</h4>
-      <div className="grid grid-cols-2 gap-4">
-        <Column title={t("runs.summary.before")} report={before} />
-        <Column title={t("runs.summary.after")} report={after} />
-      </div>
+      {single ? (
+        <Column title="" report={before} />
+      ) : (
+        <div className="grid grid-cols-2 gap-4">
+          <Column title={t("runs.summary.before")} report={before} />
+          <Column title={t("runs.summary.after")} report={after} />
+        </div>
+      )}
       {reasons.length > 0 ? (
         <ul className="mt-2 list-disc pl-5 text-sm">
           {reasons.map((reason) => (

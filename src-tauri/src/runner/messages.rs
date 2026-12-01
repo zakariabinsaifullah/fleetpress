@@ -80,7 +80,7 @@ pub mod key {
 }
 
 /// The template for a key. A key with a `count` value uses its `_one` / `_other` form.
-fn template<'a>(messages: &'a Value, key: &str, params: &Value) -> Option<&'a str> {
+pub(crate) fn template<'a>(messages: &'a Value, key: &str, params: &Value) -> Option<&'a str> {
     if let Some(text) = messages.get(key).and_then(Value::as_str) {
         return Some(text);
     }
@@ -90,7 +90,7 @@ fn template<'a>(messages: &'a Value, key: &str, params: &Value) -> Option<&'a st
 }
 
 /// Fills `{{name}}` placeholders from `params`.
-fn fill(template: &str, params: &Value) -> String {
+pub(crate) fn fill(template: &str, params: &Value) -> String {
     let mut text = template.to_owned();
     if let Some(values) = params.as_object() {
         for (name, value) in values {

@@ -5,13 +5,14 @@ use tauri::State;
 use crate::db::sites::Site;
 use crate::db::ssh_keys::SshKey;
 use crate::error::AppResult;
+use crate::sites::backups::{self, BackupList};
 use crate::sites::connect;
 use crate::state::AppState;
 use crate::transport::ssh::discover::WpCandidate;
 use crate::transport::ssh::keys;
 use crate::transport::ssh::wizard::{self, HostKeyScan, ServerDetails};
 use crate::transport::ssh::wpcli::ServerInfo;
-use crate::transport::types::{BackupRef, ConnectionReport};
+use crate::transport::types::ConnectionReport;
 
 /// The public key to add to the hosting account for this site.
 #[tauri::command]
@@ -117,25 +118,24 @@ pub async fn refresh_site_inventory(state: State<'_, AppState>, id: String) -> A
     connect::refresh_inventory(&state, &id).await
 }
 
+/// The site's backups, checked against what is really on the site.
 #[tauri::command]
-pub async fn list_site_backups(
-    state: State<'_, AppState>,
-    id: String,
-) -> AppResult<Vec<BackupRef>> {
-    connect::list_backups(&state, &id).await
+pub async fn list_site_backups(state: State<'_, AppState>, id: String) -> AppResult<BackupList> {
+    backups::list(&state, &id).await
 }
 
+/// Removes one backup from the site and marks its record deleted.
 #[tauri::command]
 pub async fn delete_site_backup(
     state: State<'_, AppState>,
     id: String,
-    backup: BackupRef,
+    backup_id: String,
 ) -> AppResult<()> {
-    connect::delete_backup(&state, &id, &backup).await
+    backups::delete(&state, &id, &backup_id).await
 }
 
 /// Removes backups beyond the "backups to keep" setting. Returns how many were removed.
 #[tauri::command]
 pub async fn clean_site_backups(state: State<'_, AppState>, id: String) -> AppResult<usize> {
-    connect::clean_backups(&state, &id).await
+    backups::clean(&state, &id).await
 }

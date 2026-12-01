@@ -17,5 +17,11 @@ const VARIANT: Record<RunStatus, "default" | "secondary" | "destructive" | "outl
 /** A run's or a site's status, in words. */
 export function StatusBadge({ status }: { status: RunStatus }) {
   const { t } = useTranslation();
-  return <Badge variant={VARIANT[status]}>{t(`runs.status.${status}`)}</Badge>;
+  // No colour animation: a status that changes while the window is in the background
+  // must not be left showing a half-finished colour.
+  return (
+    <Badge variant={VARIANT[status]} className="transition-none">
+      {t(`runs.status.${status}`)}
+    </Badge>
+  );
 }

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorNote } from "@/components/ErrorNote";
 import { PageHeader } from "@/components/PageHeader";
 import { useTheme } from "@/components/theme-context";
+import { DiagnosticsRow } from "@/features/settings/DiagnosticsRow";
 import { NumberStepper } from "@/features/settings/NumberStepper";
 import { OptionGroup } from "@/features/settings/OptionGroup";
 import { useSettings, useUpdateSettings } from "@/features/settings/useSettings";
@@ -69,6 +70,7 @@ export function SettingsPage() {
             />
           </div>
         ) : null}
+        <DiagnosticsRow />
       </div>
     </>
   );

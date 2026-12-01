@@ -609,3 +609,143 @@ async fn a_broken_site_is_recovered_by_rolling_back_or_switching_the_plugin_off(
     .await
     .expect("remove key");
 }
+
+/// The Backups screen's service against both docker sites (task 6.7): the list matches the
+/// site, restore puts the old version back, delete removes the file, and a backup that
+/// vanished from the site is marked missing.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the dev/ docker sites"]
+async fn the_backups_screen_lists_restores_and_deletes_in_both_modes() {
+    use crate::db::backups::{self, BackupStatus, NewBackup};
+    use crate::sites::backups as screen;
+    use crate::transport::types::BackupTarget;
+
+    let _ssh = crate::transport::ssh::live_tests::TURN.lock().await;
+    let _plugin = crate::transport::connector::live_tests::TURN.lock().await;
+    reset(SSH).await;
+    reset(PLUGIN).await;
+    let state = AppState::with(
+        crate::db::Db::in_memory().await.expect("db"),
+        Arc::new(MemoryStore::default()),
+    );
+    let ssh = connect_ssh(&state).await;
+    let plugin = connect_plugin(&state).await;
+
+    for (site, docker) in [(&ssh, SSH), (&plugin, PLUGIN)] {
+        let connection = connect::open(&state, site).await.expect("open");
+        // Start from no backups, so counts are exact.
+        for old in connection.list_backups().await.expect("list") {
+            connection.delete_backup(&old).await.expect("clear");
+        }
+
+        // A backup recorded the way a run records it, and one the site made on its own.
+        let recorded = connection
+            .backup(&BackupTarget::Plugin("akismet".into()))
+            .await
+            .expect("backup");
+        let row = backups::insert(
+            &state.db,
+            &NewBackup {
+                site_id: site.id.clone(),
+                run_id: None,
+                kind: recorded.kind,
+                target: recorded.target.clone(),
+                version: recorded.version.clone(),
+                location: recorded.location.clone(),
+                size: recorded.size,
+                meta: None,
+            },
+        )
+        .await
+        .expect("record");
+        let unrecorded = connection
+            .backup(&BackupTarget::Plugin("classic-editor".into()))
+            .await
+            .expect("backup");
+
+        let list = screen::list(&state, &site.id).await.expect("list");
+        assert!(list.checked, "{}", docker.0);
+        let locations: Vec<&str> = list
+            .backups
+            .iter()
+            .map(|backup| backup.location.as_str())
+            .collect();
+        assert_eq!(list.backups.len(), 2, "{}: {locations:?}", docker.0);
+        assert!(
+            locations.contains(&recorded.location.as_str())
+                && locations.contains(&unrecorded.location.as_str()),
+            "{}: the recorded backup is matched, not duplicated, and the unrecorded one is added",
+            docker.0
+        );
+
+        // Restore: Akismet goes forward, then back to the backed-up version.
+        wp(docker, &["plugin", "update", "akismet"]);
+        assert_ne!(version(docker, "akismet"), "5.5", "{}", docker.0);
+        let health = service::restore_backup(&state, &site.id, &row.id)
+            .await
+            .expect("restore");
+        assert_ne!(health.level, Level::Fail, "{}", docker.0);
+        assert_eq!(version(docker, "akismet"), "5.5", "{}", docker.0);
+        assert_eq!(
+            backups::get(&state.db, &row.id).await.expect("row").status,
+            BackupStatus::Restored
+        );
+
+        // Delete: the file goes from the site and the record is marked.
+        screen::delete(&state, &site.id, &row.id)
+            .await
+            .expect("delete");
+        let on_site = connection.list_backups().await.expect("list");
+        assert!(
+            !on_site
+                .iter()
+                .any(|backup| backup.location == recorded.location),
+            "{}",
+            docker.0
+        );
+        assert_eq!(
+            backups::get(&state.db, &row.id).await.expect("row").status,
+            BackupStatus::Deleted
+        );
+
+        // A backup removed from the site behind FleetPress's back shows as missing, and
+        // can then be cleared from the list without asking the site.
+        connection.delete_backup(&unrecorded).await.expect("vanish");
+        let list = screen::list(&state, &site.id).await.expect("list");
+        assert_eq!(list.backups.len(), 1, "{}", docker.0);
+        assert_eq!(
+            list.backups[0].status,
+            BackupStatus::Missing,
+            "{}",
+            docker.0
+        );
+        screen::delete(&state, &site.id, &list.backups[0].id)
+            .await
+            .expect("forget");
+        assert!(
+            screen::list(&state, &site.id)
+                .await
+                .expect("list")
+                .backups
+                .is_empty()
+        );
+
+        // An unknown backup is refused.
+        assert_eq!(
+            screen::delete(&state, &site.id, "anything")
+                .await
+                .expect_err("unknown id")
+                .code(),
+            "backup_not_found"
+        );
+        reset(docker).await;
+    }
+    wizard::remove_from_server(
+        &state.db,
+        state.secrets.as_ref(),
+        state.ssh.as_ref(),
+        &ssh.id,
+    )
+    .await
+    .expect("remove key");
+}
