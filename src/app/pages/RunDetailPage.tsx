@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 
 import { ErrorNote } from "@/components/ErrorNote";
+import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { LoadingBlocks } from "@/components/Skeleton";
 import { useRun, useRunLogs, useStopRun } from "@/features/runs/queries";
@@ -58,29 +59,29 @@ function RunView({ detail, logs }: { detail: RunDetail; logs: RunLog[] }) {
 
   return (
     <>
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
+      <PageHeader
+        title={
+          <span className="flex items-center gap-3">
             {t(`runs.kind.${run.kind}`)}
             <StatusBadge status={run.status} />
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t("runs.detail.started", { when: started })}</p>
-        </div>
-        {finished ? (
-          <Button variant="outline" onClick={() => void copyReport()}>
-            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-            {copied ? t("runs.summary.copied") : t("runs.summary.copy")}
-          </Button>
-        ) : (
-          <div className="flex max-w-sm flex-col items-end gap-1.5">
+          </span>
+        }
+        context={t("runs.detail.started", { when: started })}
+        description={finished ? undefined : t("runs.live.stopNote")}
+        actions={
+          finished ? (
+            <Button variant="outline" onClick={() => void copyReport()}>
+              {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+              {copied ? t("runs.summary.copied") : t("runs.summary.copy")}
+            </Button>
+          ) : (
             <Button variant="destructive" disabled={stopping || stop.isPending} onClick={() => stop.mutate()}>
               <Square aria-hidden="true" />
               {stopping ? t("runs.live.stopping") : t("runs.live.stop")}
             </Button>
-            <p className="text-right text-xs text-muted-foreground">{t("runs.live.stopNote")}</p>
-          </div>
-        )}
-      </header>
+          )
+        }
+      />
       {stop.error ? <ErrorNote error={stop.error} /> : null}
 
       <ul className="flex flex-col gap-4">

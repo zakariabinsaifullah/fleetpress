@@ -485,7 +485,9 @@
       "table": "Show as a table",
       "cards": "Show as cards"
     },
-    "deleteSite": "Delete {{name}}"
+    "deleteSite": "Delete {{name}}",
+    "count_one": "{{count}} site",
+    "count_other": "{{count}} sites"
   },
   "siteDetail": {
     "back": "All sites",
@@ -607,6 +609,32 @@
       "message": "FleetPress will forget this site and remove its saved keys from this computer. Its run history is kept. Nothing on the website itself changes.",
       "confirm": "Delete site",
       "alsoRemove": "Also remove FleetPress from the server (its folder, backups and key)"
+    },
+    "quick": {
+      "title": "Quick actions",
+      "details": "Details",
+      "updates": "Updates waiting",
+      "updatesCaption": "{{plugins}} plugins · {{themes}} themes",
+      "notListed": "Not listed yet",
+      "coreUpdate": "Update to {{version}} available",
+      "coreCurrent": "Up to date",
+      "checked": "Checked {{when}}",
+      "listed": "Listed {{when}}",
+      "test": "Test",
+      "checkNow": "Check now",
+      "install": "Install",
+      "lookForUpdates": "Look for updates",
+      "manage": "Manage",
+      "neverCount_one": "{{count}} plugin or theme",
+      "neverCount_other": "{{count}} plugins or themes",
+      "neverCaption": "Runs leave these alone on this site",
+      "backupsOn": "Before every update",
+      "backupsSkipped": "Skipped for plugins and themes",
+      "backupsKept_one": "Keeps the newest {{count}} of each",
+      "backupsKept_other": "Keeps the newest {{count}} of each",
+      "open": "Open",
+      "allSites": "Applies to every site",
+      "connectorVersion": "Connector {{version}}"
     }
   },
   "wizard": {
@@ -942,7 +970,8 @@
     },
     "detail": {
       "back": "Back to runs",
-      "started": "Started {{when}}"
+      "started": "Started {{when}}",
+      "took": "took {{duration}}"
     },
     "live": {
       "stop": "Stop",

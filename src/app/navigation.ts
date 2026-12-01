@@ -7,10 +7,17 @@ export interface NavItem {
   icon: LucideIcon;
 }
 
-export const NAV_ITEMS: readonly NavItem[] = [
-  { path: "/", labelKey: "dashboard", icon: LayoutDashboard },
-  { path: "/sites", labelKey: "sites", icon: Globe },
-  { path: "/runs", labelKey: "runs", icon: ListChecks },
-  { path: "/settings", labelKey: "settings", icon: Settings },
-  { path: "/help", labelKey: "help", icon: CircleHelp },
+/** The menu, in small groups: the work, then the app itself. */
+export const NAV_GROUPS: readonly (readonly NavItem[])[] = [
+  [
+    { path: "/", labelKey: "dashboard", icon: LayoutDashboard },
+    { path: "/sites", labelKey: "sites", icon: Globe },
+    { path: "/runs", labelKey: "runs", icon: ListChecks },
+  ],
+  [
+    { path: "/settings", labelKey: "settings", icon: Settings },
+    { path: "/help", labelKey: "help", icon: CircleHelp },
+  ],
 ];
+
+export const NAV_ITEMS: readonly NavItem[] = NAV_GROUPS.flat();

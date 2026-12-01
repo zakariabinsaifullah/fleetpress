@@ -36,3 +36,34 @@ export function formatRelative(iso: string, language: string, now: Date = new Da
   }
   return iso;
 }
+
+/** "41 sec", "2 min 5 sec": how long something took, in the user's language. */
+export function formatDuration(startIso: string, endIso: string, language: string): string | null {
+  const seconds = Math.round((new Date(endIso).getTime() - new Date(startIso).getTime()) / 1000);
+  if (!Number.isFinite(seconds) || seconds < 0) {
+    return null;
+  }
+  const unit = (value: number, name: "hour" | "minute" | "second") =>
+    new Intl.NumberFormat(language, { style: "unit", unit: name, unitDisplay: "short" }).format(value);
+  if (seconds < 60) {
+    return unit(seconds, "second");
+  }
+  if (seconds < 3600) {
+    const rest = seconds % 60;
+    return rest ? `${unit(Math.floor(seconds / 60), "minute")} ${unit(rest, "second")}` : unit(seconds / 60, "minute");
+  }
+  return `${unit(Math.floor(seconds / 3600), "hour")} ${unit(Math.floor((seconds % 3600) / 60), "minute")}`;
+}
+
+/** "14:05:09": a time of day for log lines. */
+export function formatClock(iso: string, language: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? iso
+    : new Intl.DateTimeFormat(language, {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      }).format(date);
+}

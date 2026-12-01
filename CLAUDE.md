@@ -47,7 +47,7 @@ Run `cargo clippy`, `cargo test`, `pnpm lint`, `pnpm typecheck` before every com
 ## Tech stack (use current stable versions)
 
 - **Shell:** Tauri 2 (Rust backend + webview frontend). Targets: macOS, Windows, Linux.
-- **Frontend:** React + TypeScript + Vite, Tailwind CSS, shadcn/ui, TanStack Query, react-router (memory/hash router), i18next (English + Bangla), lucide-react icons.
+- **Frontend:** React + TypeScript + Vite, Tailwind CSS, shadcn/ui, TanStack Query, react-router (memory/hash router), i18next (English + Bangla), lucide-react icons. Fonts are bundled (never loaded from the internet): IBM Plex Sans for text, IBM Plex Mono for technical values (`@fontsource/ibm-plex-sans`, `@fontsource/ibm-plex-mono`), Noto Sans Bengali for Bangla.
 - **Backend (Rust):** tokio, serde, thiserror, anyhow (only at the top level), tracing,
   sqlx (sqlite, runtime-tokio, migrate), russh (SSH client + Ed25519 key generation),
   reqwest (rustls), keyring (OS keychain; enable the apple/windows/secret-service features),

@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { ErrorNote } from "@/components/ErrorNote";
+import { Mono } from "@/components/Mono";
+import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LoadingBlocks } from "@/components/Skeleton";
@@ -12,12 +14,14 @@ import { DeleteSiteDialog } from "@/features/sites/DeleteSiteDialog";
 import { EditSiteDialog } from "@/features/sites/EditSiteDialog";
 import { useSite } from "@/features/sites/queries";
 import { ModeBadge, StatusPill } from "@/features/sites/SiteBadges";
-import { ConnectionTab, HistoryTab, NotConnectedNote, NotesTab, OverviewTab } from "@/features/sites/SiteDetailTabs";
+import { OverviewTab, type SiteTab } from "@/features/sites/OverviewTab";
+import { ConnectionTab, HistoryTab, NotConnectedNote, NotesTab } from "@/features/sites/SiteDetailTabs";
 import { BackupsTab } from "@/features/sites/BackupsTab";
 import { UpdatesTab } from "@/features/sites/UpdatesTab";
 import type { Site } from "@/lib/api";
+import { displayUrl } from "@/lib/format";
 
-const TABS = ["overview", "updates", "backups", "history", "connection", "notes"] as const;
+const TABS: readonly SiteTab[] = ["overview", "updates", "backups", "history", "connection", "notes"];
 
 function BackLink() {
   const { t } = useTranslation();
@@ -51,33 +55,36 @@ function SiteDetail({ site }: { site: Site }) {
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [tab, setTab] = useState<SiteTab>("overview");
 
   return (
     <>
-      <header className="mb-6 flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight">{site.name}</h1>
-          <p className="mt-1 truncate text-sm text-muted-foreground">{site.url}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+      <PageHeader
+        title={site.name}
+        context={
+          <span className="flex flex-wrap items-center gap-2.5">
+            <Mono>{displayUrl(site.url)}</Mono>
             <ModeBadge mode={site.connectionMode} />
             <StatusPill site={site} />
-          </div>
-        </div>
-        <div className="flex shrink-0 gap-2">
-          <Button variant="outline" onClick={() => setEditing(true)}>
-            <Pencil aria-hidden="true" />
-            {t("siteDetail.edit")}
-          </Button>
-          <Button variant="outline" onClick={() => setDeleting(true)}>
-            <Trash2 aria-hidden="true" />
-            {t("siteDetail.delete")}
-          </Button>
-        </div>
-      </header>
+          </span>
+        }
+        actions={
+          <>
+            <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+              <Pencil aria-hidden="true" />
+              {t("siteDetail.edit")}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setDeleting(true)}>
+              <Trash2 aria-hidden="true" />
+              {t("siteDetail.delete")}
+            </Button>
+          </>
+        }
+      />
 
       <AttentionNote site={site} />
-      <Tabs defaultValue="overview">
-        <TabsList className="mb-4">
+      <Tabs value={tab} onValueChange={(value) => setTab(TABS.find((name) => name === value) ?? "overview")}>
+        <TabsList variant="line" className="mb-5 w-full justify-start gap-4 border-b px-0">
           {TABS.map((tab) => (
             <TabsTrigger key={tab} value={tab}>
               {t(`siteDetail.tabs.${tab}`)}
@@ -85,7 +92,7 @@ function SiteDetail({ site }: { site: Site }) {
           ))}
         </TabsList>
         <TabsContent value="overview">
-          <OverviewTab site={site} />
+          <OverviewTab site={site} onOpenTab={setTab} />
         </TabsContent>
         <TabsContent value="updates">
           {site.connectionStatus === "pending" ? <NotConnectedNote site={site} /> : <UpdatesTab site={site} />}

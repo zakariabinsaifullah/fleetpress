@@ -11,21 +11,21 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Panel } from "@/components/Panel";
 import { LoadingBlocks } from "@/components/Skeleton";
 import { api, type ConnectionMode, type Site } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { toUpdate, useSiteHistory, useSwitchConnection, useUpdateSite } from "./queries";
-import { HealthLabel, ModeBadge, StatusLabel } from "./SiteBadges";
+import { ModeBadge, StatusLabel } from "./SiteBadges";
 
 /** A titled group of label/value rows. */
 function Facts({ title, children, wide = false }: { title: string; children: ReactNode; wide?: boolean }) {
   return (
-    <section className={cn("rounded-xl border p-5", wide && "md:col-span-2")}>
-      <h2 className="mb-3 text-sm font-medium">{title}</h2>
+    <Panel title={title} className={cn(wide && "md:col-span-2")}>
       <dl className="grid grid-cols-[minmax(8rem,auto)_1fr] gap-x-6 gap-y-2 text-sm">{children}</dl>
-    </section>
+    </Panel>
   );
 }
 
@@ -55,50 +55,6 @@ export function NotConnectedNote({ site }: { site: Site }) {
       <Button asChild>
         <Link to={`/sites/${site.id}/connect`}>{t("siteDetail.connection.connect")}</Link>
       </Button>
-    </div>
-  );
-}
-
-export function OverviewTab({ site }: { site: Site }) {
-  const { t, i18n } = useTranslation();
-  const unknown = <span className="text-muted-foreground">{t("siteDetail.overview.unknown")}</span>;
-
-  return (
-    <div className="grid gap-4 md:grid-cols-2">
-      {site.connectionStatus === "pending" ? (
-        <div className="md:col-span-2">
-          <NotConnectedNote site={site} />
-        </div>
-      ) : null}
-      <Facts title={t("siteDetail.overview.health")}>
-        <Fact label={t("siteDetail.overview.result")}>
-          <HealthLabel site={site} />
-        </Fact>
-        <Fact label={t("siteDetail.overview.lastChecked")}>
-          {site.lastCheckedAt ? formatDateTime(site.lastCheckedAt, i18n.language) : t("siteDetail.overview.never")}
-        </Fact>
-      </Facts>
-      <Facts title={t("siteDetail.overview.versions")}>
-        <Fact label={t("siteDetail.overview.wordpress")}>{site.wpVersion ?? unknown}</Fact>
-        <Fact label={t("siteDetail.overview.php")}>{site.phpVersion ?? unknown}</Fact>
-      </Facts>
-      <Facts title={t("sites.title")} wide>
-        <Fact label={t("siteDetail.overview.address")}>{site.url}</Fact>
-        <Fact label={t("siteDetail.overview.tags")}>
-          {site.tags.length > 0 ? (
-            <span className="flex flex-wrap gap-1.5">
-              {site.tags.map((tag) => (
-                <Badge key={tag} variant="secondary">
-                  {tag}
-                </Badge>
-              ))}
-            </span>
-          ) : (
-            <span className="text-muted-foreground">{t("siteDetail.overview.noTags")}</span>
-          )}
-        </Fact>
-        <Fact label={t("siteDetail.overview.added")}>{formatDateTime(site.createdAt, i18n.language)}</Fact>
-      </Facts>
     </div>
   );
 }

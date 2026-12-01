@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import type { Change, RunLog, RunSite, Site } from "@/lib/api";
+import { formatDuration } from "@/lib/format";
 
 import { HealthCompare } from "./HealthCompare";
 import { LogLines } from "./LogLines";
@@ -38,7 +39,7 @@ interface RunSiteCardProps {
 
 /** One site's part in a run: live progress while it runs, results once it has finished. */
 export function RunSiteCard({ runSite, site, logs, waiting, isCheck }: RunSiteCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const tr: Translate = (key, values) => t(key, values ?? {});
   const finished = isFinished(runSite.status);
   const running = runSite.status === "running";
@@ -46,6 +47,10 @@ export function RunSiteCard({ runSite, site, logs, waiting, isCheck }: RunSiteCa
   const note = siteNote(runSite, tr);
   const percent = Math.round(progress(runSite) * 100);
   const nothingChanged = finished && !note && (runSite.changes ?? []).length === 0 && !isCheck;
+  const took =
+    finished && runSite.startedAt && runSite.finishedAt
+      ? formatDuration(runSite.startedAt, runSite.finishedAt, i18n.language)
+      : null;
   let stepText: ReactNode = null;
   if (running && runSite.currentStep) {
     stepText = t(`runs.step.${runSite.currentStep}`, { defaultValue: "" });
@@ -54,9 +59,9 @@ export function RunSiteCard({ runSite, site, logs, waiting, isCheck }: RunSiteCa
   }
 
   return (
-    <li className="rounded-xl border p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="min-w-0 truncate font-medium">
+    <li className="overflow-hidden rounded-xl border bg-card px-4 pb-4">
+      <div className="-mx-4 flex items-center justify-between gap-3 border-b px-4 py-2.5">
+        <h3 className="flex min-w-0 items-baseline gap-2 truncate font-medium">
           {site ? (
             <Link className="underline-offset-4 hover:underline" to={`/sites/${site.id}`}>
               {runSite.siteName}
@@ -64,6 +69,11 @@ export function RunSiteCard({ runSite, site, logs, waiting, isCheck }: RunSiteCa
           ) : (
             runSite.siteName
           )}
+          {took ? (
+            <span className="text-xs font-normal text-muted-foreground">
+              {t("runs.detail.took", { duration: took })}
+            </span>
+          ) : null}
         </h3>
         <StatusBadge status={runSite.status} />
       </div>

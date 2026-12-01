@@ -485,7 +485,9 @@
       "table": "টেবিল হিসেবে দেখান",
       "cards": "কার্ড হিসেবে দেখান"
     },
-    "deleteSite": "{{name}} মুছুন"
+    "deleteSite": "{{name}} মুছুন",
+    "count_one": "{{count}}টি সাইট",
+    "count_other": "{{count}}টি সাইট"
   },
   "siteDetail": {
     "back": "সব সাইট",
@@ -607,6 +609,32 @@
       "message": "FleetPress এই সাইটটি ভুলে যাবে এবং এই কম্পিউটার থেকে এর সংরক্ষিত কী মুছে ফেলবে। এর রানের ইতিহাস থেকে যাবে। ওয়েবসাইটের নিজের কিছুই বদলাবে না।",
       "confirm": "সাইট মুছুন",
       "alsoRemove": "সার্ভার থেকেও FleetPress সরিয়ে দিন (এর ফোল্ডার, ব্যাকআপ ও কী)"
+    },
+    "quick": {
+      "title": "দ্রুত কাজ",
+      "details": "বিস্তারিত",
+      "updates": "অপেক্ষমাণ আপডেট",
+      "updatesCaption": "{{plugins}}টি প্লাগইন · {{themes}}টি থিম",
+      "notListed": "এখনো তালিকা হয়নি",
+      "coreUpdate": "{{version}}-এ আপডেট পাওয়া যাচ্ছে",
+      "coreCurrent": "হালনাগাদ",
+      "checked": "চেক করা হয়েছে {{when}}",
+      "listed": "তালিকা করা হয়েছে {{when}}",
+      "test": "পরীক্ষা",
+      "checkNow": "এখনই চেক করুন",
+      "install": "ইনস্টল করুন",
+      "lookForUpdates": "আপডেট খুঁজুন",
+      "manage": "পরিচালনা",
+      "neverCount_one": "{{count}}টি প্লাগইন বা থিম",
+      "neverCount_other": "{{count}}টি প্লাগইন বা থিম",
+      "neverCaption": "রান এই সাইটে এগুলোতে হাত দেয় না",
+      "backupsOn": "প্রতিটি আপডেটের আগে",
+      "backupsSkipped": "প্লাগইন ও থিমে বাদ",
+      "backupsKept_one": "প্রতিটির সবচেয়ে নতুন {{count}}টি রাখা হয়",
+      "backupsKept_other": "প্রতিটির সবচেয়ে নতুন {{count}}টি রাখা হয়",
+      "open": "খুলুন",
+      "allSites": "সব সাইটে প্রযোজ্য",
+      "connectorVersion": "Connector {{version}}"
     }
   },
   "wizard": {
@@ -942,7 +970,8 @@
     },
     "detail": {
       "back": "রানের তালিকায় ফিরুন",
-      "started": "শুরু হয়েছে {{when}}"
+      "started": "শুরু হয়েছে {{when}}",
+      "took": "{{duration}} লেগেছে"
     },
     "live": {
       "stop": "থামান",

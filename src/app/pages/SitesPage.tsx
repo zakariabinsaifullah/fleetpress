@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { EmptyState } from "@/components/EmptyState";
+import { PageHeader } from "@/components/PageHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,23 +52,26 @@ export function SitesPage() {
 
   return (
     <>
-      <header className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("sites.title")}</h1>
-        <div className="flex gap-2">
-          <Button variant="outline" asChild>
-            <Link to="/sites/import">
-              <FileUp aria-hidden="true" />
-              {t("sites.import")}
-            </Link>
-          </Button>
-          <Button asChild>
-            <Link to="/sites/new">
-              <Plus aria-hidden="true" />
-              {t("sites.add")}
-            </Link>
-          </Button>
-        </div>
-      </header>
+      <PageHeader
+        title={t("sites.title")}
+        context={all.length > 0 ? t("sites.count", { count: all.length }) : undefined}
+        actions={
+          <>
+            <Button variant="outline" asChild>
+              <Link to="/sites/import">
+                <FileUp aria-hidden="true" />
+                {t("sites.import")}
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link to="/sites/new">
+                <Plus aria-hidden="true" />
+                {t("sites.add")}
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
       {sites.error ? <ErrorNote error={sites.error} /> : null}
       {sites.isPending ? (

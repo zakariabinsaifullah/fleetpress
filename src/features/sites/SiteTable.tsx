@@ -107,7 +107,7 @@ export function SiteTable({ sites, sort, onSort, onDelete }: SiteTableProps) {
                 >
                   <span className="block truncate">{site.name}</span>
                 </Link>
-                <span className="block truncate text-xs text-muted-foreground">{displayUrl(site.url)}</span>
+                <span className="block truncate font-mono text-xs text-muted-foreground">{displayUrl(site.url)}</span>
                 {site.tags.length > 0 ? (
                   <ul className="mt-1.5 flex flex-wrap gap-1">
                     {site.tags.map((tag) => (
@@ -126,12 +126,12 @@ export function SiteTable({ sites, sort, onSort, onDelete }: SiteTableProps) {
               <td className="px-4 py-3">
                 <ModeBadge mode={site.connectionMode} />
               </td>
-              <td className="px-4 py-3 tabular-nums">
+              <td className="px-4 py-3 font-mono text-[0.85rem] tabular-nums">
                 {site.wpVersion ?? <span className="text-muted-foreground">{t("sites.table.unknown")}</span>}
               </td>
               <td className="px-4 py-3 text-right">
                 {site.updatesCount > 0 ? (
-                  <Badge variant="secondary" className="tabular-nums">
+                  <Badge variant="secondary" className="font-mono tabular-nums">
                     {site.updatesCount}
                   </Badge>
                 ) : (

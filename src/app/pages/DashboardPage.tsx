@@ -6,6 +6,8 @@ import { Link, Navigate, useNavigate } from "react-router";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorNote } from "@/components/ErrorNote";
 import { PageHeader } from "@/components/PageHeader";
+import { Panel } from "@/components/Panel";
+import { Stat, StatStrip } from "@/components/StatStrip";
 import { Button } from "@/components/ui/button";
 import { attentionReason, summarize } from "@/features/dashboard/summary";
 import { offerSetup } from "@/features/onboarding/setup";
@@ -17,14 +19,12 @@ import { useSettings } from "@/features/settings/useSettings";
 import { useSites } from "@/features/sites/queries";
 import { HealthLabel } from "@/features/sites/SiteBadges";
 import { formatDateTime } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 function Card({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-xl border p-5", className)}>
-      <h2 className="mb-3 text-sm font-medium">{title}</h2>
+    <Panel title={title} className={className}>
       {children}
-    </section>
+    </Panel>
   );
 }
 
@@ -84,70 +84,65 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={t("pages.dashboard.title")} description={t("pages.dashboard.description")} />
-      {error ? <ErrorNote error={error} /> : null}
-
-      <div className="mb-6 flex flex-wrap items-center gap-4 rounded-xl border bg-muted/30 p-5">
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">{t("dashboard.checkAll")}</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {active.data
-              ? t("runs.new.active")
-              : runnable.length > 0
-                ? t("dashboard.checkAllHint")
-                : t("dashboard.noRunnable")}
-          </p>
-        </div>
-        {active.data ? (
-          <Button size="lg" variant="outline" asChild>
-            <Link to={`/runs/${active.data}`}>{t("runs.new.viewActive")}</Link>
-          </Button>
-        ) : (
-          <Button size="lg" disabled={runnable.length === 0 || start.isPending || sites.isPending} onClick={checkAll}>
-            <Search aria-hidden="true" />
-            {start.isPending ? t("runs.new.starting") : t("dashboard.checkAll")}
-          </Button>
-        )}
-      </div>
-      {start.error ? <ErrorNote error={start.error} /> : null}
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card title={t("dashboard.health")}>
-          <ul className="grid grid-cols-2 gap-3">
-            {HEALTH_ORDER.map((level) => (
-              <li
-                key={level}
-                className={cn("rounded-lg px-3 py-2.5", summary.health[level] > 0 ? TILE_TINT[level] : "bg-muted/40")}
-              >
-                <p className="text-2xl font-semibold tabular-nums">{summary.health[level]}</p>
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className={cn("size-2 shrink-0 rounded-full", HEALTH_TONE[level])} aria-hidden="true" />
-                  {t(`sites.health.${level}`)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </Card>
-
-        <Card title={t("dashboard.updates")}>
-          {summary.updates === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("dashboard.upToDate")}</p>
-          ) : (
-            <>
-              <p className="text-2xl font-semibold tabular-nums">{summary.updates}</p>
-              <p className="text-sm text-muted-foreground">
-                {t("dashboard.updatesAcross", { count: summary.sitesWithUpdates, updates: summary.updates })}
-              </p>
-              <Button className="mt-4" variant="outline" asChild>
+      <PageHeader
+        title={t("pages.dashboard.title")}
+        context={
+          active.data
+            ? t("runs.new.active")
+            : runnable.length > 0
+              ? t("dashboard.checkAllHint")
+              : t("dashboard.noRunnable")
+        }
+        actions={
+          <>
+            {summary.updates > 0 ? (
+              <Button variant="outline" asChild>
                 <Link to="/runs">
                   {t("dashboard.installUpdates")}
                   <ArrowRight aria-hidden="true" />
                 </Link>
               </Button>
-            </>
-          )}
-        </Card>
+            ) : null}
+            {active.data ? (
+              <Button variant="outline" asChild>
+                <Link to={`/runs/${active.data}`}>{t("runs.new.viewActive")}</Link>
+              </Button>
+            ) : (
+              <Button disabled={runnable.length === 0 || start.isPending || sites.isPending} onClick={checkAll}>
+                <Search aria-hidden="true" />
+                {start.isPending ? t("runs.new.starting") : t("dashboard.checkAll")}
+              </Button>
+            )}
+          </>
+        }
+      />
+      {error ? <ErrorNote error={error} /> : null}
+      {start.error ? <ErrorNote error={start.error} /> : null}
 
+      <StatStrip className="mb-4">
+        {HEALTH_ORDER.map((level) => (
+          <Stat
+            key={level}
+            label={t(`sites.health.${level}`)}
+            dot={HEALTH_TONE[level]}
+            value={summary.health[level]}
+            className={
+              summary.health[level] > 0 && level !== "ok" && level !== "unknown" ? TILE_TINT[level] : undefined
+            }
+          />
+        ))}
+        <Stat
+          label={t("dashboard.updates")}
+          value={summary.updates}
+          caption={
+            summary.updates > 0
+              ? t("dashboard.updatesAcross", { count: summary.sitesWithUpdates, updates: summary.updates })
+              : t("dashboard.upToDate")
+          }
+        />
+      </StatStrip>
+
+      <div className="grid gap-4 md:grid-cols-2">
         <Card title={t("dashboard.attention")}>
           {summary.attention.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("dashboard.noAttention")}</p>

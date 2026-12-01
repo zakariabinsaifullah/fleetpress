@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { displayUrl, formatDateTime, formatRelative } from "./format";
+import { displayUrl, formatClock, formatDateTime, formatDuration, formatRelative } from "./format";
 
 describe("displayUrl", () => {
   it("drops the scheme only", () => {
@@ -25,5 +25,23 @@ describe("formatRelative", () => {
     expect(formatRelative("2026-12-01T11:59:30.000Z", "en", now)).toBe("30 seconds ago");
     expect(formatRelative("2026-12-01T10:00:00.000Z", "bn", now)).toMatch(/২/);
     expect(formatRelative("not a date", "en", now)).toBe("not a date");
+  });
+});
+
+describe("formatDuration", () => {
+  it("says how long something took", () => {
+    expect(formatDuration("2026-12-01T10:00:00Z", "2026-12-01T10:00:41Z", "en")).toBe("41 sec");
+    expect(formatDuration("2026-12-01T10:00:00Z", "2026-12-01T10:02:05Z", "en")).toBe("2 min 5 sec");
+    expect(formatDuration("2026-12-01T10:00:00Z", "2026-12-01T10:03:00Z", "en")).toBe("3 min");
+    expect(formatDuration("2026-12-01T10:00:00Z", "2026-12-01T11:30:00Z", "en")).toBe("1 hr 30 min");
+    expect(formatDuration("2026-12-01T10:00:00Z", "2026-12-01T10:00:41Z", "bn")).toMatch(/৪১/);
+    expect(formatDuration("bad", "2026-12-01T10:00:41Z", "en")).toBeNull();
+  });
+});
+
+describe("formatClock", () => {
+  it("shows a 24-hour time", () => {
+    expect(formatClock("2026-12-01T10:05:09", "en")).toBe("10:05:09");
+    expect(formatClock("bad", "en")).toBe("bad");
   });
 });

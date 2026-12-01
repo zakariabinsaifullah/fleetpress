@@ -1,7 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 @import "@fontsource-variable/noto-sans-bengali";
 
 @custom-variant dark (&:is(.dark *));
@@ -9,8 +13,9 @@
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans:
-    "Geist Variable", "Noto Sans Bengali Variable", "Kohinoor Bangla", "Nirmala UI", ui-sans-serif, system-ui,
-    sans-serif;
+    "IBM Plex Sans", "Noto Sans Bengali Variable", "Kohinoor Bangla", "Nirmala UI", ui-sans-serif, system-ui, sans-serif;
+  /* Technical values: addresses, versions, fingerprints, numbers, command output. */
+  --font-mono: "IBM Plex Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
   /* Site states. Colour is never the only signal: every use also has words or an icon. */
   --color-success: var(--success);
   --color-success-text: var(--success-text);
@@ -69,7 +74,7 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
   /* FleetPress blue. White text on it is above WCAG AA. */
-  --primary: oklch(0.52 0.17 255);
+  --primary: oklch(0.53 0.16 259);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -96,9 +101,9 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
+  --sidebar: oklch(0.975 0.003 265);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.52 0.17 255);
+  --sidebar-primary: oklch(0.53 0.16 259);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.94 0.03 255);
   --sidebar-accent-foreground: oklch(0.38 0.14 258);
@@ -107,25 +112,26 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  /* Lighter blue on dark; near-black text on it is above WCAG AA. */
-  --primary: oklch(0.7 0.14 250);
-  --primary-foreground: oklch(0.17 0.03 258);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  /* Soft charcoal, not pure black: page #1a1c20, panels a step lighter. */
+  --background: oklch(0.205 0.006 265);
+  --foreground: oklch(0.925 0.003 265);
+  --card: oklch(0.232 0.007 265);
+  --card-foreground: oklch(0.925 0.003 265);
+  --popover: oklch(0.245 0.007 265);
+  --popover-foreground: oklch(0.925 0.003 265);
+  /* FleetPress blue (#2f6ad0); white text on it is above WCAG AA. */
+  --primary: oklch(0.53 0.16 259);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.275 0.008 265);
+  --secondary-foreground: oklch(0.925 0.003 265);
+  --muted: oklch(0.275 0.008 265);
+  --muted-foreground: oklch(0.69 0.01 265);
+  --accent: oklch(0.275 0.008 265);
+  --accent-foreground: oklch(0.925 0.003 265);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.6 0.13 250);
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.6 0.14 258);
   --success: oklch(0.7 0.15 160);
   --success-text: oklch(0.8 0.12 160);
   --success-muted: oklch(0.7 0.15 160 / 14%);
@@ -140,14 +146,14 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.7 0.14 250);
-  --sidebar-primary-foreground: oklch(0.17 0.03 258);
-  --sidebar-accent: oklch(0.7 0.14 250 / 14%);
-  --sidebar-accent-foreground: oklch(0.88 0.06 250);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.6 0.13 250);
+  --sidebar: oklch(0.22 0.007 265);
+  --sidebar-foreground: oklch(0.925 0.003 265);
+  --sidebar-primary: oklch(0.62 0.15 258);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.53 0.16 259 / 18%);
+  --sidebar-accent-foreground: oklch(0.86 0.06 255);
+  --sidebar-border: oklch(1 0 0 / 7%);
+  --sidebar-ring: oklch(0.6 0.14 258);
 }
 
 @layer base {
