@@ -467,7 +467,23 @@
       "unknown": "Not checked yet",
       "healthy": "Healthy"
     },
-    "checked": "checked {{when}}"
+    "checked": "checked {{when}}",
+    "table": {
+      "site": "Site",
+      "status": "Status",
+      "connection": "Connection",
+      "wordpress": "WordPress",
+      "updates": "Updates",
+      "checked": "Last checked",
+      "unknown": "Unknown",
+      "none": "None",
+      "never": "Never"
+    },
+    "view": {
+      "label": "How to show sites",
+      "table": "Show as a table",
+      "cards": "Show as cards"
+    }
   },
   "siteDetail": {
     "back": "All sites",

@@ -1,4 +1,4 @@
-import { FileUp, Globe, Plus, Search } from "lucide-react";
+import { FileUp, Globe, LayoutGrid, Plus, Rows3, Search } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -8,18 +8,33 @@ import { ErrorNote } from "@/components/ErrorNote";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LoadingBlocks } from "@/components/Skeleton";
-import { allTags, filterSites, needsAttention, NO_FILTER, type SiteFilter, sortSites } from "@/features/sites/filter";
+import { allTags, filterSites, needsAttention, NO_FILTER, type SiteFilter, sortSitesBy } from "@/features/sites/filter";
 import { useSites } from "@/features/sites/queries";
 import { SiteCard } from "@/features/sites/SiteCard";
+import { SiteTable, type TableSort } from "@/features/sites/SiteTable";
 import { CONNECTION_MODES } from "@/lib/api";
 
 const MODE_FILTERS = ["all", ...CONNECTION_MODES] as const;
+
+type SitesView = "table" | "cards";
+const VIEW_KEY = "fleetpress.sitesView";
+
+/** The table unless the user chose cards last time. */
+function savedView(): SitesView {
+  return localStorage.getItem(VIEW_KEY) === "cards" ? "cards" : "table";
+}
 
 export function SitesPage() {
   const { t } = useTranslation();
   const sites = useSites();
   const [filter, setFilter] = useState<SiteFilter>(NO_FILTER);
   const [attentionOnly, setAttentionOnly] = useState(false);
+  const [view, setView] = useState<SitesView>(savedView);
+  const [sort, setSort] = useState<TableSort>({ key: "attention", direction: "asc" });
+  const chooseView = (next: SitesView) => {
+    localStorage.setItem(VIEW_KEY, next);
+    setView(next);
+  };
 
   const all = sites.data ?? [];
   const tags = allTags(all);
@@ -27,7 +42,7 @@ export function SitesPage() {
   const activeTag = filter.tag !== null && tags.includes(filter.tag) ? filter.tag : null;
   const flagged = all.filter(needsAttention).length;
   // Sites that want a look come first.
-  const shown = sortSites(filterSites(all, { ...filter, tag: activeTag })).filter(
+  const shown = sortSitesBy(filterSites(all, { ...filter, tag: activeTag }), sort.key, sort.direction).filter(
     (site) => !attentionOnly || needsAttention(site),
   );
 
@@ -132,10 +147,31 @@ export function SitesPage() {
                 ))}
               </select>
             ) : null}
+
+            <div role="group" aria-label={t("sites.view.label")} className="ml-auto flex gap-1">
+              {(["table", "cards"] as const).map((option) => {
+                const Icon = option === "table" ? Rows3 : LayoutGrid;
+                return (
+                  <Button
+                    key={option}
+                    size="icon-sm"
+                    variant={view === option ? "secondary" : "ghost"}
+                    aria-pressed={view === option}
+                    aria-label={t(`sites.view.${option}`)}
+                    title={t(`sites.view.${option}`)}
+                    onClick={() => chooseView(option)}
+                  >
+                    <Icon aria-hidden="true" />
+                  </Button>
+                );
+              })}
+            </div>
           </div>
 
           {shown.length === 0 ? (
             <EmptyState icon={Search} message={t("sites.noMatches")} />
+          ) : view === "table" ? (
+            <SiteTable sites={shown} sort={sort} onSort={setSort} />
           ) : (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
               {shown.map((site) => (

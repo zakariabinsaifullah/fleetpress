@@ -11,6 +11,7 @@ import {
   parseTags,
   siteState,
   sortSites,
+  sortSitesBy,
 } from "./filter";
 
 function site(overrides: Partial<Site>): Site {
@@ -134,5 +135,59 @@ describe("siteState", () => {
     ];
     expect(sortSites(sites).map((entry) => entry.name)).toEqual(["Delta", "Echo", "Bravo", "Alpha", "Charlie"]);
     expect(sites.filter(needsAttention).map((entry) => entry.name)).toEqual(["Bravo", "Delta", "Echo"]);
+  });
+});
+
+describe("sortSitesBy", () => {
+  const health = (level: string) => ({ level, reasons: [], pages: [], checkedAt: "" });
+  const sites = [
+    site({
+      id: "a",
+      name: "Alpha",
+      wpVersion: "6.9",
+      updatesCount: 2,
+      lastCheckedAt: "2026-12-01T10:00:00Z",
+      lastHealth: health("ok"),
+      connectionStatus: "connected",
+    }),
+    site({
+      id: "b",
+      name: "Bravo",
+      wpVersion: "6.10",
+      updatesCount: 0,
+      lastCheckedAt: null,
+      lastHealth: health("fail"),
+      connectionStatus: "connected",
+      connectionMode: "connector",
+    }),
+    site({
+      id: "c",
+      name: "Charlie",
+      wpVersion: null,
+      updatesCount: 5,
+      lastCheckedAt: "2026-11-30T10:00:00Z",
+      lastHealth: health("warn"),
+      connectionStatus: "connected",
+    }),
+  ];
+  const order = (key: Parameters<typeof sortSitesBy>[1], direction: "asc" | "desc" = "asc") =>
+    sortSitesBy(sites, key, direction).map((entry) => entry.name);
+
+  it("sorts by each column, both ways", () => {
+    expect(order("name")).toEqual(["Alpha", "Bravo", "Charlie"]);
+    expect(order("name", "desc")).toEqual(["Charlie", "Bravo", "Alpha"]);
+    expect(order("status")).toEqual(["Bravo", "Charlie", "Alpha"]);
+    expect(order("updates", "desc")).toEqual(["Charlie", "Alpha", "Bravo"]);
+    expect(order("checked", "desc")).toEqual(["Alpha", "Charlie", "Bravo"]);
+    expect(order("mode")).toEqual(["Bravo", "Alpha", "Charlie"]);
+  });
+
+  it("compares WordPress versions as numbers, with unknown ones last", () => {
+    expect(order("wordpress")).toEqual(["Alpha", "Bravo", "Charlie"]);
+    expect(order("wordpress", "desc")[0]).toBe("Charlie");
+  });
+
+  it("keeps sites that need attention first by default", () => {
+    expect(order("attention")).toEqual(["Bravo", "Charlie", "Alpha"]);
   });
 });

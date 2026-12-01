@@ -118,6 +118,59 @@ export function sortSites<T extends Pick<Site, "name" | "needsAttention" | "last
   });
 }
 
+/** Columns the site table can be sorted by. `attention` is the default order. */
+export const SORT_KEYS = ["attention", "name", "status", "mode", "wordpress", "updates", "checked"] as const;
+export type SortKey = (typeof SORT_KEYS)[number];
+export type SortDirection = "asc" | "desc";
+
+/** Compares version strings part by part: 6.10 comes after 6.9. Missing versions sort last. */
+function compareVersions(a: string | null, b: string | null): number {
+  if (a === b) {
+    return 0;
+  }
+  if (a === null) {
+    return 1;
+  }
+  if (b === null) {
+    return -1;
+  }
+  const left = a.split(".").map(Number);
+  const right = b.split(".").map(Number);
+  for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+    const difference = (left[index] ?? 0) - (right[index] ?? 0);
+    if (difference !== 0) {
+      return difference;
+    }
+  }
+  return 0;
+}
+
+/** Sites in the order of one column. Ties fall back to the name, so the order is stable. */
+export function sortSitesBy(sites: readonly Site[], key: SortKey, direction: SortDirection): Site[] {
+  if (key === "attention") {
+    return sortSites(sites);
+  }
+  const compare = (a: Site, b: Site): number => {
+    switch (key) {
+      case "name":
+        return a.name.localeCompare(b.name);
+      case "status":
+        return SITE_STATES.indexOf(siteState(a)) - SITE_STATES.indexOf(siteState(b));
+      case "mode":
+        return a.connectionMode.localeCompare(b.connectionMode);
+      case "wordpress":
+        return compareVersions(a.wpVersion, b.wpVersion);
+      case "updates":
+        return a.updatesCount - b.updatesCount;
+      case "checked":
+        // Never checked counts as oldest.
+        return (a.lastCheckedAt ?? "").localeCompare(b.lastCheckedAt ?? "");
+    }
+  };
+  const sign = direction === "asc" ? 1 : -1;
+  return [...sites].sort((a, b) => sign * compare(a, b) || a.name.localeCompare(b.name));
+}
+
 /** Splits what a user typed in a tags box: "client, shop" → ["client", "shop"]. */
 export function parseTags(text: string): string[] {
   return text
