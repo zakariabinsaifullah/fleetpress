@@ -91,7 +91,14 @@ export const TOPICS = [
   },
   {
     id: "ai",
-    codes: ["ai_path_refused", "ai_plan_invalid", "ai_not_approved", "ai_no_backup", "ai_validation_failed"],
+    codes: [
+      "ai_path_refused",
+      "ai_plan_invalid",
+      "ai_not_approved",
+      "ai_no_backup",
+      "ai_validation_failed",
+      "file_access_off",
+    ],
   },
   {
     id: "app",

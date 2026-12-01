@@ -11,13 +11,16 @@ use serde_json::{Value, json};
 
 use super::client::{ConnectorClient, Payload, READ_TIMEOUT, WORK_TIMEOUT};
 use super::errors;
+use crate::ai::gates::SeoField;
+use crate::ai::paths::SitePath;
 use crate::db::backups::BackupKind;
 use crate::error::{AppError, AppResult, code};
 use crate::settings::CorePolicy;
 use crate::sites::validate::is_slug;
 use crate::transport::types::{
     BackupRef, BackupTarget, BlockedReason, CacheFlushReport, Capabilities, ConnectionReport,
-    CoreInfo, CoreUpdateKind, ExtensionInfo, Inventory, UpdateResult,
+    CoreInfo, CoreUpdateKind, ExtensionInfo, FileContent, Inventory, SeoMeta, UpdateResult,
+    sha256_hex,
 };
 use crate::transport::{ConnectionMode, SiteConnection};
 
@@ -601,6 +604,63 @@ impl SiteConnection for ConnectorConnection {
             Err(error) => Err(error),
         }
     }
+
+    async fn read_file(&self, path: &SitePath) -> AppResult<FileContent> {
+        let file: FileContent = decode(
+            self.client
+                .get("/files/read", &[("path", path.as_str())])
+                .await?,
+            "file",
+        )?;
+        // Never trust the site's hash: compute it from what arrived.
+        Ok(FileContent {
+            sha256: sha256_hex(&file.content),
+            ..file
+        })
+    }
+
+    async fn write_file(
+        &self,
+        path: &SitePath,
+        content: &str,
+        expected_sha256: &str,
+    ) -> AppResult<()> {
+        self.client
+            .post(
+                "/files/write",
+                &json!({ "path": path.as_str(), "content": content, "expected_sha256": expected_sha256 }),
+                READ_TIMEOUT,
+            )
+            .await?;
+        Ok(())
+    }
+
+    async fn seo_read(&self, post_id: u64) -> AppResult<SeoMeta> {
+        let id = post_id.to_string();
+        let wire: WireSeo = decode(
+            self.client.get("/seo/meta", &[("post_id", &id)]).await?,
+            "SEO fields",
+        )?;
+        Ok(wire.into())
+    }
+
+    async fn seo_write(&self, post_id: u64, field: SeoField, value: &str) -> AppResult<SeoMeta> {
+        let field = match field {
+            SeoField::Title => "title",
+            SeoField::Description => "description",
+        };
+        let wire: WireSeo = decode(
+            self.client
+                .post(
+                    "/seo/meta",
+                    &json!({ "post_id": post_id, "field": field, "value": value }),
+                    READ_TIMEOUT,
+                )
+                .await?,
+            "SEO fields",
+        )?;
+        Ok(wire.into())
+    }
 }
 
 #[cfg(test)]
@@ -688,5 +748,29 @@ mod tests {
             size: None,
         };
         assert!(backup_ref(wire).is_err());
+    }
+}
+
+/// The plugin's SEO answer (snake_case, as PHP writes it).
+#[derive(Debug, Deserialize)]
+struct WireSeo {
+    post_id: u64,
+    plugin: String,
+    url: String,
+    post_title: String,
+    title: String,
+    description: String,
+}
+
+impl From<WireSeo> for SeoMeta {
+    fn from(wire: WireSeo) -> Self {
+        Self {
+            post_id: wire.post_id,
+            plugin: wire.plugin,
+            url: wire.url,
+            post_title: wire.post_title,
+            title: wire.title,
+            description: wire.description,
+        }
     }
 }

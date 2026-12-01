@@ -8,13 +8,15 @@ use serde::Deserialize;
 use super::command::Sh;
 use super::errors;
 use super::site::{READ_TIMEOUT, SshSite, WORK_TIMEOUT, fleetpress_dir, parse_json};
+use crate::ai::gates::SeoField;
+use crate::ai::paths::SitePath;
 use crate::db::backups::BackupKind;
 use crate::error::{AppError, AppResult};
 use crate::settings::CorePolicy;
 use crate::sites::validate::is_slug;
 use crate::transport::types::{
-    BackupRef, BackupTarget, CacheFlushReport, Capabilities, ConnectionReport, Inventory,
-    UpdateResult,
+    BackupRef, BackupTarget, CacheFlushReport, Capabilities, ConnectionReport, FileContent,
+    Inventory, SeoMeta, UpdateResult,
 };
 use crate::transport::{ConnectionMode, SiteConnection};
 
@@ -426,6 +428,31 @@ impl SiteConnection for SshSite {
         self.run_ok(&Sh::new("rm").flag("-f").path(&file).build(), READ_TIMEOUT)
             .await?;
         Ok(())
+    }
+
+    async fn read_file(&self, path: &SitePath) -> AppResult<FileContent> {
+        self.read_site_file(path).await
+    }
+
+    async fn write_file(
+        &self,
+        path: &SitePath,
+        content: &str,
+        expected_sha256: &str,
+    ) -> AppResult<()> {
+        self.write_site_file(path, content, expected_sha256).await
+    }
+
+    async fn lint_php(&self, code: &str) -> AppResult<Option<bool>> {
+        self.lint_site_php(code).await
+    }
+
+    async fn seo_read(&self, post_id: u64) -> AppResult<SeoMeta> {
+        self.read_seo(post_id).await
+    }
+
+    async fn seo_write(&self, post_id: u64, field: SeoField, value: &str) -> AppResult<SeoMeta> {
+        self.write_seo(post_id, field, value).await
     }
 }
 

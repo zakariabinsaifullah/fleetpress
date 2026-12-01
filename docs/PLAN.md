@@ -23,7 +23,7 @@
 | 5 | Update runner, health, live logs | 8 / 8 | Done; three items listed under Phase 5 are open | 2026-11-30 |
 | 6 | History, dashboard, beginner polish | 6 / 8 | Built; 6.5 and 6.7 wait on a check by hand, see Phase 6 | |
 | 7 | Packaging and release (v1.0) | 5 / 8 | In progress | 7.2, 7.3 wait on GitHub; 7.4 next |
-| 8 | AI with Claude (v1.1) | 1 / 8 | In progress | 8.0 done |
+| 8 | AI with Claude (v1.1) | 2 / 8 | In progress | 8.0, 8.6 done |
 | 9 | Later options | not counted | Backlog | |
 | 10 | Fleet features (after Phase 8) | 0 / 10 | Not started | |
 
@@ -616,7 +616,7 @@ Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the 
   4. **Validation**: PHP files pass `php -l` (SSH mode); in connector mode, PHP edits are refused unless rescue is available. The size change is reasonable.
   After the write: quick health check; if it fails → auto-restore and stop the session.
   - Accept: one unit test per gate shows the write refused when that gate alone fails.
-- [ ] **8.6 Mode parity**: SSH mode uses SSH for file tools. Connector mode adds the `/files/read` and `/files/write` endpoints (raw body, signed like the rest), which work **only if the admin enabled the toggle** in the plugin; otherwise the tool returns NotSupported with a hint.
+- [x] **8.6 Mode parity**: SSH mode uses SSH for file tools. Connector mode adds the `/files/read` and `/files/write` endpoints (raw body, signed like the rest), which work **only if the admin enabled the toggle** in the plugin; otherwise the tool returns NotSupported with a hint.
   - Accept: with the toggle off, both endpoints refuse; with it on, they work and still deny `wp-config.php`.
 - [ ] **8.7 AI screens**: "Speed check" (audit → plan → approve → apply → before/after PageSpeed scores), "SEO check" (keep existing SEO data, fill only the gaps), and "Ask about this site" chat. Every change is listed with **Undo**.
   - Accept: checked by hand in both modes.

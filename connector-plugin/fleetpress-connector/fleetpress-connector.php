@@ -75,7 +75,7 @@ register_deactivation_hook( __FILE__, 'fleetpress_connector_deactivate' );
  * Loads the plugin's classes.
  */
 function fleetpress_connector_load() {
-	$classes = array( 'store', 'log', 'auth', 'pairing', 'operations', 'backups', 'database', 'updater', 'cache', 'rescue', 'routes', 'admin' );
+	$classes = array( 'store', 'log', 'auth', 'pairing', 'operations', 'backups', 'database', 'updater', 'cache', 'rescue', 'files', 'routes', 'admin' );
 	foreach ( $classes as $class ) {
 		require_once FLEETPRESS_CONNECTOR_DIR . 'includes/class-fleetpress-' . $class . '.php';
 	}

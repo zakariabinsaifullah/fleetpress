@@ -226,5 +226,19 @@ $fp_archive->close();
 check( 'no single folder, no answer', null === FleetPress_Updater::zip_plugin_folder( $fp_zip ) );
 unlink( $fp_zip );
 
+// AI file access: the same path rules as the app (Rust ai::paths).
+foreach ( array( 'wp-content/themes/t/style.css', 'index.php', 'a/./b.js' ) as $fp_ok ) {
+	check( "path allowed: $fp_ok", null !== FleetPress_Files::check_path( $fp_ok ) );
+}
+check( 'path normalised', 'a/b.js' === FleetPress_Files::check_path( 'a/./b.js' ) );
+foreach ( array( '../wp-config.php', '/etc/passwd', 'wp-config.php', 'WP-CONFIG.PHP', '.env.local', 'k/site.pem', 'x/.git/config', 'wp-content/uploads/fleetpress-backups/a.php', 'wp-content/plugins/fleetpress-connector/x.php', 'a\\b', '-x', '', 'c:/x' ) as $fp_bad ) {
+	check( "path refused: $fp_bad", null === FleetPress_Files::check_path( $fp_bad ) );
+}
+check( 'inside the root', FleetPress_Files::inside_root( '/var/www/html', '/var/www/html/index.php' ) );
+check( 'a sibling folder is outside', ! FleetPress_Files::inside_root( '/var/www/html', '/var/www/html-old/index.php' ) );
+check( 'the system is outside', ! FleetPress_Files::inside_root( '/var/www/html', '/etc/passwd' ) );
+check( 'good PHP parses', true === FleetPress_Files::php_syntax( "<?php\necho 'hi';\n" ) );
+check( 'broken PHP is caught', is_string( FleetPress_Files::php_syntax( "<?php\necho 'hi'\n}" ) ) );
+
 echo "\n$fp_checks checks, $fp_failures failed\n";
 exit( $fp_failures > 0 ? 1 : 0 );

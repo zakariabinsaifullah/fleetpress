@@ -12,11 +12,13 @@ use std::path::Path;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
+use crate::ai::gates::SeoField;
+use crate::ai::paths::SitePath;
 use crate::error::AppResult;
 use crate::settings::CorePolicy;
 use types::{
-    BackupRef, BackupTarget, CacheFlushReport, Capabilities, ConnectionReport, Inventory,
-    UpdateResult,
+    BackupRef, BackupTarget, CacheFlushReport, Capabilities, ConnectionReport, FileContent,
+    Inventory, SeoMeta, UpdateResult,
 };
 
 /// The two ways a site can be connected. The user chooses per site.
@@ -79,4 +81,42 @@ pub trait SiteConnection: Send + Sync {
     async fn rescue_restore(&self, backup: &BackupRef) -> AppResult<()>;
     /// Removes a `.maintenance` file left behind by an update that was cut short.
     async fn clear_maintenance_mode(&self) -> AppResult<()>;
+
+    // --- AI features (Phase 8). Paths are checked by `ai::paths` before they get here. ---
+
+    /// Reads a text file inside the WordPress folder (symlinks followed and re-checked).
+    async fn read_file(&self, path: &SitePath) -> AppResult<FileContent> {
+        let _ = path;
+        Err(not_supported(self.mode(), "read files"))
+    }
+    /// Replaces an existing file, only if it still has the content hashed as `expected_sha256`.
+    async fn write_file(
+        &self,
+        path: &SitePath,
+        content: &str,
+        expected_sha256: &str,
+    ) -> AppResult<()> {
+        let _ = (path, content, expected_sha256);
+        Err(not_supported(self.mode(), "change files"))
+    }
+    /// Whether PHP code passes a syntax check on the server. `None` when it cannot be checked here.
+    async fn lint_php(&self, code: &str) -> AppResult<Option<bool>> {
+        let _ = code;
+        Ok(None)
+    }
+    async fn seo_read(&self, post_id: u64) -> AppResult<SeoMeta> {
+        let _ = post_id;
+        Err(not_supported(self.mode(), "read SEO fields"))
+    }
+    async fn seo_write(&self, post_id: u64, field: SeoField, value: &str) -> AppResult<SeoMeta> {
+        let _ = (post_id, field, value);
+        Err(not_supported(self.mode(), "change SEO fields"))
+    }
+}
+
+fn not_supported(mode: ConnectionMode, feature: &str) -> crate::error::AppError {
+    crate::error::AppError::NotSupported {
+        mode,
+        feature: feature.to_owned(),
+    }
 }

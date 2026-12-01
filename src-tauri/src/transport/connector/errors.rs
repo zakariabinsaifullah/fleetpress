@@ -253,6 +253,24 @@ pub fn from_code(
         "fleetpress_backup_failed" | "fleetpress_backup_required" => backup_failed(described),
         "fleetpress_restore_failed" => restore_failed(described),
         "fleetpress_backup_not_found" => invalid_backup(),
+        "fleetpress_file_access_off" => site(
+            code::FILE_ACCESS_OFF,
+            "File access is switched off on this site.",
+            "In WordPress, open Tools → FleetPress and switch on file access for AI, then try again.",
+            None,
+        ),
+        "fleetpress_path_refused" => site(
+            code::AI_PATH_REFUSED,
+            "The site did not let FleetPress use that file.",
+            "AI can only use files inside the WordPress folder, and never files that hold passwords or keys.",
+            Some(described),
+        ),
+        "fleetpress_php_invalid" | "fleetpress_file_changed" | "fleetpress_no_seo_plugin" => site(
+            code::AI_VALIDATION_FAILED,
+            "The site refused the change, so nothing was changed.",
+            "Open the technical details to see why.",
+            Some(described),
+        ),
         _ => other(described),
     }
 }

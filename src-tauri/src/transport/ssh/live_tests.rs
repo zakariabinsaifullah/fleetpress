@@ -1123,3 +1123,75 @@ async fn a_damaged_database_backup_is_refused_and_partial_files_are_never_listed
     .await
     .expect("clean up");
 }
+
+/// 8.6: over SSH, files inside the site can be read and replaced, a symlink that leads out
+/// of the site is refused, and PHP is syntax-checked on the server.
+#[tokio::test]
+#[ignore = "needs the dev/ docker sites"]
+async fn files_are_read_and_written_inside_the_site_only() {
+    use crate::ai::paths;
+    use crate::transport::SiteConnection;
+    let _turn = TURN.lock().await;
+    let site = site(WpCli::System).await;
+    let content = RemotePath::parse(WP_PATH)
+        .expect("path")
+        .join("wp-content")
+        .expect("dir");
+    let css_file = content.join("fp-ai-test.css").expect("file");
+    let link = content.join("fp-ai-link.css").expect("file");
+    site.run_ok(
+        &Sh::new("printf")
+            .arg("body{color:red}")
+            .write_to(&css_file)
+            .and(
+                Sh::new("ln")
+                    .flag("-sf")
+                    .path(&RemotePath::parse("/etc/passwd").expect("path"))
+                    .path(&link),
+            )
+            .build(),
+        READ_TIMEOUT,
+    )
+    .await
+    .expect("prepare");
+
+    let css = paths::check_editable("wp-content/fp-ai-test.css").expect("path");
+    let read = site.read_file(&css).await.expect("read");
+    assert_eq!(read.content, "body{color:red}");
+    site.write_file(&css, "body{color:blue}", &read.sha256)
+        .await
+        .expect("write");
+    assert_eq!(
+        site.read_file(&css).await.expect("again").content,
+        "body{color:blue}"
+    );
+    assert!(
+        site.write_file(&css, "x{}", &read.sha256).await.is_err(),
+        "stale hash"
+    );
+
+    let escape = paths::check("wp-content/fp-ai-link.css").expect("looks fine");
+    assert_eq!(
+        site.read_file(&escape)
+            .await
+            .expect_err("symlink out")
+            .code(),
+        "ai_path_refused"
+    );
+
+    assert_eq!(
+        site.lint_php("<?php echo 'ok';").await.expect("lint"),
+        Some(true)
+    );
+    assert_eq!(
+        site.lint_php("<?php echo 'x' }").await.expect("lint"),
+        Some(false)
+    );
+
+    site.run_ok(
+        &Sh::new("rm").flag("-f").path(&css_file).path(&link).build(),
+        READ_TIMEOUT,
+    )
+    .await
+    .expect("clean up");
+}

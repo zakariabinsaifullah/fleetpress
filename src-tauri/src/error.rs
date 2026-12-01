@@ -122,6 +122,7 @@ pub mod code {
     pub const AI_NOT_APPROVED: &str = "ai_not_approved";
     pub const AI_NO_BACKUP: &str = "ai_no_backup";
     pub const AI_VALIDATION_FAILED: &str = "ai_validation_failed";
+    pub const FILE_ACCESS_OFF: &str = "file_access_off";
 
     pub const SSH_NOT_CONFIGURED: &str = "ssh_not_configured";
     pub const SSH_AUTH_FAILED: &str = "ssh_auth_failed";
@@ -199,6 +200,7 @@ pub mod code {
         AI_NOT_APPROVED,
         AI_NO_BACKUP,
         AI_VALIDATION_FAILED,
+        FILE_ACCESS_OFF,
         SSH_NOT_CONFIGURED,
         SSH_AUTH_FAILED,
         SSH_PASSWORD_REJECTED,

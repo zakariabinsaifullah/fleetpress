@@ -120,6 +120,18 @@ impl SshSite {
         self.session.exec(command, limit).await
     }
 
+    /// Runs a command with `input` on its standard input.
+    pub(super) async fn run_with_input(
+        &self,
+        command: &str,
+        input: &[u8],
+        limit: Duration,
+    ) -> AppResult<ExecOutput> {
+        self.session
+            .exec_with_input(command, Some(input), limit)
+            .await
+    }
+
     /// Runs a command and fails with a friendly error unless it exits with 0.
     pub(super) async fn run_ok(&self, command: &str, limit: Duration) -> AppResult<ExecOutput> {
         self.run(command, limit).await?.into_success()

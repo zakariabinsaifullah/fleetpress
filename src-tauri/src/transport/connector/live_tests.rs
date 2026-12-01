@@ -1080,3 +1080,95 @@ async fn an_older_connector_is_updated_from_the_app_and_stays_paired() {
     // Back to this repo's code for the other tests.
     copy_connector();
 }
+
+/// 8.6: the file endpoints refuse everything while file access is off; with it on they read
+/// and write, still refuse wp-config.php (even asked directly), and refuse broken PHP.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the dev/ docker sites"]
+async fn file_endpoints_work_only_when_switched_on_and_never_reach_secrets() {
+    use crate::ai::paths;
+    let _turn = TURN.lock().await;
+    let (state, site) = paired().await;
+    let connection = connection(&state, &site);
+    wp(&[
+        "eval",
+        "file_put_contents( ABSPATH . 'wp-content/fp-ai-test.css', 'body{color:red}' ); file_put_contents( ABSPATH . 'wp-content/fp-ai-test.php', '<?php // ok' );",
+        "--skip-plugins",
+    ]);
+    let css = paths::check_editable("wp-content/fp-ai-test.css").expect("path");
+    let php = paths::check_editable("wp-content/fp-ai-test.php").expect("path");
+
+    wp(&[
+        "option",
+        "update",
+        "fleetpress_connector_file_access",
+        "0",
+        "--skip-plugins",
+    ]);
+    for error in [
+        connection.read_file(&css).await.expect_err("off"),
+        connection
+            .write_file(&css, "x", "0")
+            .await
+            .expect_err("off"),
+    ] {
+        assert_eq!(error.code(), "file_access_off", "{error:?}");
+    }
+
+    wp(&[
+        "option",
+        "update",
+        "fleetpress_connector_file_access",
+        "1",
+        "--skip-plugins",
+    ]);
+    let read = connection.read_file(&css).await.expect("read");
+    assert_eq!(read.content, "body{color:red}");
+    connection
+        .write_file(&css, "body{color:blue}", &read.sha256)
+        .await
+        .expect("write");
+    assert_eq!(
+        connection.read_file(&css).await.expect("again").content,
+        "body{color:blue}"
+    );
+    // A stale hash (the file changed meanwhile) is refused.
+    assert!(
+        connection
+            .write_file(&css, "x{}", &read.sha256)
+            .await
+            .is_err()
+    );
+
+    // Asked directly, skipping the app's own check, the site still refuses secrets.
+    let direct = client(&state, &site)
+        .get("/files/read", &[("path", "wp-config.php")])
+        .await
+        .expect_err("wp-config.php");
+    assert_eq!(direct.code(), "ai_path_refused", "{direct:?}");
+
+    // Broken PHP is refused by the site's own syntax check, and the file is unchanged.
+    let before = connection.read_file(&php).await.expect("php");
+    let broken = connection
+        .write_file(&php, "<?php echo 'x' }", &before.sha256)
+        .await
+        .expect_err("broken php");
+    assert_eq!(broken.code(), "ai_validation_failed");
+    assert_eq!(
+        connection.read_file(&php).await.expect("php").content,
+        "<?php // ok"
+    );
+
+    wp(&[
+        "option",
+        "update",
+        "fleetpress_connector_file_access",
+        "0",
+        "--skip-plugins",
+    ]);
+    wp(&[
+        "eval",
+        "unlink( ABSPATH . 'wp-content/fp-ai-test.css' ); unlink( ABSPATH . 'wp-content/fp-ai-test.php' );",
+        "--skip-plugins",
+    ]);
+}

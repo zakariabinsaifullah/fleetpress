@@ -235,3 +235,34 @@ mod tests {
         );
     }
 }
+
+/// A text file read from a site for the AI features, with a hash of exactly these bytes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileContent {
+    pub path: String,
+    pub content: String,
+    pub sha256: String,
+}
+
+/// One post's SEO title and description, as its SEO plugin keeps them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SeoMeta {
+    pub post_id: u64,
+    /// `yoast` or `rankmath`.
+    pub plugin: String,
+    pub url: String,
+    pub post_title: String,
+    pub title: String,
+    pub description: String,
+}
+
+/// The sha256 of some text, in lower-case hex.
+pub fn sha256_hex(text: &str) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(text.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}

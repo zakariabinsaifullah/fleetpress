@@ -78,6 +78,11 @@ class FleetPress_Routes {
 		self::signed( 'POST', '/cache/flush', 'update_plugins', array( __CLASS__, 'cache_flush' ) );
 		self::signed( 'POST', '/plugin/install', 'install_plugins', array( __CLASS__, 'plugin_install' ) );
 		self::signed( 'POST', '/maintenance/clear', 'update_plugins', array( __CLASS__, 'maintenance_clear' ) );
+		// AI features (off unless an administrator switches file access on).
+		self::signed( 'GET', '/files/read', 'update_plugins', array( __CLASS__, 'files_read' ) );
+		self::signed( 'POST', '/files/write', 'update_plugins', array( __CLASS__, 'files_write' ) );
+		self::signed( 'GET', '/seo/meta', 'edit_posts', array( __CLASS__, 'seo_meta' ) );
+		self::signed( 'POST', '/seo/meta', 'edit_posts', array( __CLASS__, 'seo_meta_write' ) );
 	}
 
 	/**
@@ -118,6 +123,56 @@ class FleetPress_Routes {
 	}
 
 	/**
+	 * GET /files/read?path=
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return array|WP_Error
+	 */
+	public static function files_read( WP_REST_Request $request ) {
+		return FleetPress_Files::read( (string) $request->get_param( 'path' ) );
+	}
+
+	/**
+	 * POST /files/write {path, content, expected_sha256}
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return array|WP_Error
+	 */
+	public static function files_write( WP_REST_Request $request ) {
+		$body = self::body( $request );
+		return FleetPress_Files::write(
+			isset( $body['path'] ) ? (string) $body['path'] : '',
+			isset( $body['content'] ) ? $body['content'] : null,
+			isset( $body['expected_sha256'] ) ? (string) $body['expected_sha256'] : ''
+		);
+	}
+
+	/**
+	 * GET /seo/meta?post_id=
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return array|WP_Error
+	 */
+	public static function seo_meta( WP_REST_Request $request ) {
+		return FleetPress_Files::seo_read( (int) $request->get_param( 'post_id' ) );
+	}
+
+	/**
+	 * POST /seo/meta {post_id, field, value}
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return array|WP_Error
+	 */
+	public static function seo_meta_write( WP_REST_Request $request ) {
+		$body = self::body( $request );
+		return FleetPress_Files::seo_write(
+			isset( $body['post_id'] ) ? (int) $body['post_id'] : 0,
+			isset( $body['field'] ) ? (string) $body['field'] : '',
+			isset( $body['value'] ) ? $body['value'] : null
+		);
+	}
+
+	/**
 	 * The JSON body of a request, as an array.
 	 *
 	 * @param WP_REST_Request $request Request.
@@ -139,7 +194,7 @@ class FleetPress_Routes {
 			'db_backup'     => FleetPress_Database::is_available(),
 			'rescue'        => $rescue['available'],
 			'core_rollback' => false,
-			'file_access'   => (bool) get_option( FleetPress_Store::OPTION_FILE_ACCESS ),
+			'file_access'   => FleetPress_Files::enabled(),
 			'loopback'      => FleetPress_Updater::loopback_works(),
 			'self_update'   => true,
 			// This version accepts `no_backup` on plugin and theme updates.

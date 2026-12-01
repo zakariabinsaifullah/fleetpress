@@ -84,6 +84,23 @@ impl RemotePath {
         })
     }
 
+    /// The folder this path is in. `None` for `/` and `~`.
+    pub fn parent(&self) -> Option<Self> {
+        match self {
+            Self::Absolute(path) if path == "/" => None,
+            Self::Absolute(path) => Some(Self::Absolute(match path.rsplit_once('/') {
+                Some(("", _)) | None => "/".to_owned(),
+                Some((parent, _)) => parent.to_owned(),
+            })),
+            Self::Home(rest) if rest.is_empty() => None,
+            Self::Home(rest) => Some(Self::Home(
+                rest.rsplit_once('/')
+                    .map(|(parent, _)| parent.to_owned())
+                    .unwrap_or_default(),
+            )),
+        }
+    }
+
     /// The shell-safe text of this path.
     fn quoted(&self) -> String {
         match self {
