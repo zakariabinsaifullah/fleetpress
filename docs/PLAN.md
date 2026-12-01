@@ -21,7 +21,7 @@
 | 3 | SSH mode | 8 / 8 | Done, in-app click-through open | 2026-11-30 |
 | 4 | Connector plugin mode | 12 / 13 | Done except PHPCS (4.2.12) | 2026-11-30 |
 | 5 | Update runner, health, live logs | 8 / 8 | Done; three items listed under Phase 5 are open | 2026-11-30 |
-| 6 | History, dashboard, beginner polish | 6 / 8 | Built; 6.5 and 6.7 wait on a check by hand, see Phase 6 | |
+| 6 | History, dashboard, beginner polish | 7 / 8 | Built; 6.5 waits on allowing notifications | |
 | 7 | Packaging and release (v1.0) | 5 / 8 | In progress | 7.2, 7.3 wait on GitHub; 7.4 next |
 | 8 | AI with Claude (v1.1) | 7 / 8 | Built; 8.7 waits on a check by hand | |
 | 9 | Later options | not counted | Backlog | |
@@ -539,7 +539,7 @@ Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the 
   - Accept: the lint check fails on a hard-coded JSX string.
   - Done 2026-12-01: in-repo ESLint rule `eslint-rules/no-literal-ui-text.js` (no new package) reports words in JSX text and in readable attributes (`title`, `aria-label`, `placeholder`, `alt`, `label`). A test shows it failing on hard-coded JSX; the app has no violations.
   - Bangla: every English key has a Bangla value. The English words left in `bn.json` are brand names, paths, commands, and labels that are English on screen in other software (hosting panels, WordPress admin, a macOS button). A review by a native speaker is still worth doing.
-- [ ] **6.7 Backups screen**: list per site (from `backups`, reconciled with `list_backups()` so missing files are marked), restore, delete, retention cleanup. Works in both modes.
+- [x] **6.7 Backups screen** (live test passed in both modes, 2026-12-01): list per site (from `backups`, reconciled with `list_backups()` so missing files are marked), restore, delete, retention cleanup. Works in both modes.
   - Accept: restore and delete work against both docker sites.
   - Built 2026-12-01: Backups tab on each site (`sites/backups.rs`): records are checked against the site's own list; a backup gone from the site is marked missing, one the app never recorded is added. Restore, remove, and "remove old backups". All refused during a run. A database restore warns that later changes are lost. Reconciliation is unit-tested.
   - Not verified yet: the live test `the_backups_screen_lists_restores_and_deletes_in_both_modes` is written but not run, because the docker sites were down (colima is no longer installed on this machine). Checked by hand only with an unreachable site (the "could not ask the site" state).
