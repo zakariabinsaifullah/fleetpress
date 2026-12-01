@@ -371,7 +371,8 @@ async fn one_run_updates_a_site_in_each_mode_and_rolls_back_the_plugin_that_brea
             summary["rolledBack"].as_u64(),
             summary["blocked"].as_u64()
         ),
-        (Some(4), Some(2), Some(2))
+        // Put back in each mode: FP Breaker and FP Load Fatal.
+        (Some(4), Some(4), Some(2))
     );
     for site in [&ssh, &plugin] {
         let now = crate::db::sites::get(&state.db, &site.id)
@@ -388,7 +389,8 @@ async fn one_run_updates_a_site_in_each_mode_and_rolls_back_the_plugin_that_brea
             .expect("backups");
         assert_eq!(
             recorded.len(),
-            3,
+            // classic-editor, FP Breaker and FP Load Fatal (akismet is switched off).
+            4,
             "one backup per attempted update on {}",
             site.name
         );

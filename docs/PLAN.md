@@ -27,7 +27,7 @@
 | 9 | Later options | not counted | Backlog | |
 | 10 | Fleet features (after Phase 8) | 10 / 10 | Built; in-app check by hand open | |
 
-**Current task:** finish Phase 6: allow FleetPress notifications and see one (6.5); run the Backups live test once the docker sites are back (6.7); the beginner test and keyboard check (phase exit). Then 7.1. Open from earlier phases: PHPCS for 4.2.12, a click-through of the plugin wizard in the real app.
+**Current task:** everything is built through Phase 10. Open items that need a person or an outside account: 6.5 (allow notifications once; the new app identifier asks again), the beginner test and keyboard check (Phase 6 exit), 7.2/7.3/7.4 (put the repo on GitHub, add the updater key, follow the unsigned-build guide once, then publish two signed releases to prove an update), 8.7 and Phase 8/10 checks by hand in the app in both modes, a fresh install on each OS (Phase 7 exit). Earlier: PHPCS for 4.2.12.
 
 **Decisions that block a later phase** (see "Open questions"): Q2, Q1 and Q5 before Phase 7. Q3, Q4 and Q6 were decided on 2026-11-30.
 
