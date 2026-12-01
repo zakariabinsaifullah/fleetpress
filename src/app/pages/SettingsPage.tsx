@@ -7,6 +7,7 @@ import { LoadingBlocks } from "@/components/Skeleton";
 import { BackupBeforeUpdatesRow } from "@/features/settings/BackupBeforeUpdatesRow";
 import { AboutPanel } from "@/features/settings/AboutPanel";
 import { DiagnosticsRow } from "@/features/settings/DiagnosticsRow";
+import { MoveDataRow } from "@/features/settings/MoveDataRow";
 import { NumberStepper } from "@/features/settings/NumberStepper";
 import { OptionGroup } from "@/features/settings/OptionGroup";
 import { useSettings, useUpdateSettings } from "@/features/settings/useSettings";
@@ -74,6 +75,7 @@ export function SettingsPage() {
             <BackupBeforeUpdatesRow enabled={settings.data.backupBeforeUpdates} />
           </div>
         ) : null}
+        <MoveDataRow />
         <DiagnosticsRow />
         <AboutPanel />
       </div>

@@ -366,6 +366,13 @@ export interface SavedFile {
   folder: string;
 }
 
+/** Mirrors `sites::transfer::TransferReport`. */
+export interface TransferReport {
+  imported: number;
+  alreadyThere: string[];
+  failed: { name: string; code: string; message: string }[];
+}
+
 /** Mirrors `runner::service::RunDetail`. */
 export interface RunDetail {
   run: Run;
@@ -486,6 +493,10 @@ export const api = {
 
   /** Saves a diagnostics file (no passwords or keys) to the Downloads folder and shows it. */
   exportDiagnostics: (): Promise<SavedFile> => invoke("export_diagnostics"),
+  /** Saves sites and settings, without any secrets, to a file in Downloads. */
+  exportAppData: (): Promise<SavedFile> => invoke("export_app_data"),
+  /** Adds the sites and settings from an export file; the sites start unconnected. */
+  importAppData: (text: string): Promise<TransferReport> => invoke("import_app_data", { text }),
 
   // --- Checks and update runs ---
   /** Starts a run over the given sites. Rejects with `run_already_active` if one is in progress. */

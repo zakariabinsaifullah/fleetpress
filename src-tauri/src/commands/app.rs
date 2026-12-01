@@ -6,6 +6,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::diagnostics;
 use crate::error::{AppError, AppResult};
+use crate::sites::transfer;
 use crate::state::AppState;
 
 #[derive(Debug, Clone, Serialize)]
@@ -49,4 +50,39 @@ pub async fn export_diagnostics(
         file_name,
         folder: folder.display().to_string(),
     })
+}
+
+/// Saves the sites and settings (no secrets) to a file in Downloads, for moving to
+/// another computer, and shows it.
+#[tauri::command]
+pub async fn export_app_data(app: AppHandle, state: State<'_, AppState>) -> AppResult<SavedFile> {
+    let internal =
+        |error: tauri::Error| AppError::Internal(format!("could not find a folder: {error}"));
+    let file = transfer::export(&state.db, &app.package_info().version.to_string()).await?;
+    let text = serde_json::to_string_pretty(&file)
+        .map_err(|error| AppError::Internal(format!("could not write the export: {error}")))?;
+    let folder = app.path().download_dir().map_err(internal)?;
+    tokio::fs::create_dir_all(&folder).await?;
+    let file_name = format!(
+        "fleetpress-export-{}.json",
+        file.exported_at.get(..10).unwrap_or("today")
+    );
+    let target = folder.join(&file_name);
+    tokio::fs::write(&target, text).await?;
+    if let Err(error) = app.opener().reveal_item_in_dir(&target) {
+        tracing::warn!(%error, "could not show the export file");
+    }
+    Ok(SavedFile {
+        file_name,
+        folder: folder.display().to_string(),
+    })
+}
+
+/// Adds the sites and settings from an export file. The sites start unconnected.
+#[tauri::command]
+pub async fn import_app_data(
+    state: State<'_, AppState>,
+    text: String,
+) -> AppResult<transfer::TransferReport> {
+    transfer::import(&state.db, &text).await
 }

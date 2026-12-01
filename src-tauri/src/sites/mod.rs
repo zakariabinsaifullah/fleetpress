@@ -6,6 +6,7 @@ pub mod busy;
 pub mod connect;
 pub mod import;
 pub mod probe;
+pub mod transfer;
 pub mod url;
 pub mod validate;
 

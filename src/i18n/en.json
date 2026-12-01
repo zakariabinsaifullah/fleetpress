@@ -136,6 +136,18 @@
       "version": "Version",
       "licence": "Licence",
       "description": "FleetPress keeps your WordPress sites updated from this computer. Your sites, keys and history stay here; nothing is sent to FleetPress."
+    },
+    "move": {
+      "label": "Move to another computer",
+      "description": "Save your sites and settings to a file, then import it in FleetPress on the other computer. Keys and passwords are not in the file: each site is connected again there.",
+      "export": "Export",
+      "import": "Import…",
+      "importing": "Importing…",
+      "exported": "Saved {{file}} in {{folder}}.",
+      "imported_one": "Added {{count}} site. Connect it from the Sites list.",
+      "imported_other": "Added {{count}} sites. Connect them from the Sites list.",
+      "alreadyThere": "Already here, left as they are: {{names}}",
+      "failed": "{{name}} was not added: {{reason}}"
     }
   },
   "languages": {
@@ -427,6 +439,10 @@
     "site_busy": {
       "message": "FleetPress is working on this site right now.",
       "hint": "Wait until the check or update has finished, then try again."
+    },
+    "invalid_export_file": {
+      "message": "This file cannot be imported.",
+      "hint": "Choose a file made with Settings → Export in FleetPress."
     }
   },
   "sites": {

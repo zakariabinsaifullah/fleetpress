@@ -83,6 +83,7 @@ export const TOPICS = [
       "csv_invalid",
       "csv_missing_columns",
       "csv_too_large",
+      "invalid_export_file",
       "site_not_found",
     ],
   },

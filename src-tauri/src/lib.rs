@@ -79,6 +79,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::export_diagnostics,
+            commands::app::export_app_data,
+            commands::app::import_app_data,
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::sites::list_sites,
