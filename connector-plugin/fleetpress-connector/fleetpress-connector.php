@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       FleetPress Connector
- * Plugin URI:        https://github.com/fleetpress/fleetpress
+ * Plugin URI:        https://github.com/zakariabinsaifullah/fleetpress
  * Description:       Lets the FleetPress desktop app update and look after this site over a signed, secure connection. No SSH needed.
  * Version:           0.2.0
  * Requires at least: 6.3

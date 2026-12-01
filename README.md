@@ -1,5 +1,7 @@
 # FleetPress
 
+[![Build](https://github.com/zakariabinsaifullah/fleetpress/actions/workflows/build.yml/badge.svg)](https://github.com/zakariabinsaifullah/fleetpress/actions/workflows/build.yml)
+
 Keep many WordPress sites updated and healthy from one computer.
 
 FleetPress is a free desktop app for macOS, Windows and Linux. Add your sites once, then
@@ -31,7 +33,7 @@ the same way for both.
 
 ## Download
 
-Get the installer for your system from the Releases page. The builds are not code-signed
+Get the installer for your system from the [Releases page](https://github.com/zakariabinsaifullah/fleetpress/releases). The builds are not code-signed
 yet, so your computer asks once before opening the app: see
 [docs/UNSIGNED-BUILDS.md](docs/UNSIGNED-BUILDS.md).
 

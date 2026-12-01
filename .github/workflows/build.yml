@@ -1,0 +1,90 @@
+name: Build
+
+# Builds the real installers on every push to main (and by hand), so a broken build is
+# found before a release. The installers are kept as downloadable artifacts for 14 days.
+# Releases themselves come from release.yml on a v* tag.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Installers (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --target universal-apple-darwin
+            bundles: target/universal-apple-darwin/release/bundle
+          - name: Windows
+            os: windows-latest
+            rust-targets: ""
+            args: ""
+            bundles: target/release/bundle
+          - name: Linux
+            os: ubuntu-22.04
+            rust-targets: ""
+            args: ""
+            bundles: target/release/bundle
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Tauri system packages (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install Rust toolchain
+        shell: bash
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          if [ -n "${{ matrix.rust-targets }}" ]; then
+            rustup target add $(echo "${{ matrix.rust-targets }}" | tr ',' ' ')
+          fi
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      # tauri.conf.json's beforeBuildCommand builds the connector zip, the MCP sidecar
+      # and the frontend. No signing secrets here: these are unsigned test builds.
+      - name: Build installers
+        uses: tauri-apps/tauri-action@v0
+        with:
+          args: ${{ matrix.args }}
+
+      - name: Keep the installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: fleetpress-${{ matrix.name }}
+          path: |
+            ${{ matrix.bundles }}/dmg/*.dmg
+            ${{ matrix.bundles }}/msi/*.msi
+            ${{ matrix.bundles }}/nsis/*.exe
+            ${{ matrix.bundles }}/appimage/*.AppImage
+            ${{ matrix.bundles }}/deb/*.deb
+          if-no-files-found: error
+          retention-days: 14
