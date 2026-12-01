@@ -6,6 +6,7 @@ import { useTheme } from "@/components/theme-context";
 import { LoadingBlocks } from "@/components/Skeleton";
 import { BackupBeforeUpdatesRow } from "@/features/settings/BackupBeforeUpdatesRow";
 import { AboutPanel } from "@/features/settings/AboutPanel";
+import { AiSettings } from "@/features/settings/AiSettings";
 import { DiagnosticsRow } from "@/features/settings/DiagnosticsRow";
 import { MoveDataRow } from "@/features/settings/MoveDataRow";
 import { NumberStepper } from "@/features/settings/NumberStepper";
@@ -75,6 +76,7 @@ export function SettingsPage() {
             <BackupBeforeUpdatesRow enabled={settings.data.backupBeforeUpdates} />
           </div>
         ) : null}
+        {settings.data ? <AiSettings settings={settings.data} /> : null}
         <MoveDataRow />
         <DiagnosticsRow />
         <AboutPanel />

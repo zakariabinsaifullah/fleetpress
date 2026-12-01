@@ -34,10 +34,96 @@ export interface Settings {
   onboardingDone: boolean;
   /** Back up plugins, themes and translations before updating them. WordPress core always is. */
   backupBeforeUpdates: boolean;
+  /** The Claude model used with an API key (one of AI_MODELS). */
+  aiModel: string;
+  /** Whether an Anthropic API key is saved. The key itself never leaves the keychain. */
+  hasAnthropicKey: boolean;
 }
 
 /** Mirrors `settings::SettingsPatch`: fields left out stay as they are. */
-export type SettingsPatch = Partial<Omit<Settings, "hasPagespeedKey">>;
+export type SettingsPatch = Partial<Omit<Settings, "hasPagespeedKey" | "hasAnthropicKey">>;
+
+/** Mirrors `ai::api::MODELS`. */
+export const AI_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"] as const;
+
+/** Mirrors `commands::ai::AiStatus`. */
+export interface AiStatus {
+  provider: AiProvider;
+  cli: { path: string | null; version: string | null; signedIn: boolean | null };
+  helperFound: boolean;
+  hasApiKey: boolean;
+  model: string;
+}
+
+export type AiSessionKind = "speed" | "seo" | "ask";
+export type AiSessionStatus = "running" | "waiting_approval" | "applying" | "finished" | "failed" | "stopped";
+export type AiRisk = "low" | "medium" | "high";
+
+export interface AiPlanStep {
+  id: string;
+  title: string;
+  tool: "edit_file" | "seo_meta_write" | "clear_caches";
+  target: string;
+  risk: AiRisk;
+  why: string;
+}
+
+export interface AiPlan {
+  summary: string;
+  steps: AiPlanStep[];
+}
+
+export interface AiReport {
+  summary: string;
+  changes: string[];
+  next_steps: string[];
+}
+
+/** Mirrors `db::ai::AiSession`. */
+export interface AiSession {
+  id: string;
+  siteId: string;
+  kind: AiSessionKind;
+  provider: AiProvider;
+  status: AiSessionStatus;
+  plan: AiPlan | null;
+  planApprovedAt: string | null;
+  report: AiReport | null;
+  error: string | null;
+  createdAt: string;
+  finishedAt: string | null;
+}
+
+/** Mirrors `db::ai::AiMessage`. */
+export interface AiMessage {
+  id: number;
+  sessionId: string;
+  ts: string;
+  kind: "user" | "text" | "tool_call" | "tool_result" | "notice";
+  content: { text?: string; name?: string; ok?: boolean; input?: unknown };
+}
+
+/** Mirrors `db::ai::AiChange`. */
+export interface AiChange {
+  id: string;
+  sessionId: string;
+  siteId: string;
+  stepId: string;
+  tool: string;
+  target: string;
+  backupId: string | null;
+  summary: string;
+  diff: string | null;
+  status: "applied" | "undone" | "auto_restored";
+  createdAt: string;
+  undoneAt: string | null;
+}
+
+export interface AiSessionDetail {
+  session: AiSession;
+  messages: AiMessage[];
+  changes: AiChange[];
+}
 
 /** Mirrors `transport::ConnectionMode`. `connector` is the FleetPress Connector plugin. */
 export const CONNECTION_MODES = ["ssh", "connector"] as const;
@@ -507,6 +593,21 @@ export const api = {
 
   /** Saves a diagnostics file (no passwords or keys) to the Downloads folder and shows it. */
   exportDiagnostics: (): Promise<SavedFile> => invoke("export_diagnostics"),
+  // --- AI (Phase 8) ---
+  aiStatus: (checkSignIn: boolean): Promise<AiStatus> => invoke("ai_status", { checkSignIn }),
+  /** Saves the Anthropic API key in the keychain; `null` removes it. */
+  setAiApiKey: (key: string | null): Promise<Settings> => invoke("set_ai_api_key", { key }),
+  startAiSession: (siteId: string, kind: AiSessionKind, question: string | null): Promise<AiSession> =>
+    invoke("start_ai_session", { siteId, kind, question }),
+  /** The user's approval of the proposed plan. Nothing changes on the site before this. */
+  approveAiPlan: (sessionId: string): Promise<AiSession> => invoke("approve_ai_plan", { sessionId }),
+  declineAiPlan: (sessionId: string): Promise<AiSession> => invoke("decline_ai_plan", { sessionId }),
+  askAi: (sessionId: string, question: string): Promise<AiSession> => invoke("ask_ai", { sessionId, question }),
+  stopAiSession: (sessionId: string): Promise<boolean> => invoke("stop_ai_session", { sessionId }),
+  getAiSession: (sessionId: string): Promise<AiSessionDetail> => invoke("get_ai_session", { sessionId }),
+  listAiSessions: (siteId: string): Promise<AiSession[]> => invoke("list_ai_sessions", { siteId }),
+  undoAiChange: (changeId: string): Promise<AiChange> => invoke("undo_ai_change", { changeId }),
+
   /** Asks the releases page whether a newer FleetPress exists. */
   checkForUpdate: (): Promise<UpdateCheck> => invoke("check_for_update"),
   /** Downloads, checks, installs the new version and restarts. Refused during a run. */
@@ -554,6 +655,8 @@ export const events = {
   onRunFinished: (handler: (run: Run) => void) => on("run:finished", handler),
   /** The user tried to close the window while a run was in progress. */
   onCloseRequested: (handler: () => void) => on<null>("app:close-requested", handler),
+  onAiMessage: (handler: (message: AiMessage) => void) => on("ai:message", handler),
+  onAiSession: (handler: (session: AiSession) => void) => on("ai:session", handler),
   /** Download progress while a new FleetPress version is being installed. */
   onUpdateProgress: (handler: (progress: UpdateProgress) => void) => on("update:progress", handler),
 };

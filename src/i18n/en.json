@@ -156,6 +156,42 @@
       "imported_other": "Added {{count}} sites. Connect them from the Sites list.",
       "alreadyThere": "Already here, left as they are: {{names}}",
       "failed": "{{name}} was not added: {{reason}}"
+    },
+    "ai": {
+      "provider": {
+        "label": "AI",
+        "description": "How FleetPress reaches Claude for speed checks, SEO checks and questions. Nothing on a site changes until you approve a plan.",
+        "claudeCli": "My Claude plan",
+        "anthropicApi": "API key"
+      },
+      "cli": {
+        "label": "Claude Code",
+        "description": "Uses your own Claude plan (personal use), through the Claude Code app on this computer. FleetPress never signs in for you.",
+        "found": "Found {{version}}",
+        "missing": "Claude Code was not found. Install it, sign in once in a terminal, then come back.",
+        "check": "Check sign-in",
+        "checking": "Checking…",
+        "signedIn": "Signed in and working.",
+        "signedOut": "Not signed in. Run claude in a terminal and sign in.",
+        "helperMissing": "FleetPress's AI helper is missing from this install; reinstall FleetPress."
+      },
+      "key": {
+        "label": "Anthropic API key",
+        "description": "Paste a key from the Anthropic Console. It is kept in your computer's password storage, never in FleetPress's files, and is billed to that account.",
+        "placeholder": "sk-ant-…",
+        "save": "Save key",
+        "remove": "Remove",
+        "saved": "Key saved"
+      },
+      "model": {
+        "label": "Model",
+        "description": "Which Claude model answers. The default is the most capable for this kind of work.",
+        "claude-opus-5-5": "Claude Opus 5.5 (recommended)",
+        "claude-sonnet-5-5": "Claude Sonnet 5.5 (faster)",
+        "claude-haiku-5-5": "Claude Haiku 5.5 (fastest, cheapest)",
+        "claude-fable-5-2": "Claude Fable 5.2 (most capable, costs more)"
+      },
+      "privacy": "While an AI session runs, what the tools read from the site (pages, files you allow, plugin lists) is sent to Claude through:"
     }
   },
   "languages": {
@@ -592,7 +628,8 @@
       "history": "History",
       "connection": "Connection",
       "notes": "Notes",
-      "backups": "Backups"
+      "backups": "Backups",
+      "ai": "AI"
     },
     "overview": {
       "health": "Health",
@@ -1499,5 +1536,70 @@
     "cleanMessage_other": "FleetPress keeps the newest {{count}} backups of each plugin, theme and the database, and deletes the rest from the site. You can change how many are kept in Settings.",
     "cleaned_one": "{{count}} old backup removed.",
     "cleaned_other": "{{count}} old backups removed."
+  },
+  "ai": {
+    "intro": "Claude looks at the site with FleetPress's tools and suggests improvements. It cannot change anything until you approve its plan, every change is backed up first, and each one can be undone.",
+    "speed": {
+      "title": "Speed check",
+      "text": "Measures the site with Google PageSpeed, finds what slows it down, and proposes small, safe fixes.",
+      "start": "Start speed check"
+    },
+    "seo": {
+      "title": "SEO check",
+      "text": "Finds pages without an SEO title or description and proposes filling only those gaps. Existing SEO data is never replaced.",
+      "start": "Start SEO check"
+    },
+    "ask": {
+      "title": "Ask about this site",
+      "placeholder": "For example: Why is my home page slow? Which plugins are out of date?",
+      "send": "Ask",
+      "followUp": "Ask a follow-up question"
+    },
+    "openSettings": "Open AI settings",
+    "earlier": "Earlier sessions",
+    "none": "No AI sessions yet.",
+    "kind": {
+      "speed": "Speed check",
+      "seo": "SEO check",
+      "ask": "Question"
+    },
+    "status": {
+      "running": "Working",
+      "waiting_approval": "Waiting for your approval",
+      "applying": "Making the changes",
+      "finished": "Finished",
+      "failed": "Stopped with a problem",
+      "stopped": "Stopped"
+    },
+    "stop": "Stop",
+    "working": "Claude is working…",
+    "plan": {
+      "title": "Proposed plan",
+      "approve": "Approve and apply",
+      "decline": "Decline",
+      "safety": "Each change is backed up first and checked after; a change that breaks the site is put back at once.",
+      "risk": {
+        "low": "Low risk",
+        "medium": "Medium risk",
+        "high": "High risk"
+      }
+    },
+    "changes": {
+      "title": "Changes",
+      "undo": "Undo",
+      "diff": "What changed",
+      "status": {
+        "undone": "Undone",
+        "auto_restored": "Put back automatically"
+      }
+    },
+    "report": {
+      "title": "Report",
+      "next": "What you could do next"
+    },
+    "tool": {
+      "ok": "Used {{name}}",
+      "failed": "{{name}} did not work"
+    }
   }
 }

@@ -28,6 +28,8 @@ who make FleetPress.
 | **Your site's pages** (HTTP) | Health checks | Ordinary page requests, like a visitor's |
 | **GitHub** (`github.com`), from your *server* | Only when you ask FleetPress to install WP-CLI on a server | The server downloads WP-CLI from its official releases and checks it before using it |
 | **GitHub Releases** | When FleetPress checks for a new version of itself | A request for the release notes file; no information about you or your sites |
+| **Claude** (Anthropic), via Claude Code or api.anthropic.com | Only during an AI session you start | What the AI's tools read from that site; see "AI features" |
+| **Google PageSpeed Insights** | Only during an AI Speed check | The address of the page to measure |
 
 Your WordPress sites themselves contact wordpress.org (and the makers of any premium
 plugins) to learn about updates, as they always do. FleetPress asks them to do that when it
@@ -41,8 +43,24 @@ it, and keeps its file access switched off unless an administrator turns it on.
 
 ## AI features
 
-FleetPress has no AI features yet. When they arrive they will be off until you turn them
-on, and this page will say exactly what is sent and where.
+AI is used only when you start a Speed check, an SEO check or a question on a site's AI tab.
+While such a session runs, what its tools read from that site (pages of the site, the plugin
+list, the files you let it read, SEO titles and descriptions) is sent to Claude, made by
+Anthropic, either:
+
+- through **Claude Code** on your computer, with your own Claude account (FleetPress never
+  signs in for you and never sees that login), or
+- to **api.anthropic.com** with an API key you added (kept in your password storage).
+
+Anthropic's own privacy terms for your account apply to what is sent. FleetPress never
+sends keys, passwords, `wp-config.php` or `.env` files: the AI cannot read them.
+
+A Speed check also asks **Google PageSpeed Insights** (`googleapis.com`) to measure the
+page's speed. Google fetches the page itself; FleetPress sends only its address (and your
+PageSpeed key, if you added one).
+
+Nothing on a site changes until you approve the AI's plan, and every change it makes is
+backed up first and can be undone.
 
 ## Questions
 

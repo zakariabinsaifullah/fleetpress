@@ -14,6 +14,7 @@ import { DeleteSiteDialog } from "@/features/sites/DeleteSiteDialog";
 import { EditSiteDialog } from "@/features/sites/EditSiteDialog";
 import { useSite } from "@/features/sites/queries";
 import { ModeBadge, StatusPill } from "@/features/sites/SiteBadges";
+import { AiTab } from "@/features/ai/AiTab";
 import { OverviewTab, type SiteTab } from "@/features/sites/OverviewTab";
 import { ConnectionTab, HistoryTab, NotConnectedNote, NotesTab } from "@/features/sites/SiteDetailTabs";
 import { BackupsTab } from "@/features/sites/BackupsTab";
@@ -21,7 +22,7 @@ import { UpdatesTab } from "@/features/sites/UpdatesTab";
 import type { Site } from "@/lib/api";
 import { displayUrl } from "@/lib/format";
 
-const TABS: readonly SiteTab[] = ["overview", "updates", "backups", "history", "connection", "notes"];
+const TABS: readonly SiteTab[] = ["overview", "updates", "backups", "ai", "history", "connection", "notes"];
 
 function BackLink() {
   const { t } = useTranslation();
@@ -105,6 +106,9 @@ function SiteDetail({ site }: { site: Site }) {
         </TabsContent>
         <TabsContent value="backups">
           {site.connectionStatus === "pending" ? <NotConnectedNote site={site} /> : <BackupsTab site={site} />}
+        </TabsContent>
+        <TabsContent value="ai">
+          {site.connectionStatus === "pending" ? <NotConnectedNote site={site} /> : <AiTab site={site} />}
         </TabsContent>
         <TabsContent value="history">
           <HistoryTab site={site} />

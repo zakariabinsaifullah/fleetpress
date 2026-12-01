@@ -30,7 +30,7 @@ const STATE_DOT = {
 
 const STATE_TONE = { danger: "danger", warning: "warning", success: "success", neutral: "muted" } as const;
 
-export type SiteTab = "overview" | "updates" | "backups" | "history" | "connection" | "notes";
+export type SiteTab = "overview" | "updates" | "backups" | "ai" | "history" | "connection" | "notes";
 
 /** What a site's waiting updates are made of, from its last inventory. */
 function waiting(site: Site) {
