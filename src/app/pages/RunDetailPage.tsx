@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { LoadingBlocks } from "@/components/Skeleton";
 import { useRun, useRunLogs, useStopRun } from "@/features/runs/queries";
 import { buildReport, isFinished, waitingUpdates } from "@/features/runs/results";
+import { RunDigest } from "@/features/runs/RunDigest";
 import { RunSiteCard } from "@/features/runs/RunSiteCard";
 import { StatusBadge } from "@/features/runs/StatusBadge";
 import { useSites } from "@/features/sites/queries";
@@ -88,6 +89,7 @@ function RunView({ detail, logs }: { detail: RunDetail; logs: RunLog[] }) {
       />
       {stop.error ? <ErrorNote error={stop.error} /> : null}
 
+      {finished && !isCheck ? <RunDigest run={run} sites={detail.sites} /> : null}
       <ul className="flex flex-col gap-4">
         {detail.sites.map((runSite) => (
           <RunSiteCard

@@ -13,6 +13,7 @@ import type { RunOptions, Site } from "@/lib/api";
 import { displayUrl } from "@/lib/format";
 
 import { useStartRun } from "./queries";
+import { RunPreviewLine } from "./RunPreviewLine";
 import { canRun, effective, loadOptions, pick, saveOptions, tagsOf } from "./selection";
 
 const CHECKBOX = "mt-0.5 size-4 shrink-0 accent-primary";
@@ -245,6 +246,14 @@ export function RunSetup({ sites }: { sites: Site[] }) {
         )}
       </Section>
 
+      {!options.checkOnly && selected.size > 0 ? (
+        <RunPreviewLine
+          sites={sites.filter((site) => selected.has(site.id))}
+          options={effective({ ...options, includeCore: options.includeCore && !coreOff })}
+          corePolicy={settings.data?.coreUpdatePolicy ?? "minor"}
+          backups={settings.data?.backupBeforeUpdates ?? true}
+        />
+      ) : null}
       {start.error ? <ErrorNote error={start.error} /> : null}
       <div>
         <Button size="lg" disabled={selected.size === 0 || start.isPending} onClick={begin}>

@@ -1271,6 +1271,35 @@
       "stopAndQuit": "এই ধাপের পরে থামিয়ে বন্ধ করুন",
       "keep": "চলতে দিন",
       "closing": "চলতি ধাপ শেষ হলেই FleetPress বন্ধ হবে।"
+    },
+    "preview": {
+      "sites_one": "{{count}}টি সাইট",
+      "sites_other": "{{count}}টি সাইট",
+      "plugins_one": "{{count}}টি প্লাগইন আপডেট",
+      "plugins_other": "{{count}}টি প্লাগইন আপডেট",
+      "themes_one": "{{count}}টি থিম আপডেট",
+      "themes_other": "{{count}}টি থিম আপডেট",
+      "core_one": "{{count}}টি সাইটে ওয়ার্ডপ্রেস",
+      "core_other": "{{count}}টি সাইটে ওয়ার্ডপ্রেস",
+      "coreOff": "ওয়ার্ডপ্রেস নিজে আপডেট হবে না",
+      "translations_one": "{{count}}টি সাইটে অনুবাদ",
+      "translations_other": "{{count}}টি সাইটে অনুবাদ",
+      "backupsOn": "ব্যাকআপ চালু",
+      "backupsOff": "ব্যাকআপ বন্ধ",
+      "leftAlone_one": "{{count}}টি আপডেট বাদ থাকবে (লাইসেন্স, নতুন ওয়ার্ডপ্রেস বা পিএইচপি লাগে, অথবা কখনো-আপডেট-নয় তালিকায় আছে)।",
+      "leftAlone_other": "{{count}}টি আপডেট বাদ থাকবে (লাইসেন্স, নতুন ওয়ার্ডপ্রেস বা পিএইচপি লাগে, অথবা কখনো-আপডেট-নয় তালিকায় আছে)।"
+    },
+    "digest": {
+      "updated_one": "{{count}}টি আপডেট হয়েছে",
+      "updated_other": "{{count}}টি আপডেট হয়েছে",
+      "rolledBack_one": "{{count}}টি সাইট ভাঙায় ফেরানো হয়েছে",
+      "rolledBack_other": "{{count}}টি সাইট ভাঙায় ফেরানো হয়েছে",
+      "failed_one": "{{count}}টি সম্পন্ন হয়নি",
+      "failed_other": "{{count}}টি সম্পন্ন হয়নি",
+      "blocked_one": "{{count}}টি ইনস্টল করা যায়নি",
+      "blocked_other": "{{count}}টি ইনস্টল করা যায়নি",
+      "needYou_one": "{{count}}টি সাইটে আপনার নজর দরকার:",
+      "needYou_other": "{{count}}টি সাইটে আপনার নজর দরকার:"
     }
   },
   "runLog": {

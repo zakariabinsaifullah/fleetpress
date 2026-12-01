@@ -1271,6 +1271,35 @@
       "stopAndQuit": "Stop after this step and quit",
       "keep": "Keep running",
       "closing": "FleetPress will close as soon as the current step finishes."
+    },
+    "preview": {
+      "sites_one": "{{count}} site",
+      "sites_other": "{{count}} sites",
+      "plugins_one": "{{count}} plugin update",
+      "plugins_other": "{{count}} plugin updates",
+      "themes_one": "{{count}} theme update",
+      "themes_other": "{{count}} theme updates",
+      "core_one": "WordPress on {{count}} site",
+      "core_other": "WordPress on {{count}} sites",
+      "coreOff": "WordPress itself not updated",
+      "translations_one": "translations on {{count}} site",
+      "translations_other": "translations on {{count}} sites",
+      "backupsOn": "backups on",
+      "backupsOff": "backups off",
+      "leftAlone_one": "{{count}} update is left alone (needs a licence, newer WordPress or PHP, or is on a never-update list).",
+      "leftAlone_other": "{{count}} updates are left alone (need a licence, newer WordPress or PHP, or are on a never-update list)."
+    },
+    "digest": {
+      "updated_one": "{{count}} updated",
+      "updated_other": "{{count}} updated",
+      "rolledBack_one": "{{count}} put back after breaking a site",
+      "rolledBack_other": "{{count}} put back after breaking a site",
+      "failed_one": "{{count}} did not go through",
+      "failed_other": "{{count}} did not go through",
+      "blocked_one": "{{count}} could not be installed",
+      "blocked_other": "{{count}} could not be installed",
+      "needYou_one": "{{count}} site needs you:",
+      "needYou_other": "{{count}} sites need you:"
     }
   },
   "runLog": {

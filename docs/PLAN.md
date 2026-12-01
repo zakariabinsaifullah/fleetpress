@@ -25,7 +25,7 @@
 | 7 | Packaging and release (v1.0) | 5 / 8 | In progress | 7.2, 7.3 wait on GitHub; 7.4 next |
 | 8 | AI with Claude (v1.1) | 7 / 8 | Built; 8.7 waits on a check by hand | |
 | 9 | Later options | not counted | Backlog | |
-| 10 | Fleet features (after Phase 8) | 1 / 10 | In progress | |
+| 10 | Fleet features (after Phase 8) | 2 / 10 | In progress | |
 
 **Current task:** finish Phase 6: allow FleetPress notifications and see one (6.5); run the Backups live test once the docker sites are back (6.7); the beginner test and keyboard check (phase exit). Then 7.1. Open from earlier phases: PHPCS for 4.2.12, a click-through of the plugin wizard in the real app.
 
@@ -643,7 +643,7 @@ Order chosen on 2026-12-01: 10.1, 10.2, 10.5, 10.8, 10.6, 10.9, 10.3, 10.7, 10.1
 
 - [x] **10.1 Bulk actions**: tick several sites in the Sites table, then Check, Update, Tag or Delete. An "Update this site" button on each site's page.
   - Accept: ticking 3 sites and choosing Check starts one check of exactly those 3; Tag adds a tag to all ticked sites; Delete asks once and removes only the ticked ones (refused for a busy site); a site page's "Update this site" opens the run form in install mode with only that site.
-- [ ] **10.2 Update preview and digest**: before a big run, "12 sites, 34 updates, backups on, WordPress core off"; afterwards a digest ("8 updated, 1 rolled back, 1 needs you") with links to the sites that need attention.
+- [x] **10.2 Update preview and digest**: before a big run, "12 sites, 34 updates, backups on, WordPress core off"; afterwards a digest ("8 updated, 1 rolled back, 1 needs you") with links to the sites that need attention.
   - Accept: the run form shows the preview (sites, updates by kind, backups on/off, core policy) before Start, computed from the stored inventories (unit-tested); a finished update run shows a digest line with counts and links to each site that needs attention.
 - [ ] **10.3 Scheduled checks** from the menu bar or tray: a check every morning, a notification only when something is wrong (Phase 9's "Scheduled runs").
   - Accept: Settings has "Check all sites every day at HH:MM" (off by default); while FleetPress runs (window open or hidden to the tray), the check starts at that time if no run is active, and a notification appears only when a site fails or needs attention. The schedule logic (next time, missed-while-asleep) is unit-tested.
