@@ -16,7 +16,13 @@
     "running": "রান চলছে",
     "runningOpen": "অগ্রগতি দেখুন",
     "plugins": "প্লাগইন",
-    "reports": "প্রতিবেদন"
+    "reports": "প্রতিবেদন",
+    "runningKind": {
+      "check": "সাইট যাচাই হচ্ছে",
+      "update": "সাইট আপডেট হচ্ছে"
+    },
+    "runningProgress": "{{total}}টির মধ্যে {{done}}টি শেষ",
+    "runningStarting": "শুরু হচ্ছে…"
   },
   "pages": {
     "dashboard": {

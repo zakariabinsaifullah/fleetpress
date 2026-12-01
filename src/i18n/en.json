@@ -16,7 +16,13 @@
     "running": "Run in progress",
     "runningOpen": "See progress",
     "plugins": "Plugins",
-    "reports": "Reports"
+    "reports": "Reports",
+    "runningKind": {
+      "check": "Checking sites",
+      "update": "Updating sites"
+    },
+    "runningProgress": "{{done}} of {{total}} done",
+    "runningStarting": "Starting…"
   },
   "pages": {
     "dashboard": {

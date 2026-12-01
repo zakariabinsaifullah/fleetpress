@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { LoaderCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Outlet, useMatch } from "react-router";
+import { NavLink, Outlet, useMatch } from "react-router";
 
 import { Mono } from "@/components/Mono";
 import { SetupReminder } from "@/features/onboarding/SetupReminder";
 import { useActiveRun } from "@/features/runs/queries";
+import { RunProgressCard } from "@/features/runs/RunProgressCard";
 import { needsAttention, siteState, stateTone } from "@/features/sites/filter";
 import { useSites } from "@/features/sites/queries";
 import { api, type Site } from "@/lib/api";
@@ -96,16 +96,7 @@ export function AppShell() {
         </nav>
 
         <div className="border-t px-3 py-3">
-          {active.data ? (
-            <Link
-              to={`/runs/${active.data}`}
-              className="mb-2 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-sidebar-accent-foreground outline-none hover:bg-sidebar-accent/60 focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <LoaderCircle className="size-4 shrink-0 animate-spin text-sidebar-primary" aria-hidden="true" />
-              <span className="min-w-0 flex-1 font-medium">{t("nav.running")}</span>
-              <span className="text-xs text-muted-foreground">{t("nav.runningOpen")}</span>
-            </Link>
-          ) : null}
+          {active.data ? <RunProgressCard runId={active.data} /> : null}
           {version.data ? (
             <p className="px-3 text-xs text-muted-foreground">{t("app.version", { version: version.data })}</p>
           ) : null}
