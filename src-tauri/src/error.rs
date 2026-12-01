@@ -126,6 +126,7 @@ pub mod code {
     pub const INVALID_EXPORT_FILE: &str = "invalid_export_file";
     pub const INVALID_REPORT_MONTH: &str = "invalid_report_month";
     pub const INVALID_CHECK_TIME: &str = "invalid_check_time";
+    pub const CHANGELOG_UNAVAILABLE: &str = "changelog_unavailable";
     pub const APP_UPDATE_FAILED: &str = "app_update_failed";
     pub const RUN_IN_PROGRESS: &str = "run_in_progress";
     pub const AI_PATH_REFUSED: &str = "ai_path_refused";
@@ -212,6 +213,7 @@ pub mod code {
         INVALID_EXPORT_FILE,
         INVALID_REPORT_MONTH,
         INVALID_CHECK_TIME,
+        CHANGELOG_UNAVAILABLE,
         APP_UPDATE_FAILED,
         RUN_IN_PROGRESS,
         AI_PATH_REFUSED,

@@ -156,3 +156,13 @@ pub async fn save_report_file(
         folder: folder.display().to_string(),
     })
 }
+
+/// What changed in a plugin between two versions, from WordPress.org.
+#[tauri::command]
+pub async fn update_changelog(
+    slug: String,
+    from: String,
+    to: String,
+) -> AppResult<crate::changelog::Changelog> {
+    crate::changelog::for_update(&slug, &from, &to).await
+}

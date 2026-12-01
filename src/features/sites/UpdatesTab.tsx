@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PackageSearch, RefreshCw, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/components/EmptyState";
@@ -11,15 +11,29 @@ import { api, type ExtensionInfo, type Site } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 
 import { toUpdate, useUpdateSite } from "./queries";
+import { WhatsNew } from "./WhatsNew";
 
-function Row({ name, detail, children }: { name: string; detail: ReactNode; children: ReactNode }) {
+function Row({
+  name,
+  detail,
+  children,
+  below,
+}: {
+  name: string;
+  detail: ReactNode;
+  children: ReactNode;
+  below?: ReactNode;
+}) {
   return (
-    <li className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-      <div className="min-w-0">
-        <p className="truncate font-medium">{name}</p>
-        <p className="text-xs text-muted-foreground">{detail}</p>
+    <li className="flex flex-col gap-2 px-4 py-3 text-sm">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="truncate font-medium">{name}</p>
+          <p className="text-xs text-muted-foreground">{detail}</p>
+        </div>
+        <div className="shrink-0 text-right">{children}</div>
       </div>
-      <div className="shrink-0 text-right">{children}</div>
+      {below}
     </li>
   );
 }
@@ -39,11 +53,14 @@ interface ExtensionRowProps {
   excluded: boolean;
   busy: boolean;
   onExclude: (excluded: boolean) => void;
+  /** Offer "What's new" (plugins: WordPress.org has their changelogs). */
+  changelog?: boolean;
 }
 
 /** A plugin or theme: its version, whether an update is waiting, and the "never update" switch. */
-function ExtensionRow({ item, excluded, busy, onExclude }: ExtensionRowProps) {
+function ExtensionRow({ item, excluded, busy, onExclude, changelog = false }: ExtensionRowProps) {
   const { t } = useTranslation();
+  const [showChanges, setShowChanges] = useState(false);
   const detail = (
     <>
       {item.version}
@@ -57,8 +74,21 @@ function ExtensionRow({ item, excluded, busy, onExclude }: ExtensionRowProps) {
     </>
   );
   return (
-    <Row name={item.name} detail={detail}>
+    <Row
+      name={item.name}
+      detail={detail}
+      below={
+        showChanges && item.updateVersion ? (
+          <WhatsNew slug={item.slug} from={item.version} to={item.updateVersion} />
+        ) : null
+      }
+    >
       <div className="flex items-center justify-end gap-3">
+        {changelog && item.updateVersion ? (
+          <Button size="xs" variant="ghost" aria-expanded={showChanges} onClick={() => setShowChanges(!showChanges)}>
+            {t("siteDetail.updates.whatsNew")}
+          </Button>
+        ) : null}
         {item.updateVersion && !item.updateBlockedReason ? (
           <Badge variant={excluded ? "outline" : "default"}>
             {t("siteDetail.updates.available", { version: item.updateVersion })}
@@ -107,13 +137,14 @@ export function UpdatesTab({ site }: { site: Site }) {
     const others = site.excludedSlugs.filter((existing) => existing !== slug);
     save.mutate({ ...toUpdate(site), excludedSlugs: excluded ? [...others, slug] : others });
   };
-  const row = (item: ExtensionInfo) => (
+  const row = (item: ExtensionInfo, changelog = false) => (
     <ExtensionRow
       key={item.slug}
       item={item}
       excluded={site.excludedSlugs.includes(item.slug)}
       busy={save.isPending}
       onExclude={(excluded) => exclude(item.slug, excluded)}
+      changelog={changelog}
     />
   );
 
@@ -171,8 +202,10 @@ export function UpdatesTab({ site }: { site: Site }) {
             </Row>
           </Group>
 
-          <Group title={t("siteDetail.updates.plugins")}>{sorted(inventory.plugins).map(row)}</Group>
-          <Group title={t("siteDetail.updates.themes")}>{sorted(inventory.themes).map(row)}</Group>
+          <Group title={t("siteDetail.updates.plugins")}>
+            {sorted(inventory.plugins).map((item) => row(item, true))}
+          </Group>
+          <Group title={t("siteDetail.updates.themes")}>{sorted(inventory.themes).map((item) => row(item))}</Group>
 
           {inventory.translationUpdates > 0 ? (
             <p className="text-sm text-muted-foreground">

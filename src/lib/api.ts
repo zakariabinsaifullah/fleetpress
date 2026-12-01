@@ -476,6 +476,14 @@ export interface UpdateProgress {
   total: number | null;
 }
 
+/** Mirrors `changelog::Changelog`. */
+export interface Changelog {
+  available: boolean;
+  entries: { version: string; lines: string[] }[];
+  lastUpdated: string | null;
+  url: string;
+}
+
 /** Mirrors `reports::ClientReport`. */
 export interface ClientReport {
   tag: string | null;
@@ -637,6 +645,9 @@ export const api = {
   undoAiChange: (changeId: string): Promise<AiChange> => invoke("undo_ai_change", { changeId }),
 
   setSiteTest: (id: string, test: boolean): Promise<Site> => invoke("set_site_test", { id, test }),
+  /** What changed in a plugin between two versions, from WordPress.org (plain text). */
+  updateChangelog: (slug: string, from: string, to: string): Promise<Changelog> =>
+    invoke("update_changelog", { slug, from, to }),
   /** One month's report for a tag (or all sites), from stored runs only. */
   clientReport: (tag: string | null, month: string): Promise<ClientReport> => invoke("client_report", { tag, month }),
   saveReportFile: (fileName: string, html: string): Promise<SavedFile> =>

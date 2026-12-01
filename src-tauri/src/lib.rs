@@ -1,6 +1,7 @@
 //! FleetPress backend: Tauri builder, state and command registration.
 
 pub mod ai;
+pub mod changelog;
 pub mod clock;
 pub mod commands;
 pub mod data_move;
@@ -118,6 +119,7 @@ pub fn run() {
             commands::app::export_diagnostics,
             commands::app::export_app_data,
             commands::app::client_report,
+            commands::app::update_changelog,
             commands::app::save_report_file,
             commands::app::check_for_update,
             commands::app::install_update,

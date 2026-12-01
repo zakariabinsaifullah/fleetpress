@@ -573,6 +573,10 @@
     },
     "invalid_check_time": {
       "message": "Choose a time such as 08:00."
+    },
+    "changelog_unavailable": {
+      "message": "The list of changes could not be loaded.",
+      "hint": "Check your internet connection, then try again."
     }
   },
   "sites": {
@@ -720,7 +724,10 @@
       "runningNote": "Install them from the Runs page.",
       "neverUpdate": "Never update",
       "neverUpdateHint": "Runs leave this alone on this site, even when an update is waiting.",
-      "neverUpdateOn": "Never updated on this site"
+      "neverUpdateOn": "Never updated on this site",
+      "whatsNew": "What's new",
+      "noChangelog": "No list of changes is available for this plugin (it may not be on WordPress.org).",
+      "changelogSource": "From the plugin's changelog on WordPress.org."
     },
     "history": {
       "empty": "No runs yet. Checks and updates for this site will be listed here.",

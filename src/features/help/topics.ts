@@ -86,6 +86,7 @@ export const TOPICS = [
       "invalid_export_file",
       "invalid_report_month",
       "invalid_check_time",
+      "changelog_unavailable",
       "app_update_failed",
       "run_in_progress",
       "site_not_found",
