@@ -413,6 +413,7 @@ impl SiteConnection for ConnectorConnection {
             multisite: info.multisite,
             free_disk_kb: info.free_disk_kb,
             capabilities: info.capabilities.into(),
+            connector_version: Some(info.connector_version),
         })
     }
 

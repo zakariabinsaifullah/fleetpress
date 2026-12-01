@@ -17,6 +17,7 @@ import { useSettings } from "@/features/settings/useSettings";
 import { api, type Site } from "@/lib/api";
 import { displayUrl, formatDateTime, formatRelative } from "@/lib/format";
 
+import { ConnectorUpdateNote } from "./ConnectorUpdateNote";
 import { siteState, stateTone } from "./filter";
 import { NotConnectedNote } from "./SiteDetailTabs";
 
@@ -76,6 +77,7 @@ export function OverviewTab({ site, onOpenTab }: { site: Site; onOpenTab: (tab: 
   return (
     <div className="flex flex-col gap-4">
       {pending ? <NotConnectedNote site={site} /> : null}
+      <ConnectorUpdateNote site={site} />
 
       <StatStrip>
         <Stat

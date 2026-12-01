@@ -3,7 +3,7 @@
  * Plugin Name:       FleetPress Connector
  * Plugin URI:        https://github.com/fleetpress/fleetpress
  * Description:       Lets the FleetPress desktop app update and look after this site over a signed, secure connection. No SSH needed.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            FleetPress
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'FLEETPRESS_CONNECTOR_VERSION', '0.1.0' );
+define( 'FLEETPRESS_CONNECTOR_VERSION', '0.2.0' );
 define( 'FLEETPRESS_CONNECTOR_FILE', __FILE__ );
 define( 'FLEETPRESS_CONNECTOR_DIR', plugin_dir_path( __FILE__ ) );
 define( 'FLEETPRESS_CONNECTOR_MIN_PHP', '7.4' );

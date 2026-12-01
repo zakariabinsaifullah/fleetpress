@@ -22,7 +22,7 @@
 | 4 | Connector plugin mode | 12 / 13 | Done except PHPCS (4.2.12) | 2026-11-30 |
 | 5 | Update runner, health, live logs | 8 / 8 | Done; three items listed under Phase 5 are open | 2026-11-30 |
 | 6 | History, dashboard, beginner polish | 6 / 8 | Built; 6.5 and 6.7 wait on a check by hand, see Phase 6 | |
-| 7 | Packaging and release (v1.0) | 2 / 8 | In progress | 7.0, 7.1 done |
+| 7 | Packaging and release (v1.0) | 5 / 8 | In progress | 7.2, 7.3 wait on GitHub; 7.4 next |
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
 | 10 | Fleet features (after Phase 8) | 0 / 10 | Not started | |
@@ -572,17 +572,17 @@ Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the 
   - Accept: each safety item has a test that failed before the fix (unit or live), and `pnpm check` passes.
 - [x] **7.1 Icons + metadata**, app version shown in Settings → About, final bundle identifier (Q1).
   - Accept: the built app shows the right name, icon and version.
-- [ ] **7.2 Build installers**: `.dmg` (macOS universal), `.msi`/NSIS (Windows), `.AppImage`/`.deb` (Linux) via CI on tags.
+- [ ] **7.2 Build installers** (workflow `release.yml` written; the universal macOS `.dmg` was built locally on 2026-12-01; waits on a GitHub remote to run on a tag): `.dmg` (macOS universal), `.msi`/NSIS (Windows), `.AppImage`/`.deb` (Linux) via CI on tags.
   - Accept: a tag produces all artifacts in CI.
-- [ ] **7.3 Code signing**: macOS Developer ID + notarization and a Windows code-signing certificate for public release. For personal use, unsigned/ad-hoc builds are fine (document how to open them).
+- [ ] **7.3 Code signing** (`docs/UNSIGNED-BUILDS.md` written; waits on someone following it once with a downloaded build): macOS Developer ID + notarization and a Windows code-signing certificate for public release. For personal use, unsigned/ad-hoc builds are fine (document how to open them).
   - Accept: either signed builds verify, or the "how to open an unsigned build" page exists and was followed once.
 - [ ] **7.4 Auto-updater**: `tauri-plugin-updater` with signed update manifests hosted on GitHub Releases. The updater private key lives only in CI secrets.
   - Accept: an older build updates itself to a newer test release.
-- [ ] **7.5 Connector plugin release**: version check in the app ("Connector update available"), and the app can push a connector update to a site over the connector itself (which also refreshes the rescue mu-plugin).
+- [x] **7.5 Connector plugin release**: version check in the app ("Connector update available"), and the app can push a connector update to a site over the connector itself (which also refreshes the rescue mu-plugin).
   - Accept: `wp-plugin` goes from an older connector build to the current one, stays paired, and rescue still works.
-- [ ] **7.6 Export/import app data** (sites + settings, **without** secrets), with a format version, for moving to a new computer. Imported sites are `pending` until re-connected.
+- [x] **7.6 Export/import app data** (sites + settings, **without** secrets), with a format version, for moving to a new computer. Imported sites are `pending` until re-connected.
   - Accept: export on one data dir, import on a fresh one, sites appear and ask to be re-connected.
-- [ ] **7.7 Release docs**: README, user guide, privacy statement ("no telemetry"), licences (app licence per Q5, connector GPL-2.0-or-later), third-party notices.
+- [x] **7.7 Release docs**: README, user guide, privacy statement ("no telemetry"), licences (app licence per Q5, connector GPL-2.0-or-later), third-party notices.
   - Accept: all four documents exist and match what the app does.
 
 **Phase exit**
@@ -764,6 +764,7 @@ What the review of revision 1 found, and where it was fixed.
 | 2026-12-01 | Review fixes (7.0): every manual change to a site takes the same site lock as a run (refused with `site_busy` while busy); "Install updates" buttons open the run form in install mode with sites ticked, while a plain visit to Runs still starts on "Check only"; a site left failing is reported Failed even if Stop was pressed; WordPress that was already current is "skipped: already up to date"; numbers in sentences use the language's digits (no grouping, so ports read as typed) | Found by the review; the "Install updates" preset keeps decision 45 (nothing installs without the user pressing Start) |
 | 2026-12-01 | App identifier will be `com.devzakaria.fleetpress` (the owner gave fleetpress.devzakaria.com; identifiers are reverse-DNS), with a one-time copy of data from `me.rasel.fleetpress` on first start. Installers for macOS, Windows and Linux. Licence GPL-3.0-or-later for the app; the connector stays GPL-2.0-or-later (WordPress.org) | Answers from the project owner for Phase 7 |
 | 2026-12-01 | App icon: a white "F" on the app's blue, drawn by `src-tauri/icons/source/make-icon.py`, replacing Tauri's placeholder. The sidebar keeps the text wordmark. On first start under the new identifier the old folder's database (with its -wal/-shm) is copied across through a staging folder; the old folder is left untouched. Language and theme are stored in the database, so they come along; the webview's own storage does not | There was no FleetPress icon yet; the owner asked to keep the wordmark, so the icon only repeats its letter. Swap in other artwork with `pnpm tauri icon` |
+| 2026-12-01 | The wp-plugin test site no longer mounts the connector from the repo: it is mounted read-only at `/connector-src` and copied in by `dev/sync-connector.sh` (setup and each live-test run). Connector bumped to 0.2.0; the app reads the bundled version at build time and offers "Update the connector" on outdated sites, sending the bundled zip over the connector itself | A connector update replaces the plugin folder; with the old writable mount that would have deleted the plugin's source in the repo |
 
 ## Open questions
 

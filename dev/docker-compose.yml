@@ -56,7 +56,9 @@ services:
       - "127.0.0.1:8082:8082"
     volumes:
       - wp-plugin-html:/var/www/html
-      - ../connector-plugin/fleetpress-connector:/var/www/html/wp-content/plugins/fleetpress-connector
+      # Read-only, and copied into the site by setup.sh and the live tests: a connector
+      # update (7.5) replaces the plugin folder, which must never be this repo's source.
+      - ../connector-plugin/fleetpress-connector:/connector-src:ro
       - ./fixtures:/fixtures:ro
     healthcheck: *wp-health
 

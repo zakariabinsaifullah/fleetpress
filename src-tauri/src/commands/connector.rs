@@ -1,7 +1,7 @@
 //! Commands for the Connector plugin: handing the plugin file to the user, opening the
 //! right wp-admin pages, and pairing.
 
-use crate::sites::busy;
+use crate::sites::{busy, connector_update};
 use serde::{Deserialize, Serialize};
 use tauri::path::BaseDirectory;
 use tauri::{AppHandle, Manager, State};
@@ -12,6 +12,7 @@ use crate::db::{self};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use crate::transport::connector::pair;
+use crate::transport::types::ConnectionReport;
 
 const PLUGIN_ZIP: &str = "fleetpress-connector.zip";
 
@@ -102,6 +103,31 @@ pub async fn connector_pair(
 pub async fn connector_unpair(state: State<'_, AppState>, id: String) -> AppResult<Site> {
     busy::while_locked(&state.db, &id, || async {
         pair::unpair(&state.db, state.secrets.as_ref(), &id).await
+    })
+    .await
+}
+
+/// The Connector version this app bundles, to compare with each site's.
+#[tauri::command]
+pub fn bundled_connector_version() -> &'static str {
+    connector_update::BUNDLED_VERSION
+}
+
+/// Updates the site's Connector plugin to the bundled version, over the connector itself.
+#[tauri::command]
+pub async fn update_site_connector(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> AppResult<ConnectionReport> {
+    let zip = app
+        .path()
+        .resolve(format!("resources/{PLUGIN_ZIP}"), BaseDirectory::Resource)
+        .map_err(|error| {
+            AppError::Internal(format!("could not find the bundled plugin: {error}"))
+        })?;
+    busy::while_locked(&state.db, &id, || async {
+        connector_update::update(&state, &id, &zip).await
     })
     .await
 }

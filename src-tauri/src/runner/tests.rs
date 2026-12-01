@@ -235,6 +235,7 @@ impl SiteConnection for FakeConnection {
             multisite: self.0.multisite,
             free_disk_kb: Some(1_000_000),
             capabilities: self.capabilities(),
+            connector_version: None,
         })
     }
     async fn inventory(&self) -> AppResult<Inventory> {

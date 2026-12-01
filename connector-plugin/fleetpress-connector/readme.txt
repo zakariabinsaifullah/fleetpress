@@ -4,7 +4,7 @@ Tags: updates, maintenance, backups, management, multiple sites
 Requires at least: 6.3
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -54,6 +54,14 @@ Go to Tools → FleetPress and click "Disconnect" next to the app. It can no lon
 Its settings, log, backups and rescue helper are removed.
 
 == Changelog ==
+
+= 0.2.0 =
+* The app can update the connector over its own connection; the rescue helper follows.
+* A waiting pairing code is stored encrypted.
+* A new version that fails while loading is put back by itself.
+* Database backups page by primary key, and are written under a temporary name until complete.
+* Installing a plugin zip over an existing plugin backs that plugin up first.
+* Plugin and theme names starting with "-" are refused.
 
 = 0.1.0 =
 * First release.

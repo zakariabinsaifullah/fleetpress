@@ -108,6 +108,8 @@ pub fn run() {
             commands::connection::list_site_backups,
             commands::connection::delete_site_backup,
             commands::connection::clean_site_backups,
+            commands::connector::bundled_connector_version,
+            commands::connector::update_site_connector,
             commands::connector::save_connector_plugin,
             commands::connector::open_site_admin,
             commands::connector::connector_pair,

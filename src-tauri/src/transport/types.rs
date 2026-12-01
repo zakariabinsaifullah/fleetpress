@@ -39,6 +39,8 @@ pub struct ConnectionReport {
     /// Free space where backups are kept, in kilobytes.
     pub free_disk_kb: Option<u64>,
     pub capabilities: Capabilities,
+    /// The Connector plugin's version; `None` in SSH mode.
+    pub connector_version: Option<String>,
 }
 
 /// Why an update exists but cannot be installed.

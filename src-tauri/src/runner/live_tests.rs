@@ -29,6 +29,7 @@ const PLUGIN: (&str, &str, &str) = ("wp-plugin", "www-data", "http://localhost:8
 
 /// Runs WP-CLI inside a site's container: the test's "administrator".
 fn wp(site: (&str, &str, &str), args: &[&str]) -> String {
+    crate::transport::connector::live_tests::sync_connector();
     let output = Command::new("docker")
         .current_dir(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."))
         .args([

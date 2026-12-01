@@ -106,6 +106,8 @@ export interface ConnectionReport {
   multisite: boolean;
   freeDiskKb: number | null;
   capabilities: Capabilities;
+  /** The Connector plugin's version; null in SSH mode. */
+  connectorVersion: string | null;
 }
 
 /** Mirrors `transport::types::BlockedReason`: why an update exists but cannot be installed. */
@@ -493,6 +495,10 @@ export const api = {
 
   /** Saves a diagnostics file (no passwords or keys) to the Downloads folder and shows it. */
   exportDiagnostics: (): Promise<SavedFile> => invoke("export_diagnostics"),
+  /** The Connector plugin version bundled with this app. */
+  bundledConnectorVersion: (): Promise<string> => invoke("bundled_connector_version"),
+  /** Updates a site's Connector plugin to the bundled version, over the connector itself. */
+  updateSiteConnector: (id: string): Promise<ConnectionReport> => invoke("update_site_connector", { id }),
   /** Saves sites and settings, without any secrets, to a file in Downloads. */
   exportAppData: (): Promise<SavedFile> => invoke("export_app_data"),
   /** Adds the sites and settings from an export file; the sites start unconnected. */

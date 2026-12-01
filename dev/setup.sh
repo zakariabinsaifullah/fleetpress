@@ -3,7 +3,7 @@
 # their "outdated" state and puts FP Breaker back to the working 1.0.
 #
 #   wp-ssh     http://localhost:8081   SSH: fleet@localhost -p 2222 (key: dev/.keys/fleet_ed25519)
-#   wp-plugin  http://localhost:8082   connector plugin folder mounted in
+#   wp-plugin  http://localhost:8082   connector plugin copied in from this repo
 #
 # Dev only. The passwords below are public and every port is bound to 127.0.0.1.
 set -euo pipefail
@@ -40,6 +40,10 @@ fi
 step "Fixture zips"
 rm -rf fixtures/dist
 mkdir -p fixtures/dist
+# The connector as it was released at 0.1.0, to test updating it from the app (7.5).
+git -C .. archive --format=zip -o dev/fixtures/dist/fleetpress-connector-0.1.0.zip \
+  2653689:connector-plugin/ fleetpress-connector
+echo "Built fixtures/dist/fleetpress-connector-0.1.0.zip"
 for fixture in fp-breaker fp-loadfatal; do
   for version in 1.0 2.0; do
     (cd "fixtures/$fixture/$version" && zip -qr "../../dist/$fixture-$version.zip" "$fixture")
@@ -110,8 +114,11 @@ HTACCESS
 setup_site wp-ssh fleet http://localhost:8081 wp_ssh "FleetPress SSH test site"
 setup_site wp-plugin www-data http://localhost:8082 wp_plugin "FleetPress Plugin test site"
 
-step "wp-plugin: activate the FleetPress Connector"
-# The plugin folder is mounted from connector-plugin/fleetpress-connector in this repo.
+step "wp-plugin: copy in and activate the FleetPress Connector"
+# A copy, not a mount: updating the connector from the app replaces its folder, and that
+# must never touch connector-plugin/ in this repo. Copy again after editing the plugin:
+#   ./dev/sync-connector.sh
+./sync-connector.sh
 run_in wp-plugin www-data wp plugin activate fleetpress-connector --skip-plugins
 # Pairing attempts are limited per address; start each setup with a clean slate.
 run_in wp-plugin www-data wp transient delete --all --skip-plugins >/dev/null

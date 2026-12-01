@@ -60,6 +60,9 @@ pub async fn test(state: &AppState, site_id: &str) -> AppResult<ConnectionReport
                 &capabilities,
             )
             .await?;
+            if let Some(version) = &report.connector_version {
+                db::sites::set_connector_version(&state.db, site_id, version).await?;
+            }
             Ok(report)
         }
         Err(error) => {

@@ -662,6 +662,13 @@
       "open": "Open",
       "allSites": "Applies to every site",
       "connectorVersion": "Connector {{version}}"
+    },
+    "connector": {
+      "available": "Connector {{version}} is available.",
+      "explain": "This site has {{current}}. Updating keeps the site connected and backs up the old plugin first.",
+      "update": "Update the connector",
+      "updating": "Updating…",
+      "updated": "The connector is now {{version}}."
     }
   },
   "wizard": {

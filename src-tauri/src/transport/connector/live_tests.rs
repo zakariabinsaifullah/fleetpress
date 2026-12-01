@@ -38,9 +38,28 @@ fn repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
 }
 
+/// Copies this repo's connector into the wp-plugin site: once per test process, so the
+/// tests always run the code being tested. The site has a copy, never the source itself.
+pub(crate) fn sync_connector() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(copy_connector);
+}
+
+fn copy_connector() {
+    let status = Command::new("./dev/sync-connector.sh")
+        .current_dir(repo())
+        .status()
+        .expect("dev/sync-connector.sh runs");
+    assert!(
+        status.success(),
+        "could not copy the connector into wp-plugin"
+    );
+}
+
 /// Runs WP-CLI inside the wp-plugin container. This is the test's "administrator":
 /// it stands in for a person clicking in wp-admin.
 fn wp(args: &[&str]) -> String {
+    sync_connector();
     let output = Command::new("docker")
         .current_dir(repo())
         .args([
@@ -253,7 +272,7 @@ async fn pairing_needs_a_valid_single_use_code_and_is_rate_limited() {
     assert_eq!(paired.connector_route_style, Some(RouteStyle::Pretty));
     assert_eq!(
         paired.connector_version.as_deref(),
-        Some(env!("CARGO_PKG_VERSION"))
+        Some(crate::sites::connector_update::BUNDLED_VERSION)
     );
     let key_ref = paired.connector_key_ref.clone().expect("key ref");
     assert!(
@@ -988,4 +1007,76 @@ async fn flushes_caches_installs_a_zip_and_updates_translations() {
         "{log}"
     );
     reset_breaker().await;
+}
+
+/// 7.5: a site on the released 0.1.0 connector is updated from the app to the bundled
+/// version over the connector itself, stays paired, and its rescue helper follows.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the dev/ docker sites"]
+async fn an_older_connector_is_updated_from_the_app_and_stays_paired() {
+    let _turn = TURN.lock().await;
+    let old = repo().join("dev/fixtures/dist/fleetpress-connector-0.1.0.zip");
+    assert!(old.is_file(), "run ./dev/setup.sh to build {old:?}");
+    let built = Command::new("node")
+        .arg("scripts/build-connector.mjs")
+        .current_dir(repo())
+        .status()
+        .expect("node");
+    assert!(built.success());
+    let bundled = repo().join("src-tauri/resources/fleetpress-connector.zip");
+
+    wp(&[
+        "plugin",
+        "install",
+        "/fixtures/dist/fleetpress-connector-0.1.0.zip",
+        "--force",
+        "--skip-plugins",
+    ]);
+    let rescue_version = || {
+        wp(&[
+            "eval",
+            "echo get_file_data( WPMU_PLUGIN_DIR . '/fleetpress-rescue.php', array( 'v' => 'Version' ) )['v'];",
+        ])
+    };
+    let (state, site) = paired().await;
+    assert_eq!(site.connector_version.as_deref(), Some("0.1.0"));
+    assert_eq!(
+        rescue_version(),
+        "0.1.0",
+        "the old rescue helper is in place"
+    );
+    assert!(crate::sites::connector_update::is_outdated(&site));
+
+    let report = crate::sites::connector_update::update(&state, &site.id, &bundled)
+        .await
+        .expect("update the connector");
+    let bundled_version = crate::sites::connector_update::BUNDLED_VERSION;
+    assert_eq!(report.connector_version.as_deref(), Some(bundled_version));
+    assert!(report.capabilities.rescue, "rescue is still available");
+    assert_eq!(
+        wp(&[
+            "plugin",
+            "get",
+            "fleetpress-connector",
+            "--field=version",
+            "--skip-plugins"
+        ]),
+        bundled_version
+    );
+    assert_eq!(
+        rescue_version(),
+        bundled_version,
+        "the rescue helper followed"
+    );
+
+    // Still paired: another signed request works, and the site is no longer outdated.
+    connection(&state, &site)
+        .test()
+        .await
+        .expect("still paired");
+    let site = db::sites::get(&state.db, &site.id).await.expect("site");
+    assert!(!crate::sites::connector_update::is_outdated(&site));
+
+    // Back to this repo's code for the other tests.
+    copy_connector();
 }

@@ -166,6 +166,7 @@ impl SiteConnection for SshSite {
             multisite: facts.multisite,
             free_disk_kb: self.free_disk_kb().await,
             capabilities: SSH_CAPABILITIES,
+            connector_version: None,
         })
     }
 

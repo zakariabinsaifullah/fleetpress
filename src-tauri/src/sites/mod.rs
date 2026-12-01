@@ -4,6 +4,7 @@
 pub mod backups;
 pub mod busy;
 pub mod connect;
+pub mod connector_update;
 pub mod import;
 pub mod probe;
 pub mod transfer;

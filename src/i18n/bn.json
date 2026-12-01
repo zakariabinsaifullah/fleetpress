@@ -662,6 +662,13 @@
       "open": "খুলুন",
       "allSites": "সব সাইটে প্রযোজ্য",
       "connectorVersion": "Connector {{version}}"
+    },
+    "connector": {
+      "available": "কানেক্টর {{version}} পাওয়া যাচ্ছে।",
+      "explain": "এই সাইটে আছে {{current}}। আপডেট করলে সাইট সংযুক্ত থাকে এবং আগে পুরনো প্লাগইনের ব্যাকআপ নেওয়া হয়।",
+      "update": "কানেক্টর আপডেট করুন",
+      "updating": "আপডেট হচ্ছে…",
+      "updated": "কানেক্টর এখন {{version}}।"
     }
   },
   "wizard": {
