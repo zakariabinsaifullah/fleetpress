@@ -4,6 +4,7 @@ description = "Keep many WordPress sites updated and healthy from one computer"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish = false
 
 [lib]

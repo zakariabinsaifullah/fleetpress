@@ -129,6 +129,13 @@
       "confirmTitle": "Update without backups?",
       "confirmMessage": "Runs will be faster. But if a plugin or theme update breaks a site, FleetPress cannot put the old version back: it can only switch a plugin off, and a broken theme has to be fixed by hand. WordPress itself still gets a database backup. Sites with an older FleetPress Connector keep backing up.",
       "confirm": "Skip backups"
+    },
+    "about": {
+      "label": "About",
+      "app": "App",
+      "version": "Version",
+      "licence": "Licence",
+      "description": "FleetPress keeps your WordPress sites updated from this computer. Your sites, keys and history stay here; nothing is sent to FleetPress."
     }
   },
   "languages": {

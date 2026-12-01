@@ -22,7 +22,7 @@
 | 4 | Connector plugin mode | 12 / 13 | Done except PHPCS (4.2.12) | 2026-11-30 |
 | 5 | Update runner, health, live logs | 8 / 8 | Done; three items listed under Phase 5 are open | 2026-11-30 |
 | 6 | History, dashboard, beginner polish | 6 / 8 | Built; 6.5 and 6.7 wait on a check by hand, see Phase 6 | |
-| 7 | Packaging and release (v1.0) | 1 / 8 | In progress | 7.0 done |
+| 7 | Packaging and release (v1.0) | 2 / 8 | In progress | 7.0, 7.1 done |
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
 | 10 | Fleet features (after Phase 8) | 0 / 10 | Not started | |
@@ -570,7 +570,7 @@ Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the 
   - Bugs: the runs list is not refreshed when a run starts (wrong query key); "Install updates" opens the Runs page set to check only; plugin pairing gets stuck when the test after pairing fails; the close-during-run dialog can freeze; site History rows are not links; the Dashboard shows zeros while loading; one hung SSH login blocks SSH for all sites; a panic in the run task blocks all later runs; a broken site is reported "Stopped" when Stop was pressed; raw server output in run logs is not redacted; "already up to date" counts as an update.
   - Polish: screen-reader announcements for live runs, focus on wizard step change, muted text contrast in light mode, localised digits in Bangla, double-submit on CSV import, "Copied" never resets, connector readme.txt and languages folder for wordpress.org.
   - Accept: each safety item has a test that failed before the fix (unit or live), and `pnpm check` passes.
-- [ ] **7.1 Icons + metadata**, app version shown in Settings → About, final bundle identifier (Q1).
+- [x] **7.1 Icons + metadata**, app version shown in Settings → About, final bundle identifier (Q1).
   - Accept: the built app shows the right name, icon and version.
 - [ ] **7.2 Build installers**: `.dmg` (macOS universal), `.msi`/NSIS (Windows), `.AppImage`/`.deb` (Linux) via CI on tags.
   - Accept: a tag produces all artifacts in CI.
@@ -763,12 +763,13 @@ What the review of revision 1 found, and where it was fixed.
 | 2026-12-01 | UI restyled after serverias.com, which the user likes: IBM Plex Sans + IBM Plex Mono (replacing Geist; mono for addresses, versions, numbers, logs), a soft charcoal dark theme, compact page headers with actions on the right, joined stat strips, a "Quick actions" grid on the site page, panels with title rows, grouped sidebar with an open-site block | Asked by the user; the font packages were approved in the same conversation |
 | 2026-12-01 | Review fixes (7.0): every manual change to a site takes the same site lock as a run (refused with `site_busy` while busy); "Install updates" buttons open the run form in install mode with sites ticked, while a plain visit to Runs still starts on "Check only"; a site left failing is reported Failed even if Stop was pressed; WordPress that was already current is "skipped: already up to date"; numbers in sentences use the language's digits (no grouping, so ports read as typed) | Found by the review; the "Install updates" preset keeps decision 45 (nothing installs without the user pressing Start) |
 | 2026-12-01 | App identifier will be `com.devzakaria.fleetpress` (the owner gave fleetpress.devzakaria.com; identifiers are reverse-DNS), with a one-time copy of data from `me.rasel.fleetpress` on first start. Installers for macOS, Windows and Linux. Licence GPL-3.0-or-later for the app; the connector stays GPL-2.0-or-later (WordPress.org) | Answers from the project owner for Phase 7 |
+| 2026-12-01 | App icon: a white "F" on the app's blue, drawn by `src-tauri/icons/source/make-icon.py`, replacing Tauri's placeholder. The sidebar keeps the text wordmark. On first start under the new identifier the old folder's database (with its -wal/-shm) is copied across through a staging folder; the old folder is left untouched. Language and theme are stored in the database, so they come along; the webview's own storage does not | There was no FleetPress icon yet; the owner asked to keep the wordmark, so the icon only repeats its letter. Swap in other artwork with `pnpm tauri icon` |
 
 ## Open questions
 
 | # | Question | Needed before | Recommendation |
 |---|---|---|---|
-| Q1 | Final bundle identifier (`me.rasel.fleetpress` is a placeholder). | 7.1 | Decide before the first public build; changing it later moves the app data dir. |
+| Q1 | Final bundle identifier (`me.rasel.fleetpress` is a placeholder). | 7.1 | **Answered 2026-12-01:** `com.devzakaria.fleetpress`, with a one-time data copy (see Decision log). |
 | Q2 | Windows and Linux in v1.0, or macOS first? | Phase 7 | Keep CI on all three from Phase 0 (cheap), decide installers at Phase 7. |
 | Q5 | Licence for the desktop app (the connector must be GPL-2.0-or-later to be published on wordpress.org). | 7.7 | Decide at Phase 7. |
 

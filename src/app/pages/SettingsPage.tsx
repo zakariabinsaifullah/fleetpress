@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useTheme } from "@/components/theme-context";
 import { LoadingBlocks } from "@/components/Skeleton";
 import { BackupBeforeUpdatesRow } from "@/features/settings/BackupBeforeUpdatesRow";
+import { AboutPanel } from "@/features/settings/AboutPanel";
 import { DiagnosticsRow } from "@/features/settings/DiagnosticsRow";
 import { NumberStepper } from "@/features/settings/NumberStepper";
 import { OptionGroup } from "@/features/settings/OptionGroup";
@@ -74,6 +75,7 @@ export function SettingsPage() {
           </div>
         ) : null}
         <DiagnosticsRow />
+        <AboutPanel />
       </div>
     </>
   );

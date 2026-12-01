@@ -2,6 +2,7 @@
 
 pub mod clock;
 pub mod commands;
+pub mod data_move;
 pub mod db;
 #[cfg(debug_assertions)]
 mod dev_seed;
@@ -27,6 +28,12 @@ fn data_dir(default: std::path::PathBuf) -> std::path::PathBuf {
         && let Some(custom) = std::env::var_os("FLEETPRESS_DATA_DIR")
     {
         return custom.into();
+    }
+    // First start under the new identifier: bring the old folder's data along.
+    match data_move::adopt_old_data(&default) {
+        Ok(true) => tracing::info!("copied the data from the old app folder"),
+        Ok(false) => {}
+        Err(error) => tracing::error!(%error, "could not copy the data from the old app folder"),
     }
     default
 }
