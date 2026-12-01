@@ -23,7 +23,7 @@
 | 5 | Update runner, health, live logs | 8 / 8 | Done; three items listed under Phase 5 are open | 2026-11-30 |
 | 6 | History, dashboard, beginner polish | 6 / 8 | Built; 6.5 and 6.7 wait on a check by hand, see Phase 6 | |
 | 7 | Packaging and release (v1.0) | 5 / 8 | In progress | 7.2, 7.3 wait on GitHub; 7.4 next |
-| 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
+| 8 | AI with Claude (v1.1) | 1 / 8 | In progress | 8.0 done |
 | 9 | Later options | not counted | Backlog | |
 | 10 | Fleet features (after Phase 8) | 0 / 10 | Not started | |
 
@@ -591,7 +591,7 @@ Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the 
 
 ## Phase 8: AI with Claude (v1.1)
 
-- [ ] **8.0 Re-verify before building**: check the current `claude` CLI flags, the stream-json event format, the MCP config format and the current model IDs against the official docs, and correct this phase's tasks if they changed. Add migration `0003_ai.sql`.
+- [x] **8.0 Re-verify before building**: check the current `claude` CLI flags, the stream-json event format, the MCP config format and the current model IDs against the official docs, and correct this phase's tasks if they changed. Add migration `0003_ai.sql`.
   - Accept: a Decision log entry records what was checked and any corrections.
 - [ ] **8.1 Provider abstraction** `ai::Provider`:
   - `ClaudeCodeCli`: find the `claude` binary (login shell `command -v claude`, then known paths on macOS/Windows/Linux), check that it's signed in (`claude -p "ok" --output-format json`), and spawn it with `-p --output-format stream-json --verbose --mcp-config <tmp> --allowedTools <list> --permission-mode dontAsk`. Remove `ANTHROPIC_API_KEY` from the child env. Parse the JSONL stream into UI events.
@@ -767,6 +767,7 @@ What the review of revision 1 found, and where it was fixed.
 | 2026-12-01 | The wp-plugin test site no longer mounts the connector from the repo: it is mounted read-only at `/connector-src` and copied in by `dev/sync-connector.sh` (setup and each live-test run). Connector bumped to 0.2.0; the app reads the bundled version at build time and offers "Update the connector" on outdated sites, sending the bundled zip over the connector itself | A connector update replaces the plugin folder; with the old writable mount that would have deleted the plugin's source in the repo |
 | 2026-12-01 | Self-update uses `tauri-plugin-updater` (named in 7.4), from Rust only. The update address (`github.com/<repo>/releases/latest/download/latest.json`) and public key are compile-time values set by CI (`FLEETPRESS_UPDATE_URL`, repo variable `TAURI_UPDATER_PUBKEY`); builds without them say they cannot update themselves. `requireSignedVersion` is on, downgrades are off. Installing is refused while a run is active | There is no GitHub remote yet, and a key in the repo would tie every fork to one publisher; this keeps local builds working and the private key in CI only |
 
+| 2026-12-01 | **8.0 checked** against Claude Code 2.1.332 on this machine: `-p`, `--output-format stream-json`, `--verbose`, `--mcp-config`, `--allowedTools`, `--permission-mode dontAsk` all exist as planned. Added to the plan: `--strict-mcp-config` (only FleetPress's MCP server), `--no-session-persistence`, `--restricted` (no built-in tools that run code) and `--tools ""` (no built-in tools at all; only FleetPress's). The stream is `system/init`, `assistant` (content blocks), `user` (tool results), `rate_limit_event`, `result`; one real no-tool run is the parser's test fixture. API mode: raw HTTP with reqwest (no official Rust SDK), `anthropic-version: 2026-10-21`, default model `claude-opus-5-5` with adaptive thinking (always on) and explicit effort, no `temperature`; server-side refusal fallbacks on by default (`server-side-fallback-2026-07-01`, `fallbacks: "default"`). Forced `tool_choice` is not available on this model, so the plan step uses `auto` plus a strict `propose_plan` tool. AI file backups are `backups` rows of kind `file` whose content the app keeps (`location` = `app:…`), so an edit that takes the site down can still be undone | Phase 8.0 asks for this check before building |
 
 ## Open questions
 

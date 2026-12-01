@@ -213,6 +213,9 @@ mod tests {
         assert_eq!(
             table_names(&db).await,
             [
+                "ai_changes",
+                "ai_messages",
+                "ai_sessions",
                 "backups",
                 "known_hosts",
                 "run_logs",

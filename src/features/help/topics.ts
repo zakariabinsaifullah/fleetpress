@@ -90,6 +90,10 @@ export const TOPICS = [
     ],
   },
   {
+    id: "ai",
+    codes: ["ai_path_refused", "ai_plan_invalid", "ai_not_approved", "ai_no_backup", "ai_validation_failed"],
+  },
+  {
     id: "app",
     codes: ["database", "database_upgrade", "internal", "io", "keychain", "keychain_unavailable", "not_supported"],
   },

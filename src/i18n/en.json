@@ -459,6 +459,26 @@
     "run_in_progress": {
       "message": "A check or update is running.",
       "hint": "Wait for it to finish, then try again."
+    },
+    "ai_path_refused": {
+      "message": "FleetPress did not let the AI use that file.",
+      "hint": "AI can only use files inside the WordPress folder, and never files that hold passwords or keys."
+    },
+    "ai_plan_invalid": {
+      "message": "The AI's plan could not be used.",
+      "hint": "Start the check again. If it happens again, try a smaller request."
+    },
+    "ai_not_approved": {
+      "message": "Nothing was changed: that step is not in the plan you approved.",
+      "hint": "The AI can only make the changes you approved."
+    },
+    "ai_no_backup": {
+      "message": "Nothing was changed, because there was no backup of it yet.",
+      "hint": "FleetPress always backs a file up before the AI changes it."
+    },
+    "ai_validation_failed": {
+      "message": "The change was not saved because it did not pass FleetPress's checks.",
+      "hint": "The site was not touched."
     }
   },
   "sites": {
@@ -1356,6 +1376,15 @@
           "1": "Close FleetPress and open it again.",
           "2": "If a message mentions secure storage (the keychain), unlock it or allow FleetPress to use it when your computer asks.",
           "3": "If it keeps happening, use Settings → Export diagnostics and send the file to support. It contains no passwords or keys."
+        }
+      },
+      "ai": {
+        "title": "AI checks and changes",
+        "intro": "The AI looks first, then proposes a plan. Nothing on your site changes until you approve that plan.",
+        "steps": {
+          "1": "Read the plan and approve it only if each step makes sense to you.",
+          "2": "Each change is backed up first and checked afterwards; a change that breaks the site is undone by itself.",
+          "3": "Every change is listed with an Undo button."
         }
       }
     },

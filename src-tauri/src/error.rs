@@ -117,6 +117,11 @@ pub mod code {
     pub const INVALID_EXPORT_FILE: &str = "invalid_export_file";
     pub const APP_UPDATE_FAILED: &str = "app_update_failed";
     pub const RUN_IN_PROGRESS: &str = "run_in_progress";
+    pub const AI_PATH_REFUSED: &str = "ai_path_refused";
+    pub const AI_PLAN_INVALID: &str = "ai_plan_invalid";
+    pub const AI_NOT_APPROVED: &str = "ai_not_approved";
+    pub const AI_NO_BACKUP: &str = "ai_no_backup";
+    pub const AI_VALIDATION_FAILED: &str = "ai_validation_failed";
 
     pub const SSH_NOT_CONFIGURED: &str = "ssh_not_configured";
     pub const SSH_AUTH_FAILED: &str = "ssh_auth_failed";
@@ -189,6 +194,11 @@ pub mod code {
         INVALID_EXPORT_FILE,
         APP_UPDATE_FAILED,
         RUN_IN_PROGRESS,
+        AI_PATH_REFUSED,
+        AI_PLAN_INVALID,
+        AI_NOT_APPROVED,
+        AI_NO_BACKUP,
+        AI_VALIDATION_FAILED,
         SSH_NOT_CONFIGURED,
         SSH_AUTH_FAILED,
         SSH_PASSWORD_REJECTED,

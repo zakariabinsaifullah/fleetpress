@@ -1,5 +1,6 @@
 //! FleetPress backend: Tauri builder, state and command registration.
 
+pub mod ai;
 pub mod clock;
 pub mod commands;
 pub mod data_move;
