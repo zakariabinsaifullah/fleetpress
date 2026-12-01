@@ -11,16 +11,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { LoadingBlocks } from "@/components/Skeleton";
 import { api, type ConnectionMode, type Site } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 import { toUpdate, useSiteHistory, useSwitchConnection, useUpdateSite } from "./queries";
 import { HealthLabel, ModeBadge, StatusLabel } from "./SiteBadges";
 
 /** A titled group of label/value rows. */
-function Facts({ title, children }: { title: string; children: ReactNode }) {
+function Facts({ title, children, wide = false }: { title: string; children: ReactNode; wide?: boolean }) {
   return (
-    <section className="rounded-xl border p-5">
+    <section className={cn("rounded-xl border p-5", wide && "md:col-span-2")}>
       <h2 className="mb-3 text-sm font-medium">{title}</h2>
       <dl className="grid grid-cols-[minmax(8rem,auto)_1fr] gap-x-6 gap-y-2 text-sm">{children}</dl>
     </section>
@@ -62,8 +64,12 @@ export function OverviewTab({ site }: { site: Site }) {
   const unknown = <span className="text-muted-foreground">{t("siteDetail.overview.unknown")}</span>;
 
   return (
-    <div className="flex flex-col gap-4">
-      {site.connectionStatus === "pending" ? <NotConnectedNote site={site} /> : null}
+    <div className="grid gap-4 md:grid-cols-2">
+      {site.connectionStatus === "pending" ? (
+        <div className="md:col-span-2">
+          <NotConnectedNote site={site} />
+        </div>
+      ) : null}
       <Facts title={t("siteDetail.overview.health")}>
         <Fact label={t("siteDetail.overview.result")}>
           <HealthLabel site={site} />
@@ -76,7 +82,7 @@ export function OverviewTab({ site }: { site: Site }) {
         <Fact label={t("siteDetail.overview.wordpress")}>{site.wpVersion ?? unknown}</Fact>
         <Fact label={t("siteDetail.overview.php")}>{site.phpVersion ?? unknown}</Fact>
       </Facts>
-      <Facts title={t("sites.title")}>
+      <Facts title={t("sites.title")} wide>
         <Fact label={t("siteDetail.overview.address")}>{site.url}</Fact>
         <Fact label={t("siteDetail.overview.tags")}>
           {site.tags.length > 0 ? (
@@ -105,7 +111,7 @@ export function HistoryTab({ site }: { site: Site }) {
     return <ErrorNote error={history.error} />;
   }
   if (history.isPending) {
-    return <p className="text-sm text-muted-foreground">{t("common.loading")}</p>;
+    return <LoadingBlocks count={3} />;
   }
   if (history.data.length === 0) {
     return <EmptyState icon={History} message={t("siteDetail.history.empty")} />;
@@ -184,7 +190,7 @@ export function ConnectionTab({ site }: { site: Site }) {
 
       {test.data ? (
         <p role="status" className="flex items-start gap-2 text-sm">
-          <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+          <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
           {t("siteDetail.connection.testOk", { wp: test.data.wpVersion, php: test.data.phpVersion })}
         </p>
       ) : null}

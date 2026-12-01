@@ -23,7 +23,7 @@ export function DiagnosticsRow() {
       </SettingRow>
       {save.data ? (
         <p role="status" className="flex items-start gap-2 pb-5 text-sm">
-          <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+          <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
           {t("settings.diagnostics.saved", { file: save.data.fileName, folder: save.data.folder })}
         </p>
       ) : null}

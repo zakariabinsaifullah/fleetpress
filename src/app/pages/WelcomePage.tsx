@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router";
 
 import { ErrorNote } from "@/components/ErrorNote";
 import { Button } from "@/components/ui/button";
+import { LoadingBlocks } from "@/components/Skeleton";
 import { LANGUAGES, type Language, setLanguage } from "@/i18n";
 import { setupStage } from "@/features/onboarding/setup";
 import { useRuns, useStartRun } from "@/features/runs/queries";
@@ -96,7 +97,7 @@ export function WelcomePage() {
   }
 
   if (!sites.data || !runs.data) {
-    return <p className="text-sm text-muted-foreground">{t("common.loading")}</p>;
+    return <LoadingBlocks count={2} className="mx-auto max-w-xl" />;
   }
   const stage = setupStage(sites.data, runs.data);
 
@@ -173,7 +174,7 @@ export function WelcomePage() {
               aria-current={index === position ? "step" : undefined}
               className={cn("flex items-start gap-3", index > position && "text-muted-foreground")}
             >
-              <Icon className={cn("mt-0.5 size-5 shrink-0", done && "text-emerald-600")} aria-hidden="true" />
+              <Icon className={cn("mt-0.5 size-5 shrink-0", done && "text-success")} aria-hidden="true" />
               <span>
                 <span className="block font-medium">{t(`welcome.milestone.${milestone}`)}</span>
                 {index === position ? (

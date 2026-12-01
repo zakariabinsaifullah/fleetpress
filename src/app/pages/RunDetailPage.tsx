@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router";
 
 import { ErrorNote } from "@/components/ErrorNote";
 import { Button } from "@/components/ui/button";
+import { LoadingBlocks } from "@/components/Skeleton";
 import { useRun, useRunLogs, useStopRun } from "@/features/runs/queries";
 import { buildReport, isFinished, waitingUpdates } from "@/features/runs/results";
 import { RunSiteCard } from "@/features/runs/RunSiteCard";
@@ -31,7 +32,7 @@ export function RunDetailPage() {
         {t("runs.detail.back")}
       </Link>
       {run.error ? <ErrorNote error={run.error} /> : null}
-      {run.isPending ? <p className="text-sm text-muted-foreground">{t("common.loading")}</p> : null}
+      {run.isPending ? <LoadingBlocks count={2} className="mt-4" /> : null}
       {run.data ? <RunView detail={run.data} logs={logs.data ?? []} /> : null}
     </>
   );

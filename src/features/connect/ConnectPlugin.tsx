@@ -83,7 +83,7 @@ export function ConnectPlugin({ site: initial }: { site: Site }) {
               </Button>
               {save.data ? (
                 <p role="status" className="flex items-start gap-2 text-muted-foreground">
-                  <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                  <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
                   {t("connect.plugin.install.saved", { name: save.data.fileName })}
                 </p>
               ) : null}
@@ -152,7 +152,7 @@ export function ConnectPlugin({ site: initial }: { site: Site }) {
 
       {step === "done" && report ? (
         <div className="flex flex-col items-start gap-4 rounded-xl border p-6">
-          <CircleCheck className="size-8 text-emerald-600" aria-hidden="true" />
+          <CircleCheck className="size-8 text-success" aria-hidden="true" />
           <h2 className="text-lg font-medium">{t("connect.done.heading", { name: site.name })}</h2>
           <p className="text-sm text-muted-foreground">
             {t("connect.done.versions", { wp: report.wpVersion, php: report.phpVersion })}{" "}
@@ -162,17 +162,17 @@ export function ConnectPlugin({ site: initial }: { site: Site }) {
           </p>
           {report.capabilities.rescue ? (
             <p className="flex items-start gap-2 text-sm">
-              <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
               {t("connect.plugin.done.rescueReady")}
             </p>
           ) : (
-            <p className="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400">
+            <p className="flex items-start gap-2 text-sm text-warning-text">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               {t("connect.plugin.done.rescueMissing")}
             </p>
           )}
           {report.capabilities.dbBackup ? null : (
-            <p className="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400">
+            <p className="flex items-start gap-2 text-sm text-warning-text">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               {t("connect.plugin.done.dbBackupMissing")}
             </p>

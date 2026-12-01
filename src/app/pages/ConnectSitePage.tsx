@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router";
 
 import { ErrorNote } from "@/components/ErrorNote";
 import { PageHeader } from "@/components/PageHeader";
+import { LoadingBlocks } from "@/components/Skeleton";
 import { ConnectPlugin } from "@/features/connect/ConnectPlugin";
 import { ConnectSsh } from "@/features/connect/ConnectSsh";
 import { useSite } from "@/features/sites/queries";
@@ -24,7 +25,7 @@ export function ConnectSitePage() {
         {t("connect.back")}
       </Link>
       {site.error ? <ErrorNote error={site.error} /> : null}
-      {site.isPending ? <p className="text-sm text-muted-foreground">{t("common.loading")}</p> : null}
+      {site.isPending ? <LoadingBlocks count={2} /> : null}
       {site.data ? (
         <>
           <PageHeader title={t("connect.title", { name: site.data.name })} description={site.data.url} />

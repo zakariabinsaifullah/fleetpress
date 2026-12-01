@@ -30,8 +30,8 @@ export function AttentionNote({ site }: { site: Site }) {
 
   return (
     <div className="mb-6 flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/50 bg-amber-500/5 px-4 py-3 text-sm">
-        <TriangleAlert className="size-4 shrink-0 text-amber-600" aria-hidden="true" />
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warning/50 bg-warning-muted px-4 py-3 text-sm">
+        <TriangleAlert className="size-4 shrink-0 text-warning" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="font-medium">
             {broken ? t("runs.attention.brokenTitle") : t("runs.attention.interruptedTitle")}

@@ -135,7 +135,9 @@ export function RunSetup({ sites }: { sites: Site[] }) {
                 </span>
                 {canRun(site) ? (
                   <>
-                    {site.updatesCount > 0 ? <Badge>{t("sites.updates", { count: site.updatesCount })}</Badge> : null}
+                    {site.updatesCount > 0 ? (
+                      <Badge variant="secondary">{t("sites.updates", { count: site.updatesCount })}</Badge>
+                    ) : null}
                     <HealthLabel site={site} />
                   </>
                 ) : (

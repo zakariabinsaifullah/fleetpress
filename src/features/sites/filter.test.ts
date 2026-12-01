@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import type { Site } from "@/lib/api";
 
-import { allTags, filterSites, healthLevel, NO_FILTER, parseTags } from "./filter";
+import {
+  allTags,
+  filterSites,
+  healthLevel,
+  needsAttention,
+  NO_FILTER,
+  parseTags,
+  siteState,
+  sortSites,
+} from "./filter";
 
 function site(overrides: Partial<Site>): Site {
   return {
@@ -93,5 +102,37 @@ describe("parseTags", () => {
   it("splits on commas and drops blanks", () => {
     expect(parseTags(" client, shop ,, vip ")).toEqual(["client", "shop", "vip"]);
     expect(parseTags("   ")).toEqual([]);
+  });
+});
+
+describe("siteState", () => {
+  const health = (level: string) => ({ level, reasons: [], pages: [], checkedAt: "" });
+
+  it("gives one state per site, the most urgent one", () => {
+    const cases: [Partial<Site>, string][] = [
+      [{ needsAttention: "broken", lastHealth: health("ok"), connectionStatus: "connected" }, "broken"],
+      [{ needsAttention: "interrupted", lastHealth: health("fail") }, "interrupted"],
+      [{ lastHealth: health("fail"), connectionStatus: "error" }, "notLoading"],
+      [{ lastHealth: health("ok"), connectionStatus: "error" }, "connection"],
+      [{ lastHealth: health("warn"), connectionStatus: "connected" }, "warn"],
+      [{ lastHealth: null, connectionStatus: "pending" }, "notConnected"],
+      [{ lastHealth: null, connectionStatus: "connected" }, "unknown"],
+      [{ lastHealth: health("ok"), connectionStatus: "connected" }, "healthy"],
+    ];
+    for (const [overrides, expected] of cases) {
+      expect(siteState(site(overrides)), JSON.stringify(overrides)).toBe(expected);
+    }
+  });
+
+  it("puts sites that want a look first, most urgent first, then sorts by name", () => {
+    const sites = [
+      site({ name: "Alpha", lastHealth: health("ok"), connectionStatus: "connected" }),
+      site({ name: "Bravo", lastHealth: health("warn"), connectionStatus: "connected" }),
+      site({ name: "Charlie", connectionStatus: "pending" }),
+      site({ name: "Delta", needsAttention: "broken", connectionStatus: "connected" }),
+      site({ name: "Echo", connectionStatus: "error" }),
+    ];
+    expect(sortSites(sites).map((entry) => entry.name)).toEqual(["Delta", "Echo", "Bravo", "Alpha", "Charlie"]);
+    expect(sites.filter(needsAttention).map((entry) => entry.name)).toEqual(["Bravo", "Delta", "Echo"]);
   });
 });

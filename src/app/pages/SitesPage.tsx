@@ -7,7 +7,8 @@ import { EmptyState } from "@/components/EmptyState";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { allTags, filterSites, NO_FILTER, type SiteFilter } from "@/features/sites/filter";
+import { LoadingBlocks } from "@/components/Skeleton";
+import { allTags, filterSites, needsAttention, NO_FILTER, type SiteFilter, sortSites } from "@/features/sites/filter";
 import { useSites } from "@/features/sites/queries";
 import { SiteCard } from "@/features/sites/SiteCard";
 import { CONNECTION_MODES } from "@/lib/api";
@@ -18,12 +19,17 @@ export function SitesPage() {
   const { t } = useTranslation();
   const sites = useSites();
   const [filter, setFilter] = useState<SiteFilter>(NO_FILTER);
+  const [attentionOnly, setAttentionOnly] = useState(false);
 
   const all = sites.data ?? [];
   const tags = allTags(all);
   // A tag filter can outlive its tag (the last site with it was edited or deleted).
   const activeTag = filter.tag !== null && tags.includes(filter.tag) ? filter.tag : null;
-  const shown = filterSites(all, { ...filter, tag: activeTag });
+  const flagged = all.filter(needsAttention).length;
+  // Sites that want a look come first.
+  const shown = sortSites(filterSites(all, { ...filter, tag: activeTag })).filter(
+    (site) => !attentionOnly || needsAttention(site),
+  );
 
   return (
     <>
@@ -46,7 +52,12 @@ export function SitesPage() {
       </header>
 
       {sites.error ? <ErrorNote error={sites.error} /> : null}
-      {sites.isPending ? <p className="text-sm text-muted-foreground">{t("common.loading")}</p> : null}
+      {sites.isPending ? (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
+          <LoadingBlocks count={1} />
+          <LoadingBlocks count={1} />
+        </div>
+      ) : null}
 
       {sites.data && all.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center">
@@ -79,6 +90,18 @@ export function SitesPage() {
                 onChange={(event) => setFilter({ ...filter, query: event.target.value })}
               />
             </div>
+
+            {flagged > 0 ? (
+              <Button
+                size="sm"
+                variant={attentionOnly ? "default" : "outline"}
+                aria-pressed={attentionOnly}
+                onClick={() => setAttentionOnly(!attentionOnly)}
+              >
+                {t("sites.filter.attentionOnly")}
+                <span className="tabular-nums opacity-80">{flagged}</span>
+              </Button>
+            ) : null}
 
             <div role="group" aria-label={t("sites.filter.connection")} className="flex gap-1">
               {MODE_FILTERS.map((mode) => (

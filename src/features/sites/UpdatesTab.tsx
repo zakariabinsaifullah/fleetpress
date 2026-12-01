@@ -50,7 +50,7 @@ function ExtensionRow({ item, excluded, busy, onExclude }: ExtensionRowProps) {
       {item.active ? null : ` · ${t("siteDetail.updates.inactive")}`}
       {excluded ? ` · ${t("siteDetail.updates.neverUpdateOn")}` : null}
       {item.updateVersion && item.updateBlockedReason ? (
-        <span className="mt-0.5 block text-amber-700 dark:text-amber-400">
+        <span className="mt-0.5 block text-warning-text">
           {t(`siteDetail.updates.blocked.${item.updateBlockedReason}`, { version: item.updateVersion })}
         </span>
       ) : null}
@@ -144,9 +144,9 @@ export function UpdatesTab({ site }: { site: Site }) {
           {inventory.partial ? (
             <p
               role="status"
-              className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-sm"
+              className="flex items-start gap-2 rounded-lg border border-warning/50 bg-warning-muted px-4 py-3 text-sm"
             >
-              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
+              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
               {t("siteDetail.updates.partial")}
             </p>
           ) : null}

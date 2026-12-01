@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorNote } from "@/components/ErrorNote";
 import { PageHeader } from "@/components/PageHeader";
 import { useTheme } from "@/components/theme-context";
+import { LoadingBlocks } from "@/components/Skeleton";
 import { DiagnosticsRow } from "@/features/settings/DiagnosticsRow";
 import { NumberStepper } from "@/features/settings/NumberStepper";
 import { OptionGroup } from "@/features/settings/OptionGroup";
@@ -33,7 +34,7 @@ export function SettingsPage() {
       <div className="flex max-w-3xl flex-col gap-4">
         {settings.error ? <ErrorNote error={settings.error} /> : null}
         {update.error ? <ErrorNote error={update.error} /> : null}
-        {settings.isPending ? <p className="text-sm text-muted-foreground">{t("common.loading")}</p> : null}
+        {settings.isPending ? <LoadingBlocks count={4} /> : null}
 
         {settings.data ? (
           <div className="rounded-xl border px-6">

@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { LoadingBlocks } from "@/components/Skeleton";
 import { useActiveRun } from "@/features/runs/queries";
 import { useSettings } from "@/features/settings/useSettings";
 import { api, type Backup, type Site } from "@/lib/api";
@@ -125,7 +126,7 @@ export function BackupsTab({ site }: { site: Site }) {
       {list.data && !list.data.checked ? (
         <div className="flex flex-col gap-2">
           <p className="flex items-start gap-2 text-sm">
-            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
             {t("backups.notChecked")}
           </p>
           {list.data.problem ? <ErrorNote error={list.data.problem} /> : null}
@@ -133,11 +134,11 @@ export function BackupsTab({ site }: { site: Site }) {
       ) : null}
       {outcome ? (
         <p role="status" className="flex items-center gap-2 text-sm">
-          <CircleCheck className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+          <CircleCheck className="size-4 shrink-0 text-success" aria-hidden="true" />
           {outcome}
         </p>
       ) : null}
-      {list.isPending ? <p className="text-sm text-muted-foreground">{t("common.loading")}</p> : null}
+      {list.isPending ? <LoadingBlocks count={3} /> : null}
       {list.data?.backups.length === 0 ? <EmptyState icon={Archive} message={t("backups.empty")} /> : null}
 
       {list.data && list.data.backups.length > 0 ? (

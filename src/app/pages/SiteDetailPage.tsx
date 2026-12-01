@@ -7,10 +7,11 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { LoadingBlocks } from "@/components/Skeleton";
 import { AttentionNote } from "@/features/runs/AttentionNote";
 import { EditSiteDialog } from "@/features/sites/EditSiteDialog";
 import { useDeleteSite, useSite } from "@/features/sites/queries";
-import { HealthLabel, ModeBadge, StatusLabel } from "@/features/sites/SiteBadges";
+import { ModeBadge, StatusPill } from "@/features/sites/SiteBadges";
 import { ConnectionTab, HistoryTab, NotConnectedNote, NotesTab, OverviewTab } from "@/features/sites/SiteDetailTabs";
 import { BackupsTab } from "@/features/sites/BackupsTab";
 import { UpdatesTab } from "@/features/sites/UpdatesTab";
@@ -32,7 +33,6 @@ function BackLink() {
 }
 
 export function SiteDetailPage() {
-  const { t } = useTranslation();
   const { id = "" } = useParams();
   const site = useSite(id);
 
@@ -40,7 +40,7 @@ export function SiteDetailPage() {
     <>
       <BackLink />
       {site.error ? <ErrorNote error={site.error} /> : null}
-      {site.isPending ? <p className="text-sm text-muted-foreground">{t("common.loading")}</p> : null}
+      {site.isPending ? <LoadingBlocks count={3} /> : null}
       {site.data ? <SiteDetail site={site.data} /> : null}
     </>
   );
@@ -64,8 +64,7 @@ function SiteDetail({ site }: { site: Site }) {
           <p className="mt-1 truncate text-sm text-muted-foreground">{site.url}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
             <ModeBadge mode={site.connectionMode} />
-            <StatusLabel status={site.connectionStatus} />
-            <HealthLabel site={site} />
+            <StatusPill site={site} />
           </div>
         </div>
         <div className="flex shrink-0 gap-2">

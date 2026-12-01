@@ -10,7 +10,11 @@
     "sites": "Sites",
     "runs": "Runs",
     "settings": "Settings",
-    "help": "Help"
+    "help": "Help",
+    "attention_one": "{{count}} site needs attention",
+    "attention_other": "{{count}} sites need attention",
+    "running": "Run in progress",
+    "runningOpen": "See progress"
   },
   "pages": {
     "dashboard": {
@@ -418,7 +422,8 @@
       "connection": "Connection",
       "all": "All",
       "tag": "Tag",
-      "allTags": "All tags"
+      "allTags": "All tags",
+      "attentionOnly": "Needs attention"
     },
     "mode": {
       "ssh": "SSH",
@@ -442,10 +447,17 @@
     "updates_one": "{{count}} update",
     "updates_other": "{{count}} updates",
     "wpVersion": "WordPress {{version}}",
-    "attention": {
-      "interrupted": "An update was interrupted. Check this site.",
-      "broken": "This site was not loading after the last run."
-    }
+    "state": {
+      "broken": "Not loading after the last run",
+      "interrupted": "Update was interrupted",
+      "notLoading": "Not loading",
+      "connection": "Can't connect",
+      "warn": "Needs a look",
+      "notConnected": "Not connected yet",
+      "unknown": "Not checked yet",
+      "healthy": "Healthy"
+    },
+    "checked": "checked {{when}}"
   },
   "siteDetail": {
     "back": "All sites",

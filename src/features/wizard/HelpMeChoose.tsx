@@ -101,7 +101,7 @@ export function HelpMeChoose({ onRecommend, onUse }: HelpMeChooseProps) {
 
       {suggestion ? (
         <div role="status" className="flex items-start gap-3 border-t pt-4 text-sm">
-          <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
+          <Lightbulb className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
           <div className="flex-1">
             <p className="font-medium">{t("wizard.helper.suggestion")}</p>
             <p className="mt-1 text-muted-foreground">{t(`wizard.helper.reason.${suggestion.reason}`)}</p>

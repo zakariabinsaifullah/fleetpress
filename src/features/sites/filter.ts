@@ -43,6 +43,81 @@ export function healthLevel(site: Pick<Site, "lastHealth">): HealthLevel {
   return "unknown";
 }
 
+/**
+ * A site's one state for display, most urgent first. Where the dashboard, the site list
+ * and the sidebar each need "is something wrong here?", they all ask this.
+ */
+export const SITE_STATES = [
+  "broken",
+  "interrupted",
+  "notLoading",
+  "connection",
+  "warn",
+  "notConnected",
+  "unknown",
+  "healthy",
+] as const;
+export type SiteState = (typeof SITE_STATES)[number];
+
+export function siteState(site: Pick<Site, "needsAttention" | "lastHealth" | "connectionStatus">): SiteState {
+  if (site.needsAttention === "broken") {
+    return "broken";
+  }
+  if (site.needsAttention === "interrupted") {
+    return "interrupted";
+  }
+  const health = healthLevel(site);
+  if (health === "fail") {
+    return "notLoading";
+  }
+  if (site.connectionStatus === "error") {
+    return "connection";
+  }
+  if (health === "warn") {
+    return "warn";
+  }
+  if (site.connectionStatus === "pending") {
+    return "notConnected";
+  }
+  return health === "ok" ? "healthy" : "unknown";
+}
+
+export type StateTone = "danger" | "warning" | "success" | "neutral";
+
+export function stateTone(state: SiteState): StateTone {
+  switch (state) {
+    case "broken":
+    case "notLoading":
+    case "connection":
+      return "danger";
+    case "interrupted":
+    case "warn":
+      return "warning";
+    case "healthy":
+      return "success";
+    case "notConnected":
+    case "unknown":
+      return "neutral";
+  }
+}
+
+/** Whether a site wants the user to look at it. */
+export function needsAttention(site: Pick<Site, "needsAttention" | "lastHealth" | "connectionStatus">): boolean {
+  const tone = stateTone(siteState(site));
+  return tone === "danger" || tone === "warning";
+}
+
+/** Sites that want a look first (most urgent first), then by name. */
+export function sortSites<T extends Pick<Site, "name" | "needsAttention" | "lastHealth" | "connectionStatus">>(
+  sites: readonly T[],
+): T[] {
+  const rank = (site: T) => SITE_STATES.indexOf(siteState(site));
+  return [...sites].sort((a, b) => {
+    const urgent = Number(needsAttention(b)) - Number(needsAttention(a));
+    return urgent || (needsAttention(a) ? rank(a) - rank(b) : 0) || a.name.localeCompare(b.name);
+  });
+}
+
 /** Splits what a user typed in a tags box: "client, shop" → ["client", "shop"]. */
 export function parseTags(text: string): string[] {
   return text

@@ -67,9 +67,7 @@ export function StepMethod({ url, mode, onChoose, onBack, onNext }: StepMethodPr
                   </li>
                 ))}
               </ul>
-              {blocked ? (
-                <p className="text-xs text-amber-700 dark:text-amber-400">{t("wizard.method.needsHttps")}</p>
-              ) : null}
+              {blocked ? <p className="text-xs text-warning-text">{t("wizard.method.needsHttps")}</p> : null}
               <Button
                 type="button"
                 variant={chosen ? "default" : "outline"}

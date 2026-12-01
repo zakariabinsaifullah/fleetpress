@@ -19,7 +19,7 @@ function Outcome({ report }: { report: HealthReport | undefined }) {
     </p>
   ) : (
     <p role="status" className="flex items-center gap-2 text-sm">
-      <CircleCheck className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+      <CircleCheck className="size-4 shrink-0 text-success" aria-hidden="true" />
       {t("runs.recovery.fixed")}
     </p>
   );

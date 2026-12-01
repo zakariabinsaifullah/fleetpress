@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 
 const LEVELS: Record<RunLog["level"], { icon: LucideIcon; tone: string }> = {
   info: { icon: Dot, tone: "text-muted-foreground" },
-  success: { icon: CircleCheck, tone: "text-emerald-600" },
-  warning: { icon: TriangleAlert, tone: "text-amber-600" },
+  success: { icon: CircleCheck, tone: "text-success" },
+  warning: { icon: TriangleAlert, tone: "text-warning" },
   error: { icon: CircleAlert, tone: "text-destructive" },
 };
 

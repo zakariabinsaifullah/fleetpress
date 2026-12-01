@@ -29,10 +29,17 @@ function Card({ title, children, className }: { title: string; children: ReactNo
 }
 
 const HEALTH_ORDER: HealthLevel[] = ["ok", "warn", "fail", "unknown"];
+/** Tiles with sites in them take their state's colour; empty ones stay grey. */
+const TILE_TINT: Record<HealthLevel, string> = {
+  ok: "bg-success-muted",
+  warn: "bg-warning-muted",
+  fail: "bg-danger-muted",
+  unknown: "bg-muted/60",
+};
 const HEALTH_TONE: Record<HealthLevel, string> = {
-  ok: "bg-emerald-500",
-  warn: "bg-amber-500",
-  fail: "bg-red-500",
+  ok: "bg-success",
+  warn: "bg-warning",
+  fail: "bg-danger",
   unknown: "bg-muted-foreground/40",
 };
 
@@ -108,7 +115,10 @@ export function DashboardPage() {
         <Card title={t("dashboard.health")}>
           <ul className="grid grid-cols-2 gap-3">
             {HEALTH_ORDER.map((level) => (
-              <li key={level} className="rounded-lg bg-muted/40 px-3 py-2.5">
+              <li
+                key={level}
+                className={cn("rounded-lg px-3 py-2.5", summary.health[level] > 0 ? TILE_TINT[level] : "bg-muted/40")}
+              >
                 <p className="text-2xl font-semibold tabular-nums">{summary.health[level]}</p>
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span className={cn("size-2 shrink-0 rounded-full", HEALTH_TONE[level])} aria-hidden="true" />

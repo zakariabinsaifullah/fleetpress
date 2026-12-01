@@ -10,7 +10,11 @@
     "sites": "সাইট",
     "runs": "রান",
     "settings": "সেটিংস",
-    "help": "সাহায্য"
+    "help": "সাহায্য",
+    "attention_one": "{{count}}টি সাইটে নজর দরকার",
+    "attention_other": "{{count}}টি সাইটে নজর দরকার",
+    "running": "রান চলছে",
+    "runningOpen": "অগ্রগতি দেখুন"
   },
   "pages": {
     "dashboard": {
@@ -418,7 +422,8 @@
       "connection": "সংযোগ",
       "all": "সব",
       "tag": "ট্যাগ",
-      "allTags": "সব ট্যাগ"
+      "allTags": "সব ট্যাগ",
+      "attentionOnly": "নজর দরকার"
     },
     "mode": {
       "ssh": "SSH",
@@ -442,10 +447,17 @@
     "updates_one": "{{count}}টি আপডেট",
     "updates_other": "{{count}}টি আপডেট",
     "wpVersion": "ওয়ার্ডপ্রেস {{version}}",
-    "attention": {
-      "interrupted": "একটি আপডেট মাঝপথে থেমে গেছে। সাইটটি পরীক্ষা করুন।",
-      "broken": "শেষ রানের পরে এই সাইট লোড হচ্ছিল না।"
-    }
+    "state": {
+      "broken": "শেষ রানের পরে লোড হচ্ছে না",
+      "interrupted": "আপডেট মাঝপথে বন্ধ হয়েছে",
+      "notLoading": "লোড হচ্ছে না",
+      "connection": "সংযোগ হচ্ছে না",
+      "warn": "একবার দেখা দরকার",
+      "notConnected": "এখনো সংযুক্ত নয়",
+      "unknown": "এখনো পরীক্ষা হয়নি",
+      "healthy": "সুস্থ"
+    },
+    "checked": "চেক করা হয়েছে {{when}}"
   },
   "siteDetail": {
     "back": "সব সাইট",

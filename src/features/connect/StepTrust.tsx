@@ -52,7 +52,7 @@ export function StepTrust({ site, onBack, onTrusted }: StepTrustProps) {
       {found && found.status !== "changed" ? (
         <div className="flex flex-col gap-4 rounded-xl border p-5">
           <p className="flex items-start gap-2 text-sm">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
             {found.status === "new" ? t("connect.trust.new") : t("connect.trust.trusted")}
           </p>
           <dl className="flex flex-col gap-3">

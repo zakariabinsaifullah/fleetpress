@@ -70,7 +70,7 @@ export function StepWordpress({ site, info, onInfo, onBack, onConnected }: StepW
       </dl>
 
       {info.isRoot ? (
-        <p className="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400">
+        <p className="flex items-start gap-2 text-sm text-warning-text">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {t("connect.wordpress.rootWarning")}
         </p>

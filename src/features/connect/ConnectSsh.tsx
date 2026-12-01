@@ -87,7 +87,7 @@ export function ConnectSsh({ site: initial }: { site: Site }) {
       ) : null}
       {step === "done" && report ? (
         <div className="flex flex-col items-start gap-4 rounded-xl border p-6">
-          <CircleCheck className="size-8 text-emerald-600" aria-hidden="true" />
+          <CircleCheck className="size-8 text-success" aria-hidden="true" />
           <h2 className="text-lg font-medium">{t("connect.done.heading", { name: site.name })}</h2>
           <p className="text-sm text-muted-foreground">
             {t("connect.done.versions", { wp: report.wpVersion, php: report.phpVersion })}{" "}

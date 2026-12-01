@@ -723,6 +723,9 @@ What the review of revision 1 found, and where it was fixed.
 | 2026-12-01 | First-run setup is offered only when setup was never finished or skipped and there are no sites | People who already added sites never see it |
 | 2026-12-01 | Help topics group the error codes (11 topics); a test requires every code to belong to one | Sixty-plus single-error pages would repeat each other; the error's own message and hint are listed inside its topic |
 | 2026-12-01 | Status badges do not animate their colour | In a window in the background the colour transition froze half-way, so a failed run showed a black badge |
+| 2026-12-01 | UI accent colour is blue (chosen by the user); success, warning and danger have their own theme tokens | One accent for actions; red, amber and green stay reserved for site health |
+| 2026-12-01 | A site shows one state, most urgent first: broken, interrupted, not loading, can't connect, needs a look, not connected, not checked, healthy (`siteState`) | The site list, dashboard and sidebar count all ask the same function, so they never disagree; sites that need a look sort first |
+| 2026-12-01 | The sidebar keeps the existing "FleetPress" wordmark; no new logo mark | The user asked to keep the existing logo |
 
 ## Open questions
 

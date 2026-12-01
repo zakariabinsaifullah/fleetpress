@@ -1,4 +1,4 @@
-import { healthLevel, type HealthLevel } from "@/features/sites/filter";
+import { healthLevel, type HealthLevel, needsAttention, siteState, sortSites } from "@/features/sites/filter";
 import type { Site } from "@/lib/api";
 
 export interface FleetSummary {
@@ -16,23 +16,14 @@ export interface FleetSummary {
 export type AttentionReason = "broken" | "interrupted" | "notLoading" | "connection" | "warn";
 
 export function attentionReason(site: Site): AttentionReason | null {
-  if (site.needsAttention === "broken") {
-    return "broken";
+  if (!needsAttention(site)) {
+    return null;
   }
-  if (site.needsAttention === "interrupted") {
-    return "interrupted";
-  }
-  const health = healthLevel(site);
-  if (health === "fail") {
-    return "notLoading";
-  }
-  if (site.connectionStatus === "error") {
-    return "connection";
-  }
-  return health === "warn" ? "warn" : null;
+  const state = siteState(site);
+  return state === "broken" || state === "interrupted" || state === "notLoading" || state === "connection"
+    ? state
+    : "warn";
 }
-
-const URGENCY: AttentionReason[] = ["broken", "interrupted", "notLoading", "connection", "warn"];
 
 /** The numbers on the dashboard, from the sites as stored. */
 export function summarize(sites: Site[]): FleetSummary {
@@ -40,14 +31,12 @@ export function summarize(sites: Site[]): FleetSummary {
   for (const site of sites) {
     health[healthLevel(site)] += 1;
   }
-  const flagged = sites
-    .map((site) => ({ site, reason: attentionReason(site) }))
-    .filter((entry): entry is { site: Site; reason: AttentionReason } => entry.reason !== null)
-    .sort((a, b) => URGENCY.indexOf(a.reason) - URGENCY.indexOf(b.reason) || a.site.name.localeCompare(b.site.name));
+  const flagged = sortSites(sites.filter(needsAttention));
+
   return {
     health,
     updates: sites.reduce((total, site) => total + site.updatesCount, 0),
     sitesWithUpdates: sites.filter((site) => site.updatesCount > 0).length,
-    attention: flagged.map((entry) => entry.site),
+    attention: flagged,
   };
 }
