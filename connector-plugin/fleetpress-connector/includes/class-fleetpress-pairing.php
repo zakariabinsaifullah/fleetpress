@@ -195,8 +195,7 @@ class FleetPress_Pairing {
 	public static function touch( $key_id ) {
 		$keys = FleetPress_Store::keys();
 		if ( isset( $keys[ $key_id ] ) && ( time() - (int) $keys[ $key_id ]['last_used'] ) > 300 ) {
-			$keys[ $key_id ]['last_used'] = time();
-			FleetPress_Store::save_keys( $keys );
+			FleetPress_Store::mark_used( $key_id );
 		}
 	}
 

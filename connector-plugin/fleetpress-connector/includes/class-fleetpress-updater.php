@@ -669,6 +669,16 @@ class FleetPress_Updater {
 		if ( ! $temp || false === file_put_contents( $temp, $bytes ) ) {
 			return new WP_Error( 'fleetpress_failed', __( 'The site could not save the plugin file.', 'fleetpress-connector' ), array( 'status' => 500 ) );
 		}
+		// Replacing a plugin that is already installed is a change: back it up first.
+		$existing = self::zip_plugin_folder( $temp );
+		if ( null !== $existing && is_dir( WP_PLUGIN_DIR . '/' . $existing ) ) {
+			$backup = FleetPress_Backups::create( 'plugin', $existing );
+			if ( is_wp_error( $backup ) ) {
+				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink -- Our own temporary file.
+				@unlink( $temp );
+				return new WP_Error( 'fleetpress_backup_failed', __( 'The plugin that is already installed could not be backed up, so it was not replaced.', 'fleetpress-connector' ), array( 'status' => 500 ) );
+			}
+		}
 		$skin     = new FleetPress_Upgrader_Skin();
 		$upgrader = new Plugin_Upgrader( $skin );
 		$outcome  = $upgrader->install( $temp, array( 'overwrite_package' => true ) );
@@ -682,5 +692,35 @@ class FleetPress_Updater {
 			$success   = ! is_wp_error( $activated );
 		}
 		return self::result( $success, false, null, null, $success ? __( 'The plugin was installed.', 'fleetpress-connector' ) : __( 'The plugin could not be installed.', 'fleetpress-connector' ), $skin->detail() );
+	}
+
+	/**
+	 * The plugin folder a plugin zip installs into: its single top-level folder.
+	 *
+	 * @param string $zip Path to the zip.
+	 * @return string|null Null when the zip has no single, valid top-level folder.
+	 */
+	public static function zip_plugin_folder( $zip ) {
+		if ( ! class_exists( 'ZipArchive' ) ) {
+			return null;
+		}
+		$archive = new ZipArchive();
+		if ( true !== $archive->open( $zip ) ) {
+			return null;
+		}
+		$folders = array();
+		for ( $i = 0; $i < $archive->numFiles; $i++ ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- ZipArchive API.
+			$name = (string) $archive->getNameIndex( $i );
+			$top  = strtok( $name, '/' );
+			if ( false !== $top && false !== strpos( $name, '/' ) ) {
+				$folders[ $top ] = true;
+			}
+		}
+		$archive->close();
+		if ( 1 !== count( $folders ) ) {
+			return null;
+		}
+		$folder = (string) key( $folders );
+		return FleetPress_Backups::is_slug( $folder ) ? $folder : null;
 	}
 }

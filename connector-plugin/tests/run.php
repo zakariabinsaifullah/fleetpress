@@ -211,5 +211,20 @@ check( 'a sealed code opens with the same secret', 'K7M2Q9XD' === FleetPress_Pai
 check( 'a sealed code does not open with another secret', null === FleetPress_Pairing::open_code( $sealed, 'another-salt' ) );
 check( 'anything else does not open', null === FleetPress_Pairing::open_code( 'K7M2Q9XD', 'salt-from-wp-config' ) && null === FleetPress_Pairing::open_code( false, 'x' ) );
 
+// A plugin zip's install folder is its single top-level folder.
+$fp_zip = tempnam( sys_get_temp_dir(), 'fpzip' );
+$fp_archive = new ZipArchive();
+$fp_archive->open( $fp_zip, ZipArchive::OVERWRITE );
+$fp_archive->addFromString( 'my-plugin/my-plugin.php', '<?php' );
+$fp_archive->addFromString( 'my-plugin/readme.txt', 'x' );
+$fp_archive->close();
+check( 'finds the folder a plugin zip installs into', 'my-plugin' === FleetPress_Updater::zip_plugin_folder( $fp_zip ) );
+$fp_archive->open( $fp_zip, ZipArchive::OVERWRITE );
+$fp_archive->addFromString( 'one/a.php', '<?php' );
+$fp_archive->addFromString( 'two/b.php', '<?php' );
+$fp_archive->close();
+check( 'no single folder, no answer', null === FleetPress_Updater::zip_plugin_folder( $fp_zip ) );
+unlink( $fp_zip );
+
 echo "\n$fp_checks checks, $fp_failures failed\n";
 exit( $fp_failures > 0 ? 1 : 0 );

@@ -155,22 +155,28 @@ class FleetPress_Operations {
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Own table; name built from the prefix.
 		$wpdb->query( $wpdb->prepare( "DELETE FROM `{$table}` WHERE started < %d", $now - self::KEEP_FOR ) );
-		// One changing operation at a time on a site.
-		$running = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$table}` WHERE state = %s AND started > %d", self::STATE_RUNNING, $now - self::STALE_AFTER ) );
-		if ( $running > 0 ) {
+		// One changing operation at a time on a site. The check and the insert happen under
+		// a short database lock, so two requests arriving together cannot both start.
+		$lock = 'fleetpress_op_' . substr( md5( $table ), 0, 16 );
+		if ( 1 !== (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock ) ) ) {
 			return $busy;
 		}
-		$suppress = $wpdb->suppress_errors( true );
-		$inserted = $wpdb->insert(
-			$table,
-			array(
-				'id'      => $id,
-				'kind'    => sanitize_key( $kind ),
-				'state'   => self::STATE_RUNNING,
-				'started' => $now,
-			)
-		);
-		$wpdb->suppress_errors( $suppress );
+		$running = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$table}` WHERE state = %s AND started > %d", self::STATE_RUNNING, $now - self::STALE_AFTER ) );
+		$inserted = false;
+		if ( 0 === $running ) {
+			$suppress = $wpdb->suppress_errors( true );
+			$inserted = $wpdb->insert(
+				$table,
+				array(
+					'id'      => $id,
+					'kind'    => sanitize_key( $kind ),
+					'state'   => self::STATE_RUNNING,
+					'started' => $now,
+				)
+			);
+			$wpdb->suppress_errors( $suppress );
+		}
+		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
 		// phpcs:enable
 		if ( ! $inserted ) {
 			return $busy;

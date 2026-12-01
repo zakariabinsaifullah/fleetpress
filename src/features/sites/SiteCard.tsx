@@ -63,7 +63,8 @@ export function SiteCard({ site, onDelete }: { site: Site; onDelete: (site: Site
         variant="ghost"
         className="absolute right-3 bottom-3 text-muted-foreground hover:text-destructive"
         aria-label={t("sites.deleteSite", { name: site.name })}
-        title={t("sites.deleteSite", { name: site.name })}
+        title={site.lockedByRunId !== null ? t("errors.site_busy.message") : t("sites.deleteSite", { name: site.name })}
+        disabled={site.lockedByRunId !== null}
         onClick={() => onDelete(site)}
       >
         <Trash2 aria-hidden="true" />

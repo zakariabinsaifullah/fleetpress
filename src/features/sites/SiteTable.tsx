@@ -153,7 +153,12 @@ export function SiteTable({ sites, sort, onSort, onDelete }: SiteTableProps) {
                   variant="ghost"
                   className="text-muted-foreground hover:text-destructive"
                   aria-label={t("sites.deleteSite", { name: site.name })}
-                  title={t("sites.deleteSite", { name: site.name })}
+                  title={
+                    site.lockedByRunId !== null
+                      ? t("errors.site_busy.message")
+                      : t("sites.deleteSite", { name: site.name })
+                  }
+                  disabled={site.lockedByRunId !== null}
                   onClick={(event) => {
                     // Not a click on the row: that would open the site.
                     event.stopPropagation();

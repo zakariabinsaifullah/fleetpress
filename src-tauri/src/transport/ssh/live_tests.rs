@@ -1057,3 +1057,69 @@ async fn the_wizard_connects_a_site_with_either_way_of_installing_the_key() {
     sites::delete(db, secrets, id).await.expect("delete");
     admin.close().await;
 }
+
+/// A damaged database backup is refused before anything is imported, and leaves no
+/// half-written files behind.
+#[tokio::test]
+#[ignore = "needs the dev/ docker sites"]
+async fn a_damaged_database_backup_is_refused_and_partial_files_are_never_listed() {
+    let _turn = TURN.lock().await;
+    let site = site(WpCli::System).await;
+    let database = site
+        .backup(&BackupTarget::Database)
+        .await
+        .expect("database backup");
+    let dir = site.backups_dir().expect("dir");
+    let dump = dir.join(&database.location).expect("path");
+
+    // Cut the archive short, as a full disk or an interrupted copy would.
+    let truncate = Sh::new("truncate")
+        .flag("-s")
+        .arg("2000")
+        .path(&dump)
+        .build();
+    site.run_ok(&truncate, READ_TIMEOUT)
+        .await
+        .expect("truncate");
+    let posts_before = site
+        .run_ok(
+            &site.wp_safe(|wp| wp.flag("post").flag("list").flag("--format=count")),
+            READ_TIMEOUT,
+        )
+        .await
+        .expect("count")
+        .stdout;
+
+    let error = site.restore(&database).await.expect_err("damaged archive");
+    assert_eq!(error.code(), "restore_failed", "{error:?}");
+    let posts_after = site
+        .run_ok(
+            &site.wp_safe(|wp| wp.flag("post").flag("list").flag("--format=count")),
+            READ_TIMEOUT,
+        )
+        .await
+        .expect("count")
+        .stdout;
+    assert_eq!(posts_before, posts_after, "nothing was imported");
+
+    // A partial file left in the folder is not offered as a backup.
+    let partial = dir
+        .join(".partial-plugin@akismet@5.5@20261201T000000000Z.tgz")
+        .expect("path");
+    site.run_ok(&Sh::new("touch").path(&partial).build(), READ_TIMEOUT)
+        .await
+        .expect("touch");
+    let listed = site.list_backups().await.expect("list");
+    assert!(
+        listed
+            .iter()
+            .all(|backup| !backup.location.starts_with(".partial-")),
+        "{listed:?}"
+    );
+    site.run_ok(
+        &Sh::new("rm").flag("-f").path(&partial).path(&dump).build(),
+        READ_TIMEOUT,
+    )
+    .await
+    .expect("clean up");
+}

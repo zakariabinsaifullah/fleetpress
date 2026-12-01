@@ -62,6 +62,6 @@ class FP_Test_WPDB {
 $GLOBALS['wpdb'] = new FP_Test_WPDB();
 
 $fp_includes = dirname( __DIR__ ) . '/fleetpress-connector/includes/';
-foreach ( array( 'store', 'log', 'auth', 'pairing', 'backups' ) as $fp_class ) {
+foreach ( array( 'store', 'log', 'auth', 'pairing', 'backups', 'updater' ) as $fp_class ) {
 	require_once $fp_includes . 'class-fleetpress-' . $fp_class . '.php';
 }

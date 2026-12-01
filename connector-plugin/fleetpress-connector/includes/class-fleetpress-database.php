@@ -79,6 +79,24 @@ class FleetPress_Database {
 	}
 
 	/**
+	 * The primary key column names of a table, in key order.
+	 *
+	 * @param string $table Table name.
+	 * @return string[]
+	 */
+	private static function primary_key( $table ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is checked.
+		$keys    = $wpdb->get_results( "SHOW KEYS FROM `{$table}` WHERE Key_name = 'PRIMARY'", ARRAY_A );
+		$columns = array();
+		foreach ( (array) $keys as $key ) {
+			$columns[ (int) $key['Seq_in_index'] ] = str_replace( '`', '', $key['Column_name'] );
+		}
+		ksort( $columns );
+		return array_values( $columns );
+	}
+
+	/**
 	 * The primary key columns of a table, for a stable row order between requests.
 	 *
 	 * @param string $table Table name.
@@ -110,22 +128,32 @@ class FleetPress_Database {
 			return $failed;
 		}
 
-		if ( ! is_array( $cursor ) ) {
+		$fresh = ! is_array( $cursor );
+		if ( $fresh ) {
 			$cursor = array(
 				'file'   => FleetPress_Backups::make_name( 'db', '', get_bloginfo( 'version' ) ),
 				'table'  => 0,
 				'offset' => 0,
+				'after'  => null,
 			);
 		}
 		$parts = FleetPress_Backups::parse_name( isset( $cursor['file'] ) ? $cursor['file'] : '' );
 		if ( null === $parts || 'db' !== $parts['kind'] ) {
 			return new WP_Error( 'fleetpress_invalid_cursor', __( 'The backup could not be continued.', 'fleetpress-connector' ), array( 'status' => 400 ) );
 		}
-		$file   = $dir . $cursor['file'];
+		// Written under a hidden name and renamed when complete, so an export that never
+		// finishes is never listed, restored, or taken as the backup before an update.
+		$file   = $dir . '.partial-' . $cursor['file'];
 		$table  = max( 0, (int) $cursor['table'] );
 		$offset = max( 0, (int) $cursor['offset'] );
+		// The last primary key written: rows are read after it, not by position, so a row
+		// deleted between steps cannot make the next rows shift and be skipped.
+		$after = isset( $cursor['after'] ) && is_array( $cursor['after'] ) ? array_values( array_map( 'strval', $cursor['after'] ) ) : null;
+		if ( $fresh && is_file( $file ) ) {
+			wp_delete_file( $file );
+		}
 		// A continued export must be continuing a file that is really there.
-		if ( ( $table > 0 || $offset > 0 ) && ! is_file( $file ) ) {
+		if ( ( $table > 0 || $offset > 0 || null !== $after ) && ! is_file( $file ) ) {
 			return new WP_Error( 'fleetpress_invalid_cursor', __( 'The backup could not be continued.', 'fleetpress-connector' ), array( 'status' => 400 ) );
 		}
 
@@ -155,10 +183,19 @@ class FleetPress_Database {
 				gzwrite( $out, preg_replace( '/\s*\n\s*/', ' ', $create[1] ) . ";\n" );
 			}
 			$order      = self::order_by( $name );
+			$key        = self::primary_key( $name );
 			$table_done = false;
 			while ( microtime( true ) < $deadline ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is checked.
-				$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$name}`{$order} LIMIT %d OFFSET %d", self::ROWS_PER_QUERY, $offset ), ARRAY_N );
+				if ( $key ) {
+					$columns = '(`' . implode( '`,`', $key ) . '`)';
+					$where   = null === $after ? '' : $wpdb->prepare( " WHERE {$columns} > (" . implode( ',', array_fill( 0, count( $key ), '%s' ) ) . ')', $after ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Column names come from SHOW KEYS.
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is checked; values are prepared above.
+					$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$name}`{$where}{$order} LIMIT %d", self::ROWS_PER_QUERY ), ARRAY_A );
+				} else {
+					// No primary key: no stable order to continue from, so read by position.
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is checked.
+					$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$name}` LIMIT %d OFFSET %d", self::ROWS_PER_QUERY, $offset ), ARRAY_A );
+				}
 				if ( empty( $rows ) ) {
 					$table_done = true;
 					break;
@@ -175,6 +212,13 @@ class FleetPress_Database {
 					gzwrite( $out, $statement . ";\n" );
 				}
 				$offset += count( $rows );
+				if ( $key ) {
+					$last  = end( $rows );
+					$after = array();
+					foreach ( $key as $column ) {
+						$after[] = (string) $last[ $column ];
+					}
+				}
 				if ( count( $rows ) < self::ROWS_PER_QUERY ) {
 					$table_done = true;
 					break;
@@ -184,6 +228,7 @@ class FleetPress_Database {
 				// This table is finished. Otherwise time ran out and the next step carries on from $offset.
 				++$table;
 				$offset = 0;
+				$after  = null;
 			}
 		}
 		gzclose( $out );
@@ -195,8 +240,13 @@ class FleetPress_Database {
 					'file'   => $cursor['file'],
 					'table'  => $table,
 					'offset' => $offset,
+					'after'  => $after,
 				),
 			);
+		}
+		// Complete: give it its real name.
+		if ( ! rename( $file, $dir . $cursor['file'] ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- Same folder, atomic rename.
+			return $failed;
 		}
 		FleetPress_Backups::prune( 'db', '' );
 		return array(

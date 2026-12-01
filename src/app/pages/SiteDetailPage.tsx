@@ -74,7 +74,13 @@ function SiteDetail({ site }: { site: Site }) {
               <Pencil aria-hidden="true" />
               {t("siteDetail.edit")}
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setDeleting(true)}>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={site.lockedByRunId !== null}
+              title={site.lockedByRunId !== null ? t("errors.site_busy.message") : undefined}
+              onClick={() => setDeleting(true)}
+            >
               <Trash2 aria-hidden="true" />
               {t("siteDetail.delete")}
             </Button>

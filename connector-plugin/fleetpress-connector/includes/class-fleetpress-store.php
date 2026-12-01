@@ -22,6 +22,7 @@ class FleetPress_Store {
 	const OPTION_BACKUP_DIR  = 'fleetpress_connector_backup_dir';
 	const OPTION_FILE_ACCESS = 'fleetpress_connector_file_access';
 	const OPTION_LOOPBACK    = 'fleetpress_connector_loopback';
+	const OPTION_LAST_USED   = 'fleetpress_connector_last_used';
 
 	/**
 	 * Every option this plugin owns. Used on uninstall, and to carry them across a database restore.
@@ -38,6 +39,7 @@ class FleetPress_Store {
 			self::OPTION_BACKUP_DIR,
 			self::OPTION_FILE_ACCESS,
 			self::OPTION_LOOPBACK,
+			self::OPTION_LAST_USED,
 		);
 	}
 
@@ -145,7 +147,39 @@ class FleetPress_Store {
 	 */
 	public static function keys() {
 		$keys = get_option( self::OPTION_KEYS, array() );
-		return is_array( $keys ) ? $keys : array();
+		if ( ! is_array( $keys ) ) {
+			return array();
+		}
+		// "Last used" is kept apart, so recording it never rewrites the list of keys (and
+		// so can never bring back a key that was just disconnected).
+		$used = self::last_used();
+		foreach ( $keys as $id => $key ) {
+			if ( isset( $used[ $id ] ) ) {
+				$keys[ $id ]['last_used'] = max( (int) ( isset( $key['last_used'] ) ? $key['last_used'] : 0 ), (int) $used[ $id ] );
+			}
+		}
+		return $keys;
+	}
+
+	/**
+	 * When each paired app was last used: key ID => timestamp.
+	 *
+	 * @return array<string, int>
+	 */
+	public static function last_used() {
+		$used = get_option( self::OPTION_LAST_USED, array() );
+		return is_array( $used ) ? $used : array();
+	}
+
+	/**
+	 * Records that a paired app was used now.
+	 *
+	 * @param string $key_id Key ID.
+	 */
+	public static function mark_used( $key_id ) {
+		$used            = self::last_used();
+		$used[ $key_id ] = time();
+		update_option( self::OPTION_LAST_USED, $used, false );
 	}
 
 	/**

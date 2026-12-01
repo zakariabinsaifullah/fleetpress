@@ -95,6 +95,8 @@ export function ConnectionTab({ site }: { site: Site }) {
   const otherName = t(`sites.mode.${other}`);
   const notSet = <span className="text-muted-foreground">{t("siteDetail.connection.notSet")}</span>;
   const isSsh = site.connectionMode === "ssh";
+  // A run (or another change) is working on the site: connection changes wait.
+  const busy = site.lockedByRunId !== null;
   // "Set up" means the connect steps were finished at least once, whatever the last test said.
   const isSetUp = isSsh ? site.wpPath !== null : site.connectorKeyId !== null;
 
@@ -152,21 +154,23 @@ export function ConnectionTab({ site }: { site: Site }) {
       ) : null}
       {test.error ? <ErrorNote error={test.error} /> : null}
 
+      {busy ? <p className="text-sm text-muted-foreground">{t("errors.site_busy.message")}</p> : null}
       <div className="flex flex-wrap gap-2">
         <Button
-          disabled={!isSetUp || test.isPending}
+          disabled={!isSetUp || test.isPending || busy}
           title={isSetUp ? undefined : t("siteDetail.connection.pendingTitle")}
           onClick={() => test.mutate()}
         >
           {test.isPending ? t("siteDetail.connection.testing") : t("siteDetail.connection.test")}
         </Button>
-        {isSetUp ? (
+        {isSetUp && !busy ? (
           <Button variant="outline" asChild>
             <Link to={`/sites/${site.id}/connect`}>{t("siteDetail.connection.reconnect")}</Link>
           </Button>
         ) : null}
         <Button
           variant="outline"
+          disabled={busy}
           onClick={() => {
             switchConnection.reset();
             setConfirming("switch");
@@ -177,6 +181,7 @@ export function ConnectionTab({ site }: { site: Site }) {
         {isSetUp ? (
           <Button
             variant="outline"
+            disabled={busy}
             onClick={() => {
               remove.reset();
               setConfirming("remove");

@@ -117,7 +117,12 @@ export function OverviewTab({ site, onOpenTab }: { site: Site; onOpenTab: (tab: 
             caption={t(`sites.status.${site.connectionStatus}`)}
             tone={site.connectionStatus === "error" ? "danger" : "default"}
             action={
-              <Button size="sm" variant="outline" disabled={pending || test.isPending} onClick={() => test.mutate()}>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={pending || test.isPending || site.lockedByRunId !== null}
+                onClick={() => test.mutate()}
+              >
                 {test.isPending ? t("siteDetail.connection.testing") : t("siteDetail.quick.test")}
               </Button>
             }

@@ -18,6 +18,11 @@ export function RunEventsSync() {
         );
       }),
       events.onRunSiteStatus((site) => {
+        // A site is locked while a run works on it and unlocked after: buttons that would
+        // change it follow that, so the site list is read again at those moments.
+        if (site.status !== "queued" && (site.status === "running" ? site.currentStep === "connect" : true)) {
+          void queryClient.invalidateQueries({ queryKey: ["sites"] });
+        }
         queryClient.setQueryData(runKey(site.runId), (detail: RunDetail | undefined) =>
           detail === undefined
             ? detail
