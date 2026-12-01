@@ -472,6 +472,24 @@ export interface UpdateProgress {
   total: number | null;
 }
 
+/** Mirrors `reports::ClientReport`. */
+export interface ClientReport {
+  tag: string | null;
+  month: string;
+  sites: {
+    name: string;
+    url: string;
+    wordpress: string | null;
+    checks: number;
+    updates: { name: string; from: string | null; to: string | null; date: string }[];
+    rolledBack: number;
+    failed: number;
+    lastHealth: HealthLevel | null;
+  }[];
+  totalUpdates: number;
+  totalRolledBack: number;
+}
+
 /** Mirrors `sites::transfer::TransferReport`. */
 export interface TransferReport {
   imported: number;
@@ -615,6 +633,10 @@ export const api = {
   undoAiChange: (changeId: string): Promise<AiChange> => invoke("undo_ai_change", { changeId }),
 
   setSiteTest: (id: string, test: boolean): Promise<Site> => invoke("set_site_test", { id, test }),
+  /** One month's report for a tag (or all sites), from stored runs only. */
+  clientReport: (tag: string | null, month: string): Promise<ClientReport> => invoke("client_report", { tag, month }),
+  saveReportFile: (fileName: string, html: string): Promise<SavedFile> =>
+    invoke("save_report_file", { fileName, html }),
   /** Asks the releases page whether a newer FleetPress exists. */
   checkForUpdate: (): Promise<UpdateCheck> => invoke("check_for_update"),
   /** Downloads, checks, installs the new version and restarts. Refused during a run. */

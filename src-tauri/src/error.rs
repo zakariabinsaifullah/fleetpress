@@ -124,6 +124,7 @@ pub mod code {
     pub const CSV_MISSING_COLUMNS: &str = "csv_missing_columns";
     pub const CSV_TOO_LARGE: &str = "csv_too_large";
     pub const INVALID_EXPORT_FILE: &str = "invalid_export_file";
+    pub const INVALID_REPORT_MONTH: &str = "invalid_report_month";
     pub const APP_UPDATE_FAILED: &str = "app_update_failed";
     pub const RUN_IN_PROGRESS: &str = "run_in_progress";
     pub const AI_PATH_REFUSED: &str = "ai_path_refused";
@@ -208,6 +209,7 @@ pub mod code {
         CSV_MISSING_COLUMNS,
         CSV_TOO_LARGE,
         INVALID_EXPORT_FILE,
+        INVALID_REPORT_MONTH,
         APP_UPDATE_FAILED,
         RUN_IN_PROGRESS,
         AI_PATH_REFUSED,

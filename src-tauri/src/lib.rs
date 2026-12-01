@@ -11,6 +11,7 @@ pub mod diagnostics;
 pub mod error;
 pub mod health;
 pub mod logging;
+pub mod reports;
 pub mod runner;
 pub mod secrets;
 pub mod settings;
@@ -95,6 +96,8 @@ pub fn run() {
             commands::ai::undo_ai_change,
             commands::app::export_diagnostics,
             commands::app::export_app_data,
+            commands::app::client_report,
+            commands::app::save_report_file,
             commands::app::check_for_update,
             commands::app::install_update,
             commands::app::import_app_data,

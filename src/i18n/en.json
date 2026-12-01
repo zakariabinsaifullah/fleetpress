@@ -15,7 +15,8 @@
     "attention_other": "{{count}} sites need attention",
     "running": "Run in progress",
     "runningOpen": "See progress",
-    "plugins": "Plugins"
+    "plugins": "Plugins",
+    "reports": "Reports"
   },
   "pages": {
     "dashboard": {
@@ -558,6 +559,9 @@
     },
     "ai_question_empty": {
       "message": "Type a question first."
+    },
+    "invalid_report_month": {
+      "message": "Choose a month for the report."
     }
   },
   "sites": {
@@ -1689,5 +1693,36 @@
     "updateSites_other": "Update on {{count}} sites…",
     "toVersion": "→ {{version}}",
     "inactive": "inactive"
+  },
+  "reports": {
+    "title": "Reports",
+    "description": "A monthly report for a client (one tag), made from what FleetPress recorded. No site is contacted.",
+    "choose": "Which report?",
+    "client": "Client (tag)",
+    "allSites": "All sites",
+    "month": "Month",
+    "preview": "Preview",
+    "save": "Save report",
+    "saved": "Saved {{file}} in {{folder}}.",
+    "previewTitle": "In this report",
+    "updates_one": "{{count}} update",
+    "updates_other": "{{count}} updates",
+    "file": {
+      "title": "Website care report · {{month}}",
+      "titleTag": "Website care report for {{tag}} · {{month}}",
+      "summary": "{{sites}} sites · {{updates}} updates installed",
+      "noUpdates": "No updates were needed this month.",
+      "checks_one": "{{count}} check",
+      "checks_other": "{{count}} checks",
+      "rolledBack_one": "{{count}} update put back after a problem",
+      "rolledBack_other": "{{count}} updates put back after a problem",
+      "health": {
+        "ok": "healthy at the last check",
+        "warn": "worth a look at the last check",
+        "fail": "not loading at the last check",
+        "none": "not checked this month"
+      },
+      "footer": "Made with FleetPress: every update is backed up first and checked afterwards."
+    }
   }
 }

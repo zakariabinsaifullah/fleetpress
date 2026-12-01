@@ -106,3 +106,53 @@ pub async fn install_update(app: AppHandle, state: State<'_, AppState>) -> AppRe
     }
     updates::install(&app).await
 }
+
+/// One month's report for a tag (client), from stored runs only.
+#[tauri::command]
+pub async fn client_report(
+    state: State<'_, AppState>,
+    tag: Option<String>,
+    month: String,
+) -> AppResult<crate::reports::ClientReport> {
+    crate::reports::monthly(
+        &state.db,
+        tag.as_deref().filter(|tag| !tag.is_empty()),
+        &month,
+    )
+    .await
+}
+
+/// Saves a report the app built to the Downloads folder and shows it.
+#[tauri::command]
+pub async fn save_report_file(
+    app: AppHandle,
+    file_name: String,
+    html: String,
+) -> AppResult<SavedFile> {
+    let valid_name = file_name.len() <= 80
+        && file_name.ends_with(".html")
+        && file_name
+            .trim_end_matches(".html")
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-');
+    if !valid_name || html.len() > 5 * 1024 * 1024 {
+        return Err(AppError::Validation {
+            code: crate::error::code::INVALID_REPORT_MONTH,
+            message: "That report cannot be saved.".into(),
+        });
+    }
+    let folder = app
+        .path()
+        .download_dir()
+        .map_err(|error| AppError::Internal(format!("could not find a folder: {error}")))?;
+    tokio::fs::create_dir_all(&folder).await?;
+    let target = folder.join(&file_name);
+    tokio::fs::write(&target, html).await?;
+    if let Err(error) = app.opener().reveal_item_in_dir(&target) {
+        tracing::warn!(%error, "could not show the report file");
+    }
+    Ok(SavedFile {
+        file_name,
+        folder: folder.display().to_string(),
+    })
+}
