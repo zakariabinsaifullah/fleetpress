@@ -483,6 +483,32 @@
     "file_access_off": {
       "message": "File access is switched off on this site.",
       "hint": "In WordPress, open Tools → FleetPress and switch on file access for AI, then try again."
+    },
+    "ai_session_not_found": {
+      "message": "This AI session no longer exists.",
+      "hint": "Start a new check from the site's AI tab."
+    },
+    "ai_provider_failed": {
+      "message": "Claude could not finish the request.",
+      "hint": "Check the AI settings and your internet connection, then try again."
+    },
+    "ai_not_ready": {
+      "message": "AI is not set up yet.",
+      "hint": "Open Settings → AI: install and sign in to Claude Code, or add an Anthropic API key."
+    },
+    "invalid_ai_model": {
+      "message": "Choose one of the Claude models in the list."
+    },
+    "invalid_api_key": {
+      "message": "That does not look like an Anthropic API key.",
+      "hint": "Copy the key from the Anthropic Console; it starts with sk-ant-."
+    },
+    "ai_session_active": {
+      "message": "An AI session is already working.",
+      "hint": "Wait for it to finish, or stop it, then start the new one."
+    },
+    "ai_question_empty": {
+      "message": "Type a question first."
     }
   },
   "sites": {

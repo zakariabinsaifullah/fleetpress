@@ -26,6 +26,10 @@ pub struct AppState {
     pub runs: Arc<RunManager>,
     /// The user asked to quit while a run was active: close the app when it has stopped.
     pub quit_after_run: Arc<AtomicBool>,
+    /// The app's data folder. AI backups are kept under `ai-backups/` in it.
+    pub data_dir: std::path::PathBuf,
+    /// The AI session that is working, if any. Only one at a time.
+    pub ai: Arc<crate::ai::session::AiSessions>,
 }
 
 impl AppState {
@@ -40,7 +44,17 @@ impl AppState {
             tracing::warn!(?recovery, "the last session ended during a run; cleaned up");
         }
 
-        Ok(Self::with(db, Arc::new(KeychainStore)))
+        let stopped = db::ai::stop_unfinished(&db).await?;
+        if stopped > 0 {
+            tracing::warn!(
+                stopped,
+                "AI sessions were still running when the app closed"
+            );
+        }
+
+        let mut state = Self::with(db, Arc::new(KeychainStore));
+        state.data_dir = data_dir.to_owned();
+        Ok(state)
     }
 
     pub fn with(db: Db, secrets: Arc<dyn SecretStore>) -> Self {
@@ -50,6 +64,9 @@ impl AppState {
             ssh: Arc::default(),
             runs: Arc::default(),
             quit_after_run: Arc::default(),
+            // Tests use a throwaway folder; `start` sets the real one.
+            ai: Arc::default(),
+            data_dir: std::env::temp_dir().join(format!("fleetpress-{}", uuid::Uuid::now_v7())),
         }
     }
 }

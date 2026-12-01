@@ -93,7 +93,12 @@ pub async fn list(state: &AppState, site_id: &str) -> AppResult<BackupList> {
             });
         }
     };
-    let records = backups::list_for_site(&state.db, site_id).await?;
+    // AI backups are kept by the app, not on the site: never "missing" there.
+    let records: Vec<Backup> = backups::list_for_site(&state.db, site_id)
+        .await?
+        .into_iter()
+        .filter(|record| !crate::ai::backups::is_app_backup(&record.location))
+        .collect();
     let found = reconcile(&records, &on_site);
     for (id, status) in &found.changes {
         backups::set_status(&state.db, id, *status).await?;
@@ -138,6 +143,9 @@ pub async fn delete(state: &AppState, site_id: &str, backup_id: &str) -> AppResu
     let record = backups::get(&state.db, backup_id).await?;
     if record.site_id != site_id || record.status == BackupStatus::Deleted {
         return Err(AppError::NotFound(Entity::Backup));
+    }
+    if crate::ai::backups::is_app_backup(&record.location) {
+        return crate::ai::backups::delete(state, &record).await;
     }
     if record.status != BackupStatus::Missing {
         let site = db::sites::get(&state.db, site_id).await?;

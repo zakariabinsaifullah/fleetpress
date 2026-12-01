@@ -23,6 +23,8 @@ mod key {
     pub const AI_PROVIDER: &str = "ai_provider";
     pub const ONBOARDING_DONE: &str = "onboarding_done";
     pub const BACKUP_BEFORE_UPDATES: &str = "backup_before_updates";
+    pub const AI_MODEL: &str = "ai_model";
+    pub const ANTHROPIC_KEY_REF: &str = "anthropic_key_ref";
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -85,6 +87,10 @@ pub struct Settings {
     /// user switched it off; without it a broken update cannot be put back. WordPress core
     /// always gets its database backup, whatever this says.
     pub backup_before_updates: bool,
+    /// The Claude model used in API mode (one of `ai::api::MODELS`).
+    pub ai_model: String,
+    /// Whether an Anthropic API key is saved. The key itself stays in the keychain.
+    pub has_anthropic_key: bool,
 }
 
 /// A change to some settings. Fields left out stay as they are.
@@ -98,6 +104,7 @@ pub struct SettingsPatch {
     pub ai_provider: Option<AiProvider>,
     pub onboarding_done: Option<bool>,
     pub backup_before_updates: Option<bool>,
+    pub ai_model: Option<String>,
 }
 
 pub async fn load(db: &Db) -> AppResult<Settings> {
@@ -113,6 +120,10 @@ pub async fn load(db: &Db) -> AppResult<Settings> {
         has_pagespeed_key: read::<String>(&stored, key::PAGESPEED_KEY_REF).is_some(),
         onboarding_done: read(&stored, key::ONBOARDING_DONE).unwrap_or(false),
         backup_before_updates: read(&stored, key::BACKUP_BEFORE_UPDATES).unwrap_or(true),
+        ai_model: read::<String>(&stored, key::AI_MODEL)
+            .filter(|model| crate::ai::api::MODELS.contains(&model.as_str()))
+            .unwrap_or_else(|| crate::ai::api::DEFAULT_MODEL.to_owned()),
+        has_anthropic_key: read::<String>(&stored, key::ANTHROPIC_KEY_REF).is_some(),
     })
 }
 
@@ -126,6 +137,15 @@ pub async fn update(db: &Db, patch: &SettingsPatch) -> AppResult<Settings> {
             message: format!(
                 "Choose how many backups to keep, from {MIN_BACKUP_RETENTION} to {MAX_BACKUP_RETENTION}."
             ),
+        });
+    }
+
+    if let Some(model) = &patch.ai_model
+        && !crate::ai::api::MODELS.contains(&model.as_str())
+    {
+        return Err(AppError::Validation {
+            code: code::INVALID_AI_MODEL,
+            message: "Choose one of the Claude models in the list.".into(),
         });
     }
 
@@ -145,10 +165,62 @@ pub async fn update(db: &Db, patch: &SettingsPatch) -> AppResult<Settings> {
         key::BACKUP_BEFORE_UPDATES,
         patch.backup_before_updates,
     )?;
+    push(&mut changes, key::AI_MODEL, patch.ai_model.clone())?;
     if !changes.is_empty() {
         db::settings::set_many(db, &changes).await?;
     }
     load(db).await
+}
+
+/// Where the Anthropic API key is kept in the keychain.
+const ANTHROPIC_KEY: &str = "anthropic-api-key";
+
+/// Saves (or, with `None`, removes) the user's Anthropic API key. The key goes to the
+/// keychain only; the database keeps just the reference.
+pub async fn set_anthropic_key(
+    db: &Db,
+    secrets: &dyn crate::secrets::SecretStore,
+    api_key: Option<&str>,
+) -> AppResult<Settings> {
+    match api_key.map(str::trim).filter(|key| !key.is_empty()) {
+        Some(api_key) => {
+            if api_key.len() > 300
+                || !api_key.starts_with("sk-ant-")
+                || api_key.chars().any(char::is_whitespace)
+            {
+                return Err(AppError::Validation {
+                    code: code::INVALID_API_KEY,
+                    message:
+                        "That does not look like an Anthropic API key (it starts with sk-ant-)."
+                            .into(),
+                });
+            }
+            secrets.put(ANTHROPIC_KEY, api_key)?;
+            db::settings::set(db, key::ANTHROPIC_KEY_REF, Value::from(ANTHROPIC_KEY)).await?;
+        }
+        None => {
+            secrets.delete(ANTHROPIC_KEY)?;
+            db::settings::delete(db, key::ANTHROPIC_KEY_REF).await?;
+        }
+    }
+    load(db).await
+}
+
+/// The Anthropic API key from the keychain, if one is saved.
+pub async fn anthropic_key(
+    db: &Db,
+    secrets: &dyn crate::secrets::SecretStore,
+) -> AppResult<Option<String>> {
+    match read_ref(db, key::ANTHROPIC_KEY_REF).await? {
+        Some(reference) => secrets.get(&reference),
+        None => Ok(None),
+    }
+}
+
+async fn read_ref(db: &Db, key: &str) -> AppResult<Option<String>> {
+    Ok(db::settings::get(db, key)
+        .await?
+        .and_then(|value| serde_json::from_value(value).ok()))
 }
 
 /// The keychain reference of the PageSpeed key, if one is saved.
@@ -192,7 +264,62 @@ mod tests {
             has_pagespeed_key: false,
             onboarding_done: false,
             backup_before_updates: true,
+            ai_model: "claude-opus-5-5".into(),
+            has_anthropic_key: false,
         }
+    }
+
+    #[tokio::test]
+    async fn the_api_key_goes_to_the_keychain_and_only_known_models_are_accepted() {
+        use crate::secrets::{MemoryStore, SecretStore};
+        let db = Db::in_memory().await.expect("db");
+        let secrets = MemoryStore::default();
+        assert_eq!(
+            set_anthropic_key(&db, &secrets, Some("not-a-key"))
+                .await
+                .expect_err("bad")
+                .code(),
+            "invalid_api_key"
+        );
+        let saved = set_anthropic_key(&db, &secrets, Some("sk-ant-test123"))
+            .await
+            .expect("save");
+        assert!(saved.has_anthropic_key);
+        assert_eq!(
+            anthropic_key(&db, &secrets).await.expect("read").as_deref(),
+            Some("sk-ant-test123")
+        );
+        let stored = db::settings::all(&db).await.expect("all");
+        assert!(
+            !stored
+                .values()
+                .any(|value| value.to_string().contains("sk-ant-")),
+            "the key itself is never in the database"
+        );
+        assert!(
+            !set_anthropic_key(&db, &secrets, None)
+                .await
+                .expect("clear")
+                .has_anthropic_key
+        );
+        assert_eq!(secrets.get("anthropic-api-key").expect("get"), None);
+
+        let patch = SettingsPatch {
+            ai_model: Some("gpt-9".into()),
+            ..SettingsPatch::default()
+        };
+        assert_eq!(
+            update(&db, &patch).await.expect_err("model").code(),
+            "invalid_ai_model"
+        );
+        let patch = SettingsPatch {
+            ai_model: Some("claude-sonnet-5-5".into()),
+            ..SettingsPatch::default()
+        };
+        assert_eq!(
+            update(&db, &patch).await.expect("ok").ai_model,
+            "claude-sonnet-5-5"
+        );
     }
 
     #[tokio::test]
@@ -346,6 +473,8 @@ mod tests {
         assert_eq!(
             serde_json::to_value(defaults()).expect("serializes"),
             json!({
+                "aiModel": "claude-opus-5-5",
+                "hasAnthropicKey": false,
                 "language": "en",
                 "theme": "system",
                 "coreUpdatePolicy": "minor",

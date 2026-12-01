@@ -95,6 +95,12 @@ pub async fn restore_backup(
     {
         return Err(AppError::NotFound(Entity::Backup));
     }
+    if crate::ai::backups::is_app_backup(&record.location) {
+        let site = db::sites::get(&state.db, site_id).await?;
+        let connection = connect::open(state, &site).await?;
+        crate::ai::changes::put_back(state, connection.as_ref(), &record).await?;
+        return Ok(HttpHealth::default().full(&site).await);
+    }
     let backup = BackupRef {
         kind: record.kind,
         target: record.target.clone(),

@@ -69,10 +69,17 @@ pub enum Entity {
     SshKey,
     Run,
     Backup,
+    AiSession,
 }
 
 impl Entity {
-    pub const ALL: [Self; 4] = [Self::Site, Self::SshKey, Self::Run, Self::Backup];
+    pub const ALL: [Self; 5] = [
+        Self::Site,
+        Self::SshKey,
+        Self::Run,
+        Self::Backup,
+        Self::AiSession,
+    ];
 
     fn label(self) -> &'static str {
         match self {
@@ -80,6 +87,7 @@ impl Entity {
             Self::SshKey => "This SSH key",
             Self::Run => "This run",
             Self::Backup => "This backup",
+            Self::AiSession => "This AI session",
         }
     }
 
@@ -89,6 +97,7 @@ impl Entity {
             Self::SshKey => "ssh_key_not_found",
             Self::Run => "run_not_found",
             Self::Backup => "backup_not_found",
+            Self::AiSession => "ai_session_not_found",
         }
     }
 }
@@ -123,6 +132,12 @@ pub mod code {
     pub const AI_NO_BACKUP: &str = "ai_no_backup";
     pub const AI_VALIDATION_FAILED: &str = "ai_validation_failed";
     pub const FILE_ACCESS_OFF: &str = "file_access_off";
+    pub const AI_PROVIDER_FAILED: &str = "ai_provider_failed";
+    pub const AI_NOT_READY: &str = "ai_not_ready";
+    pub const AI_SESSION_ACTIVE: &str = "ai_session_active";
+    pub const AI_QUESTION_EMPTY: &str = "ai_question_empty";
+    pub const INVALID_AI_MODEL: &str = "invalid_ai_model";
+    pub const INVALID_API_KEY: &str = "invalid_api_key";
 
     pub const SSH_NOT_CONFIGURED: &str = "ssh_not_configured";
     pub const SSH_AUTH_FAILED: &str = "ssh_auth_failed";
@@ -201,6 +216,12 @@ pub mod code {
         AI_NO_BACKUP,
         AI_VALIDATION_FAILED,
         FILE_ACCESS_OFF,
+        AI_PROVIDER_FAILED,
+        AI_NOT_READY,
+        AI_SESSION_ACTIVE,
+        AI_QUESTION_EMPTY,
+        INVALID_AI_MODEL,
+        INVALID_API_KEY,
         SSH_NOT_CONFIGURED,
         SSH_AUTH_FAILED,
         SSH_PASSWORD_REJECTED,

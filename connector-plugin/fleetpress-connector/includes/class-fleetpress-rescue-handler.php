@@ -39,7 +39,7 @@ class FleetPress_Rescue_Handler {
 	 * Handles the request. Never returns.
 	 */
 	public static function handle() {
-		foreach ( array( 'store', 'auth', 'backups' ) as $class ) {
+		foreach ( array( 'store', 'log', 'auth', 'backups', 'files' ) as $class ) {
 			require_once FLEETPRESS_RESCUE_CONNECTOR_DIR . 'includes/class-fleetpress-' . $class . '.php';
 		}
 		$unauthorized = array(
@@ -109,6 +109,27 @@ class FleetPress_Rescue_Handler {
 						'disabled' => $removed > 0,
 					)
 				);
+				break;
+
+			case 'write_file':
+				// Puts a file back while the site shows a fatal error (an AI change broke it).
+				// The same rules as /files/write: file access on, same paths, hash guard.
+				$written = FleetPress_Files::write(
+					isset( $request['path'] ) ? (string) $request['path'] : '',
+					isset( $request['content'] ) ? $request['content'] : null,
+					isset( $request['expected_sha256'] ) ? (string) $request['expected_sha256'] : ''
+				);
+				if ( is_wp_error( $written ) ) {
+					$data = $written->get_error_data();
+					self::respond(
+						isset( $data['status'] ) ? (int) $data['status'] : 500,
+						array(
+							'code'    => $written->get_error_code(),
+							'message' => $written->get_error_message(),
+						)
+					);
+				}
+				self::respond( 200, array( 'ok' => true ) );
 				break;
 
 			case 'restore':

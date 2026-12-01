@@ -625,14 +625,28 @@ impl SiteConnection for ConnectorConnection {
         content: &str,
         expected_sha256: &str,
     ) -> AppResult<()> {
-        self.client
-            .post(
-                "/files/write",
-                &json!({ "path": path.as_str(), "content": content, "expected_sha256": expected_sha256 }),
-                READ_TIMEOUT,
-            )
-            .await?;
-        Ok(())
+        let body = json!({ "path": path.as_str(), "content": content, "expected_sha256": expected_sha256 });
+        match self.client.post("/files/write", &body, READ_TIMEOUT).await {
+            Ok(_) => Ok(()),
+            // The site is down (say, a change to a PHP file broke it): the rescue helper
+            // still runs and can put the file back.
+            Err(error)
+                if matches!(
+                    error.code(),
+                    code::SITE_BROKEN
+                        | code::CONNECTOR_BLOCKED
+                        | code::CONNECTOR_NOT_INSTALLED
+                        | code::CONNECTOR_ERROR
+                ) =>
+            {
+                let mut rescue = body;
+                rescue["action"] = json!("write_file");
+                self.rescue(rescue, "Putting a file back while the site is down")
+                    .await
+                    .map_err(|_| error)
+            }
+            Err(error) => Err(error),
+        }
     }
 
     async fn seo_read(&self, post_id: u64) -> AppResult<SeoMeta> {

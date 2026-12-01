@@ -98,6 +98,13 @@ export const TOPICS = [
       "ai_no_backup",
       "ai_validation_failed",
       "file_access_off",
+      "ai_session_not_found",
+      "ai_provider_failed",
+      "ai_not_ready",
+      "ai_session_active",
+      "ai_question_empty",
+      "invalid_ai_model",
+      "invalid_api_key",
     ],
   },
   {

@@ -15,9 +15,10 @@
     "format": "prettier --write . && cargo fmt --all",
     "format:check": "prettier --check .",
     "check:web": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
-    "check:rust": "pnpm build:connector && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
+    "check:rust": "pnpm build:connector && node scripts/build-sidecar.mjs --dev && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
     "check": "pnpm check:web && pnpm check:php && pnpm check:rust",
     "build:connector": "node scripts/build-connector.mjs",
+    "build:sidecar": "node scripts/build-sidecar.mjs",
     "test:connector": "php connector-plugin/tests/run.php",
     "lint:php": "find connector-plugin dev/fixtures -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null",
     "check:php": "pnpm lint:php && pnpm test:connector"

@@ -10,7 +10,7 @@
 
 pub mod emit;
 #[cfg(test)]
-mod live_tests;
+pub(crate) mod live_tests;
 pub mod manager;
 pub mod messages;
 pub mod notify;

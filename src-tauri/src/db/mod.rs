@@ -1,6 +1,7 @@
 //! The local SQLite database. All SQL lives in this module tree; the rest of the app
 //! calls the typed functions in the repository files.
 
+pub mod ai;
 pub mod backups;
 pub mod known_hosts;
 pub mod recovery;

@@ -23,7 +23,7 @@
 | 5 | Update runner, health, live logs | 8 / 8 | Done; three items listed under Phase 5 are open | 2026-11-30 |
 | 6 | History, dashboard, beginner polish | 6 / 8 | Built; 6.5 and 6.7 wait on a check by hand, see Phase 6 | |
 | 7 | Packaging and release (v1.0) | 5 / 8 | In progress | 7.2, 7.3 wait on GitHub; 7.4 next |
-| 8 | AI with Claude (v1.1) | 2 / 8 | In progress | 8.0, 8.6 done |
+| 8 | AI with Claude (v1.1) | 7 / 8 | In progress | screens (8.7) next |
 | 9 | Later options | not counted | Backlog | |
 | 10 | Fleet features (after Phase 8) | 0 / 10 | Not started | |
 
@@ -593,23 +593,23 @@ Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the 
 
 - [x] **8.0 Re-verify before building**: check the current `claude` CLI flags, the stream-json event format, the MCP config format and the current model IDs against the official docs, and correct this phase's tasks if they changed. Add migration `0003_ai.sql`.
   - Accept: a Decision log entry records what was checked and any corrections.
-- [ ] **8.1 Provider abstraction** `ai::Provider`:
+- [x] **8.1 Provider abstraction** `ai::Provider`:
   - `ClaudeCodeCli`: find the `claude` binary (login shell `command -v claude`, then known paths on macOS/Windows/Linux), check that it's signed in (`claude -p "ok" --output-format json`), and spawn it with `-p --output-format stream-json --verbose --mcp-config <tmp> --allowedTools <list> --permission-mode dontAsk`. Remove `ANTHROPIC_API_KEY` from the child env. Parse the JSONL stream into UI events.
   - `AnthropicApi`: Messages API with tool use, the key from the keychain, and a configurable model in Settings.
   - Settings shows which provider is active. CLI mode is labeled "Uses your own Claude plan (personal use)".
   - Accept: both providers complete a no-tool round trip; the stream parser is unit-tested from recorded output.
-- [ ] **8.2 Local tool API**: an HTTP server on `127.0.0.1:<random port>`, active only during an AI session, requiring a per-session random bearer token. It checks the `Host` header.
+- [x] **8.2 Local tool API**: an HTTP server on `127.0.0.1:<random port>`, active only during an AI session, requiring a per-session random bearer token. It checks the `Host` header.
   - Accept: requests without the token, with a wrong `Host`, or after the session ends are refused.
-- [ ] **8.3 `fleetpress-mcp` sidecar** (rmcp, stdio): exposes the tools and forwards each call to the local tool API (port + token passed via env). Bundle it via `externalBin` (binary names need target-triple suffixes; add a build script).
+- [x] **8.3 `fleetpress-mcp` sidecar** (rmcp, stdio): exposes the tools and forwards each call to the local tool API (port + token passed via env). Bundle it via `externalBin` (binary names need target-triple suffixes; add a build script).
   - Accept: the bundled app starts the sidecar and a tool call reaches the local API.
-- [ ] **8.4 Tools**:
+- [x] **8.4 Tools**:
   - Read: `site_info`, `list_plugins`, `read_file` (within the WP root; deny `wp-config.php`, `.env`, keys), `http_get` (site URLs only), `pagespeed` (PageSpeed Insights v5), `seo_meta_read`.
   - Plan: `propose_plan` (structured steps, each with a risk level).
   - Write (gated): `backup_file`, `edit_file` (exact search/replace, shows a diff), `seo_meta_write`, `clear_caches`, `restore_backup`.
   - Report: `final_report`.
   - Everything a tool returns from a site is untrusted text: it can never approve a plan, widen the scope, or reach a secret.
   - Accept: path traversal, symlink escape and deny-list reads are refused in unit tests.
-- [ ] **8.5 Four safety gates** for every write:
+- [x] **8.5 Four safety gates** for every write:
   1. The session has a **user-approved plan**, and this step is in it.
   2. The path is in the allowed scope and not on the deny list.
   3. A **backup** of the target exists from this session.
@@ -768,6 +768,7 @@ What the review of revision 1 found, and where it was fixed.
 | 2026-12-01 | Self-update uses `tauri-plugin-updater` (named in 7.4), from Rust only. The update address (`github.com/<repo>/releases/latest/download/latest.json`) and public key are compile-time values set by CI (`FLEETPRESS_UPDATE_URL`, repo variable `TAURI_UPDATER_PUBKEY`); builds without them say they cannot update themselves. `requireSignedVersion` is on, downgrades are off. Installing is refused while a run is active | There is no GitHub remote yet, and a key in the repo would tie every fork to one publisher; this keeps local builds working and the private key in CI only |
 
 | 2026-12-01 | **8.0 checked** against Claude Code 2.1.332 on this machine: `-p`, `--output-format stream-json`, `--verbose`, `--mcp-config`, `--allowedTools`, `--permission-mode dontAsk` all exist as planned. Added to the plan: `--strict-mcp-config` (only FleetPress's MCP server), `--no-session-persistence`, `--restricted` (no built-in tools that run code) and `--tools ""` (no built-in tools at all; only FleetPress's). The stream is `system/init`, `assistant` (content blocks), `user` (tool results), `rate_limit_event`, `result`; one real no-tool run is the parser's test fixture. API mode: raw HTTP with reqwest (no official Rust SDK), `anthropic-version: 2026-10-21`, default model `claude-opus-5-5` with adaptive thinking (always on) and explicit effort, no `temperature`; server-side refusal fallbacks on by default (`server-side-fallback-2026-07-01`, `fallbacks: "default"`). Forced `tool_choice` is not available on this model, so the plan step uses `auto` plus a strict `propose_plan` tool. AI file backups are `backups` rows of kind `file` whose content the app keeps (`location` = `app:…`), so an edit that takes the site down can still be undone | Phase 8.0 asks for this check before building |
+| 2026-12-01 | AI sessions run in two phases: an audit (read tools + `propose_plan`) and, only after the user's Approve click (stored in `ai_sessions.plan_approved_at`), an apply phase with the write tools, holding the same site lock as an update run. Approval is read only from the database; tool output is wrapped as site content. A change that makes the home page fail is put back at once and stops the session; on connector sites the put-back goes through the rescue helper's new `write_file` action when the site is down. 8.1's API-mode round trip is unit-tested on request/response shapes (no key on this machine); the CLI mode was run for real (Ask session, `site_info` through the sidecar) | 8.1–8.5 built; the live safety test plays the model so it does not depend on model answers |
 
 ## Open questions
 

@@ -24,11 +24,11 @@ use crate::transport::ConnectionMode;
 use crate::transport::connector::pair;
 use crate::transport::ssh::wizard::{self, ServerDetails};
 
-const SSH: (&str, &str, &str) = ("wp-ssh", "fleet", "http://localhost:8081");
-const PLUGIN: (&str, &str, &str) = ("wp-plugin", "www-data", "http://localhost:8082");
+pub(crate) const SSH: (&str, &str, &str) = ("wp-ssh", "fleet", "http://localhost:8081");
+pub(crate) const PLUGIN: (&str, &str, &str) = ("wp-plugin", "www-data", "http://localhost:8082");
 
 /// Runs WP-CLI inside a site's container: the test's "administrator".
-fn wp(site: (&str, &str, &str), args: &[&str]) -> String {
+pub(crate) fn wp(site: (&str, &str, &str), args: &[&str]) -> String {
     crate::transport::connector::live_tests::sync_connector();
     let output = Command::new("docker")
         .current_dir(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."))
@@ -55,7 +55,7 @@ fn version(site: (&str, &str, &str), plugin: &str) -> String {
     wp(site, &["plugin", "get", plugin, "--field=version"])
 }
 
-async fn wait_for_status(site: (&str, &str, &str), status: u16) {
+pub(crate) async fn wait_for_status(site: (&str, &str, &str), status: u16) {
     for _ in 0..30 {
         if probe(site.2).await.status == Some(status) {
             return;
@@ -127,7 +127,7 @@ fn new_site(name: &str, url: &str, mode: ConnectionMode) -> CreateSite {
 }
 
 /// Connects the SSH site the way the wizard does.
-async fn connect_ssh(state: &AppState) -> Site {
+pub(crate) async fn connect_ssh(state: &AppState) -> Site {
     let (db, secrets, pool) = (&state.db, state.secrets.as_ref(), state.ssh.as_ref());
     let site = sites::create(db, new_site("SSH site", SSH.2, ConnectionMode::Ssh))
         .await
@@ -160,7 +160,7 @@ async fn connect_ssh(state: &AppState) -> Site {
 }
 
 /// Connects the plugin site with a pairing code, as an administrator would create one.
-async fn connect_plugin(state: &AppState) -> Site {
+pub(crate) async fn connect_plugin(state: &AppState) -> Site {
     wp(PLUGIN, &["transient", "delete", "--all"]);
     wp(PLUGIN, &["plugin", "activate", "fleetpress-connector"]);
     // Creating a code needs the connector loaded, so this one call runs with plugins.

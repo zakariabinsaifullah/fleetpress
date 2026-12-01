@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "identifier": "com.devzakaria.fleetpress",
   "build": {
-    "beforeDevCommand": "pnpm build:connector && pnpm dev",
+    "beforeDevCommand": "pnpm build:connector && node scripts/build-sidecar.mjs --dev && pnpm dev",
     "devUrl": "http://localhost:1431",
-    "beforeBuildCommand": "pnpm build:connector && pnpm build",
+    "beforeBuildCommand": "pnpm build:connector && node scripts/build-sidecar.mjs && pnpm build",
     "frontendDist": "../dist"
   },
   "app": {
@@ -57,7 +57,8 @@
     "shortDescription": "Keep many WordPress sites updated and healthy",
     "longDescription": "FleetPress keeps many WordPress sites updated and healthy from one computer, over SSH or through its connector plugin. It backs up before each change, checks that each site still loads, and puts things back when an update breaks a site.",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "resources": ["resources/fleetpress-connector.zip"]
+    "resources": ["resources/fleetpress-connector.zip"],
+    "externalBin": ["binaries/fleetpress-mcp"]
   },
   "plugins": {
     "updater": {

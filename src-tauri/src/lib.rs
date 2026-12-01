@@ -83,6 +83,16 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            commands::ai::ai_status,
+            commands::ai::set_ai_api_key,
+            commands::ai::start_ai_session,
+            commands::ai::approve_ai_plan,
+            commands::ai::decline_ai_plan,
+            commands::ai::ask_ai,
+            commands::ai::stop_ai_session,
+            commands::ai::get_ai_session,
+            commands::ai::list_ai_sessions,
+            commands::ai::undo_ai_change,
             commands::app::export_diagnostics,
             commands::app::export_app_data,
             commands::app::check_for_update,
