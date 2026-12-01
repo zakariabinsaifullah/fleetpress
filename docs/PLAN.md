@@ -22,9 +22,10 @@
 | 4 | Connector plugin mode | 12 / 13 | Done except PHPCS (4.2.12) | 2026-11-30 |
 | 5 | Update runner, health, live logs | 8 / 8 | Done; three items listed under Phase 5 are open | 2026-11-30 |
 | 6 | History, dashboard, beginner polish | 6 / 8 | Built; 6.5 and 6.7 wait on a check by hand, see Phase 6 | |
-| 7 | Packaging and release (v1.0) | 0 / 7 | Not started | |
+| 7 | Packaging and release (v1.0) | 0 / 8 | Not started | |
 | 8 | AI with Claude (v1.1) | 0 / 8 | Not started | |
 | 9 | Later options | not counted | Backlog | |
+| 10 | Fleet features (after Phase 8) | 0 / 10 | Not started | |
 
 **Current task:** finish Phase 6: allow FleetPress notifications and see one (6.5); run the Backups live test once the docker sites are back (6.7); the beginner test and keyboard check (phase exit). Then 7.1. Open from earlier phases: PHPCS for 4.2.12, a click-through of the plugin wizard in the real app.
 
@@ -556,6 +557,19 @@ Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the 
 
 ## Phase 7: Packaging and release (v1.0)
 
+- [ ] **7.0 Fix the 2026-12-01 review findings** before anything is packaged. A three-part review (backend, connector, frontend) found these; items marked (checked) were confirmed in code.
+  - Safety:
+    - (checked) A site can be deleted, switched, disconnected or re-set-up while a run updates it. Refuse these during a run: one site-lock helper used by every manual change (restore, disable, backup delete/clean, wizard steps, switch, delete), and disabled buttons in the app.
+    - (checked) Slugs may start with `-`, so `--all` reaches WP-CLI as a flag. Reject a leading `-` (and tighten the CLAUDE.md regex wording).
+    - (checked) SSH database restore pipes `gunzip | wp db import` without `pipefail`. Test the archive first and fail on any part of the pipe.
+    - (checked) The connector keeps the plain pairing code in a transient for 10 minutes. Store nothing readable; show it once.
+    - A backup that times out leaves a partial archive that looks valid, and retention can then delete the last good one. Temp name + rename on success, clean up on error (SSH and connector).
+    - A failed WordPress core update is not followed by a health check, so the next plugin gets the blame.
+    - Connector: a plugin that fatals on activation skips the in-request rollback (add a fixture that fatals at load time and test both modes).
+    - Connector: database export pages with OFFSET (rows can be skipped on a busy site); revoke can be undone by a concurrent "last used" write; installing a zip over an existing plugin takes no backup; the operation lock is not atomic.
+  - Bugs: the runs list is not refreshed when a run starts (wrong query key); "Install updates" opens the Runs page set to check only; plugin pairing gets stuck when the test after pairing fails; the close-during-run dialog can freeze; site History rows are not links; the Dashboard shows zeros while loading; one hung SSH login blocks SSH for all sites; a panic in the run task blocks all later runs; a broken site is reported "Stopped" when Stop was pressed; raw server output in run logs is not redacted; "already up to date" counts as an update.
+  - Polish: screen-reader announcements for live runs, focus on wizard step change, muted text contrast in light mode, localised digits in Bangla, double-submit on CSV import, "Copied" never resets, connector readme.txt and languages folder for wordpress.org.
+  - Accept: each safety item has a test that failed before the fix (unit or live), and `pnpm check` passes.
 - [ ] **7.1 Icons + metadata**, app version shown in Settings → About, final bundle identifier (Q1).
   - Accept: the built app shows the right name, icon and version.
 - [ ] **7.2 Build installers**: `.dmg` (macOS universal), `.msi`/NSIS (Windows), `.AppImage`/`.deb` (Linux) via CI on tags.
@@ -620,6 +634,25 @@ Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the 
 - Parallel runs (up to 3 sites at once) for big fleets.
 - Publish the connector on wordpress.org.
 - Multisite support, HTTP basic auth sites, chunked uploads for very large plugin zips.
+
+## Phase 10: Fleet features (after Phase 8)
+
+Ideas from the 2026-12-01 review, for someone managing 5–50 sites. Start after Phases 6–8 are done; pick the order then. Overlaps with Phase 9 are noted.
+
+- [ ] **10.1 Bulk actions**: tick several sites in the Sites table, then Check, Update, Tag or Delete. An "Update this site" button on each site's page.
+- [ ] **10.2 Update preview and digest**: before a big run, "12 sites, 34 updates, backups on, WordPress core off"; afterwards a digest ("8 updated, 1 rolled back, 1 needs you") with links to the sites that need attention.
+- [ ] **10.3 Scheduled checks** from the menu bar or tray: a check every morning, a notification only when something is wrong (Phase 9's "Scheduled runs").
+- [ ] **10.4 Security alerts**: flag installed plugin and theme versions with known vulnerabilities, from a public vulnerability feed, and offer the fixing update.
+- [ ] **10.5 Fleet-wide plugin search**: "which sites run plugin X older than version Y?", with one click to update them.
+- [ ] **10.6 Safer rollouts**: update a chosen test site first, then the rest; optionally wait N days after a release before installing it.
+- [ ] **10.7 Changelogs**: show what is new next to each waiting update.
+- [ ] **10.8 Expiry and staleness warnings**: SSL certificate and domain expiry, and "not checked in 7 days" with a one-click check of those sites.
+- [ ] **10.9 Client reports**: a monthly report per tag (client), built from the runs, as a file to send.
+- [ ] **10.10 Off-site backup copy**: download backups to this computer, and keep the newest N locally.
+
+**Phase exit**
+- [ ] Each feature that was built has its acceptance written into its task before work starts.
+- [ ] Tracker row updated.
 
 ---
 
