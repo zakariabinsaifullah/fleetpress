@@ -30,9 +30,9 @@
    - Windows: `.msi` and NSIS `-setup.exe`
    - Linux: `.AppImage` and `.deb`
 
-   It attaches them, `latest.json` (for the updater) and `fleetpress-connector.zip` to a **draft** release.
-5. Download one installer per platform, open it (see `docs/UNSIGNED-BUILDS.md`), and check that it starts.
-6. Publish the draft. Installed apps see the update from then on.
+   It attaches them, `latest.json` (for the updater) and `fleetpress-connector.zip` to a release. When every platform has built, a last job **publishes** it (marked as the latest release). If any build fails, it stays a draft and nothing is published.
+5. Afterwards, download one installer per platform from the published release, open it (see `docs/UNSIGNED-BUILDS.md`), and check that it starts. If something is wrong, fix it and release the next patch version.
+6. Nothing to do by hand: the release is public as soon as the workflow is green. Installed apps see the update from then on.
 
 ## Updater key
 

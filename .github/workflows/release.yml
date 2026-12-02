@@ -1,7 +1,8 @@
 name: Release
 
 # Pushing a tag such as v1.0.0 builds the installers for every platform and attaches them
-# to a draft GitHub release. Check the draft, then publish it by hand.
+# to a GitHub release, which is published once every platform has built. If any build
+# fails, the release stays a draft and nothing is published.
 on:
   push:
     tags: ["v*"]
@@ -133,3 +134,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "${GITHUB_REF_NAME}" src-tauri/resources/fleetpress-connector.zip --clobber
+
+  # Publish only when every platform built: a release never goes out half-filled.
+  publish:
+    name: Publish the release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release edit "${GITHUB_REF_NAME}" --draft=false --latest
