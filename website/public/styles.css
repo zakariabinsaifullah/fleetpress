@@ -214,17 +214,20 @@ code,
   .top .btn.small {
     padding: 0 12px;
   }
-  .top .gh.btn.small {
+  .top .gh.btn.small,
+  .top .dl-btn.btn.small {
     padding: 0;
   }
-}
-@media (max-width: 420px) {
-  .top .brand .badge {
+  /* Download is an icon button too */
+  .top .dl-btn {
+    width: 36px;
+  }
+  .top .dl-btn .dl-label {
     display: none;
   }
 }
-@media (max-width: 360px) {
-  .top .btn.primary svg {
+@media (max-width: 340px) {
+  .top .brand .badge {
     display: none;
   }
 }
