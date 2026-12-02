@@ -4,6 +4,10 @@
 
 Keep many WordPress sites updated and healthy from one computer.
 
+> **Public beta.** FleetPress works and is careful, but it is new: try it on a staging or
+> low-risk site first, and [tell us what you find](https://github.com/zakariabinsaifullah/fleetpress/issues/new/choose).
+> Website and guide: **https://fleetpress.devzakaria.com**
+
 FleetPress is a free desktop app for macOS, Windows and Linux. Add your sites once, then
 check them all with one click, see what is waiting, and install updates safely: FleetPress
 backs up before each change, checks that the site still loads afterwards, and puts the old
@@ -39,6 +43,7 @@ yet, so your computer asks once before opening the app: see
 
 ## Documentation
 
+- [Website and online guide](https://fleetpress.devzakaria.com)
 - [User guide](docs/USER-GUIDE.md)
 - [Privacy](PRIVACY.md)
 - [Opening an unsigned build](docs/UNSIGNED-BUILDS.md)
@@ -60,6 +65,13 @@ pnpm tauri build              # installers for this computer
 ```
 
 `CLAUDE.md` describes the architecture and the security rules every change must keep.
+
+## Contributing
+
+Bug reports, ideas, translations and pull requests are all welcome: see
+[CONTRIBUTING.md](CONTRIBUTING.md). Good first issues are labelled `good first issue`.
+Security problems: please report them privately through
+[GitHub's security advisories](https://github.com/zakariabinsaifullah/fleetpress/security/advisories/new).
 
 ## Licence
 

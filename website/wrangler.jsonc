@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The FleetPress website: static files only, served by Cloudflare Workers.
+  "name": "fleetpress-website",
+  "compatibility_date": "2026-11-15",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+  },
+  "routes": [{ "pattern": "fleetpress.devzakaria.com", "custom_domain": true }],
+  "workers_dev": false,
+  "observability": { "enabled": true },
+}

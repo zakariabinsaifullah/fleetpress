@@ -7,7 +7,7 @@ import tseslint from "typescript-eslint";
 import fleetpress from "./eslint-rules/no-literal-ui-text.js";
 
 export default tseslint.config(
-  { ignores: ["dist", "target", "src-tauri/gen", "src-tauri/target", "src/components/ui"] },
+  { ignores: ["dist", "target", "src-tauri/gen", "src-tauri/target", "src/components/ui", "website"] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {

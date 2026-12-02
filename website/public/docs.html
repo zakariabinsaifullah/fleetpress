@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guide — FleetPress</title>
+    <meta
+      name="description"
+      content="How to install FleetPress, connect your WordPress sites over SSH or with the Connector plugin, install updates safely, use backups, fleet features and the optional AI."
+    />
+    <meta name="theme-color" content="#15171b" />
+    <link rel="icon" href="img/favicon.png" type="image/png" />
+    <link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol
+          id="i-download"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+        </symbol>
+        <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2.1c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.9 3.9 18.9 4.2 18.9 4.2c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"
+          />
+        </symbol>
+      </defs>
+    </svg>
+
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="FleetPress home"
+          ><img src="img/icon.png" alt="" width="28" height="28" />FleetPress <span class="badge">Beta</span></a
+        >
+        <nav class="nav" aria-label="Main">
+          <a href="/#features">Features</a>
+          <a href="/#safety">How it works</a>
+          <a href="/#ai">AI</a>
+          <a href="/docs" aria-current="page">Docs</a>
+          <a href="/#contribute">Contribute</a>
+        </nav>
+        <div class="actions">
+          <a class="btn small" href="https://github.com/zakariabinsaifullah/fleetpress" rel="noopener"
+            ><svg><use href="#i-github" /></svg>GitHub</a
+          >
+          <a class="btn small primary" href="/#download"
+            ><svg><use href="#i-download" /></svg>Download</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="wrap docs">
+      <aside class="toc" aria-label="On this page">
+        <p>Guide</p>
+        <a href="#install">Install</a>
+        <a href="#add">Add a site</a>
+        <a href="#ssh">Connect over SSH</a>
+        <a href="#plugin">Connect with the plugin</a>
+        <a href="#check">Check your sites</a>
+        <a href="#update">Install updates</a>
+        <a href="#backups">Backups</a>
+        <a href="#rescue">When a site breaks</a>
+        <a href="#fleet">Working with many sites</a>
+        <a href="#ai">AI with Claude</a>
+        <a href="#settings">Settings</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#help">Getting help</a>
+      </aside>
+
+      <article class="prose">
+        <h1>FleetPress guide</h1>
+        <p>
+          FleetPress keeps your WordPress sites updated from your computer. This guide takes you from download to your
+          first safe update. Inside the app, <strong>Help</strong> explains every message you might see.
+        </p>
+        <div class="note warn">
+          <p>
+            <strong>Beta.</strong> FleetPress is new. Try it on a staging or low-risk site first, and keep your host's
+            own backups switched on.
+          </p>
+        </div>
+
+        <h2 id="install">Install</h2>
+        <p>
+          Download the installer for your system from the <a href="/#download">download section</a>. The builds are not
+          code-signed yet, so your computer asks once before opening the app.
+        </p>
+        <h3>macOS</h3>
+        <ol>
+          <li>Open the <code>.dmg</code> and drag <strong>FleetPress</strong> into <strong>Applications</strong>.</li>
+          <li>Open FleetPress. macOS says it cannot verify the app: click <strong>Done</strong>.</li>
+          <li>
+            Open <strong>System Settings → Privacy &amp; Security</strong>, scroll down and click
+            <strong>Open Anyway</strong> next to FleetPress.
+          </li>
+          <li>Open FleetPress again and click <strong>Open</strong>.</li>
+        </ol>
+        <p>
+          When FleetPress first saves a key, macOS may ask to use your keychain: type your password and choose
+          <strong>Always Allow</strong>.
+        </p>
+        <h3>Windows</h3>
+        <ol>
+          <li>Run the setup <code>.exe</code> (or the <code>.msi</code>).</li>
+          <li>
+            If SmartScreen says "Windows protected your PC", click <strong>More info</strong>, then
+            <strong>Run anyway</strong>.
+          </li>
+        </ol>
+        <h3>Linux</h3>
+        <ul>
+          <li><strong>AppImage:</strong> <code>chmod +x FleetPress_*.AppImage</code>, then run it.</li>
+          <li><strong>Debian/Ubuntu:</strong> <code>sudo apt install ./FleetPress_*.deb</code></li>
+          <li><strong>Fedora/openSUSE:</strong> <code>sudo dnf install ./FleetPress-*.rpm</code></li>
+        </ul>
+        <p>
+          FleetPress keeps keys in the Secret Service (GNOME Keyring or KWallet). On a desktop without one, install
+          <code>gnome-keyring</code>.
+        </p>
+
+        <h2 id="add">Add a site</h2>
+        <ol>
+          <li>
+            Open <strong>Sites → Add site</strong>, give it a name and type its address, for example
+            <code>https://example.com</code>.
+          </li>
+          <li>
+            Choose how FleetPress connects: <strong>SSH</strong> if you have SSH access, or the
+            <strong>Connector plugin</strong> if you only have the WordPress admin.
+          </li>
+        </ol>
+        <p>
+          Many sites at once? Use <strong>Import sites from a file</strong> (CSV), or bring everything from another
+          computer with <strong>Settings → Move to another computer</strong>.
+        </p>
+
+        <h2 id="ssh">Connect over SSH</h2>
+        <p>The wizard has five steps: <strong>Server → Trust → Key → WordPress → Done</strong>.</p>
+        <ol>
+          <li>
+            <strong>Server:</strong> the SSH host, port and username from your hosting panel. Pick your host in the list
+            to see where it shows them.
+          </li>
+          <li>
+            <strong>Trust:</strong> FleetPress shows the server's fingerprint — its identity. Trust it the first time;
+            if it ever changes, FleetPress stops and warns you.
+          </li>
+          <li>
+            <strong>Key:</strong> FleetPress made a key just for this site. Add it in your hosting panel, or type your
+            SSH password once and FleetPress installs it. The password is never saved.
+          </li>
+          <li>
+            <strong>WordPress:</strong> FleetPress finds the WordPress folder and checks WP-CLI, the tool it uses to
+            update WordPress over SSH. It can install WP-CLI for you.
+          </li>
+        </ol>
+
+        <h2 id="plugin">Connect with the Connector plugin</h2>
+        <ol>
+          <li>
+            Click <strong>Save the plugin to Downloads</strong>, then in WordPress go to
+            <strong>Plugins → Add New → Upload Plugin</strong>, upload and activate it.
+          </li>
+          <li>
+            In WordPress open <strong>Tools → FleetPress</strong>, click <strong>Connect a FleetPress app</strong> and
+            type the code into FleetPress. A code works once, for ten minutes.
+          </li>
+          <li>
+            FleetPress tests the connection. If the code was accepted but the test failed, fix what it shows and press
+            <strong>Test again</strong> — no new code needed.
+          </li>
+        </ol>
+        <p>
+          The site must use <code>https://</code>. When a newer plugin is bundled with the app, the site's Overview
+          offers <strong>Update the connector</strong>; the pairing stays.
+        </p>
+
+        <h2 id="check">Check your sites</h2>
+        <p>
+          On the <strong>Dashboard</strong>, click <strong>Check all sites</strong>. A check only looks: it reads each
+          site's health and waiting updates and changes nothing. Each site gets a plain-language log, with
+          <strong>Show technical details</strong> for the raw output.
+        </p>
+
+        <h2 id="update">Install updates</h2>
+        <p>
+          Click <strong>Install updates</strong> (on the Dashboard, a site, or the Sites table). The run form shows a
+          preview — how many plugin, theme and WordPress updates, and whether backups are on — before you press
+          <strong>Start update</strong>. For each site FleetPress:
+        </p>
+        <ol>
+          <li>checks the site loads first (a site that is already broken is left alone unless you ask),</li>
+          <li>backs up each plugin or theme, updates it, and checks the site again,</li>
+          <li>puts the old version back by itself if the site stopped loading,</li>
+          <li>backs up the database before a WordPress update, and shows recovery steps if one breaks the site.</li>
+        </ol>
+        <p>
+          <strong>Stop</strong> finishes the current step and then stops; FleetPress never cuts an update off halfway.
+          After the run, a digest shows what was updated, what was put back, and which sites need you.
+        </p>
+
+        <h2 id="backups">Backups</h2>
+        <p>
+          Each site's <strong>Backups</strong> tab lists what FleetPress backed up there. Put a backup back, remove old
+          ones (<strong>Settings → Backups to keep</strong>), or use <strong>Keep a copy</strong> to download one to
+          your computer — useful if the site or server is ever lost.
+        </p>
+        <p>
+          <strong>Settings → Backups before updates</strong> can be switched off to make runs faster. Then a broken
+          plugin is switched off instead of rolled back. WordPress itself always gets a database backup.
+        </p>
+
+        <h2 id="rescue">When a site breaks</h2>
+        <p>
+          If a site stops loading, its page explains what went wrong and offers a fix, such as switching off the plugin
+          that broke it. This works even while the site shows a fatal error: over SSH FleetPress skips the broken
+          plugin, and with the Connector a small rescue helper does it.
+        </p>
+
+        <h2 id="fleet">Working with many sites</h2>
+        <ul>
+          <li>
+            <strong>Bulk actions:</strong> tick sites in the Sites table to check, update, tag or remove them together.
+          </li>
+          <li>
+            <strong>Test sites first:</strong> mark a staging site as a test site (site Overview). With
+            <strong>Update test sites first</strong>, updates land there before the rest, and the others are left alone
+            if it has trouble.
+          </li>
+          <li>
+            <strong>Plugins:</strong> one list of every plugin and theme across your sites. Filter by name or "older
+            than version", then update those sites in one go.
+          </li>
+          <li><strong>What's new:</strong> on a site's Updates tab, read the changelog of a waiting plugin update.</li>
+          <li>
+            <strong>Daily check:</strong> Settings → Daily check checks all sites each day while FleetPress runs.
+            Closing the window keeps it in the menu bar; you only get a notification when something is wrong.
+          </li>
+          <li>
+            <strong>Keep an eye on:</strong> the Dashboard warns about certificates expiring within three weeks and
+            sites not checked for a week.
+          </li>
+          <li>
+            <strong>Security alerts</strong> (off by default): flags installed versions with known vulnerabilities and
+            the version that fixes them.
+          </li>
+          <li><strong>Reports:</strong> a monthly report per client (tag), saved as a file you can send.</li>
+        </ul>
+
+        <h2 id="ai">AI with Claude</h2>
+        <p>
+          Optional. Each site has an <strong>AI</strong> tab with a <strong>Speed check</strong>, an
+          <strong>SEO check</strong> and <strong>Ask about this site</strong>. Set it up in
+          <strong>Settings → AI</strong>:
+        </p>
+        <ul>
+          <li>
+            <strong>My Claude plan:</strong> uses the Claude Code app on your computer, with your own subscription.
+            Install it and sign in once in a terminal.
+          </li>
+          <li><strong>API key:</strong> paste an Anthropic API key; it is kept in your system keychain.</li>
+        </ul>
+        <p>
+          Claude first looks around and proposes a plan. <strong>Nothing changes until you click Approve.</strong> Every
+          change is backed up first, checked after, and listed with <strong>Undo</strong>; a change that breaks the site
+          is put back at once. To let AI edit files on a Connector site, an administrator switches on file access under
+          Tools → FleetPress.
+        </p>
+
+        <h2 id="settings">Settings</h2>
+        <ul>
+          <li><strong>Language:</strong> English or বাংলা.</li>
+          <li><strong>WordPress updates:</strong> never, security fixes only, or all versions.</li>
+          <li><strong>Backups to keep</strong> and <strong>Backups before updates</strong>.</li>
+          <li><strong>Daily check</strong>, <strong>Security alerts</strong> and <strong>AI</strong>.</li>
+          <li>
+            <strong>Move to another computer</strong>: export sites and settings (never keys) and import them elsewhere.
+          </li>
+          <li><strong>About</strong>: version, licence, and Check for updates.</li>
+        </ul>
+
+        <h2 id="privacy">Privacy</h2>
+        <p>
+          FleetPress has no account and no telemetry. Your sites, settings and history stay in a database on your
+          computer; keys stay in your system keychain. Optional features that use an outside service say what they send
+          in the
+          <a href="https://github.com/zakariabinsaifullah/fleetpress/blob/main/PRIVACY.md" rel="noopener"
+            >privacy statement</a
+          >.
+        </p>
+
+        <h2 id="help">Getting help</h2>
+        <p>
+          Look in the app's <strong>Help</strong> page first. Still stuck?
+          <a href="https://github.com/zakariabinsaifullah/fleetpress/issues" rel="noopener">Open an issue on GitHub</a>
+          — attach the file from <strong>Settings → Help from support → Export diagnostics</strong> (passwords and keys
+          are removed from it).
+        </p>
+        <div class="note">
+          <p>
+            Want to help build FleetPress? Read the
+            <a href="https://github.com/zakariabinsaifullah/fleetpress/blob/main/CONTRIBUTING.md" rel="noopener"
+              >contributing guide</a
+            >.
+          </p>
+        </div>
+      </article>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <a class="brand" href="/"
+          ><img src="img/icon.png" alt="" width="24" height="24" />FleetPress <span class="badge">Beta</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="/#download">Download</a>
+          <a href="https://github.com/zakariabinsaifullah/fleetpress" rel="noopener">GitHub</a>
+          <a href="https://github.com/zakariabinsaifullah/fleetpress/blob/main/PRIVACY.md" rel="noopener">Privacy</a>
+          <a href="https://github.com/zakariabinsaifullah/fleetpress/blob/main/CHANGELOG.md" rel="noopener"
+            >Changelog</a
+          >
+        </nav>
+        <span>Free software · GPL-3.0</span>
+      </div>
+    </footer>
+  </body>
+</html>

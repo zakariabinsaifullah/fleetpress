@@ -7,3 +7,5 @@ src/components/ui
 *.md
 dev/fixtures/signing-vectors.json
 src-tauri/resources
+website/.wrangler
+website/node_modules

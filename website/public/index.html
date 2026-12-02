@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FleetPress — keep every WordPress site updated, safely</title>
+    <meta
+      name="description"
+      content="FleetPress is a free, open-source desktop app that keeps many WordPress sites updated and healthy from one computer. Backups before every change, automatic rollback, SSH or plugin, optional AI with Claude. macOS, Windows and Linux."
+    />
+    <meta name="theme-color" content="#15171b" />
+    <link rel="icon" href="img/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="img/icon.png" />
+    <link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="styles.css" />
+    <meta property="og:title" content="FleetPress — keep every WordPress site updated, safely" />
+    <meta
+      property="og:description"
+      content="A free desktop app for updating many WordPress sites from one computer: backup first, check after, roll back by itself."
+    />
+    <meta property="og:image" content="https://fleetpress.devzakaria.com/img/icon.png" />
+    <meta property="og:url" content="https://fleetpress.devzakaria.com/" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol
+          id="i-check"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M20 6 9 17l-5-5" />
+        </symbol>
+        <symbol
+          id="i-shield"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <path d="m9 12 2 2 4-4" />
+        </symbol>
+        <symbol
+          id="i-undo"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 7v6h6" />
+          <path d="M21 17a9 9 0 0 0-15-6.7L3 13" />
+        </symbol>
+        <symbol
+          id="i-archive"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <rect x="2" y="3" width="20" height="5" rx="1" />
+          <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+          <path d="M10 12h4" />
+        </symbol>
+        <symbol
+          id="i-pulse"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+        </symbol>
+        <symbol
+          id="i-layers"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="m12 2 10 5-10 5L2 7z" />
+          <path d="m2 17 10 5 10-5" />
+          <path d="m2 12 10 5 10-5" />
+        </symbol>
+        <symbol
+          id="i-search"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
+        </symbol>
+        <symbol
+          id="i-clock"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </symbol>
+        <symbol
+          id="i-file"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+          <path d="M14 3v6h6M8 13h8M8 17h5" />
+        </symbol>
+        <symbol
+          id="i-lock"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <rect x="4" y="11" width="16" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </symbol>
+        <symbol
+          id="i-sparkles"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" />
+          <path d="M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z" />
+        </symbol>
+        <symbol
+          id="i-globe"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+        </symbol>
+        <symbol
+          id="i-plug"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4" />
+        </symbol>
+        <symbol
+          id="i-terminal"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="m4 17 6-5-6-5M12 19h8" />
+        </symbol>
+        <symbol
+          id="i-bell"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+          <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
+        </symbol>
+        <symbol
+          id="i-flask"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.8-2.5L14 9V3" />
+          <path d="M7 15h10" />
+        </symbol>
+        <symbol
+          id="i-move"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </symbol>
+        <symbol
+          id="i-download"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+        </symbol>
+        <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2.1c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.9 3.9 18.9 4.2 18.9 4.2c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"
+          />
+        </symbol>
+        <symbol id="i-apple" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9a4.8 4.8 0 0 0-3.8-2c-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9a5 5 0 0 0-4.2 2.6c-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5a11 11 0 0 0 1.4-2.9 4.5 4.5 0 0 1-2.6-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 .1-2.2.7-2.9 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.2-.6 3-1.5z"
+          />
+        </symbol>
+        <symbol id="i-windows" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M2 4.3 10 3v8.2H2zM11 2.9 22 1.3v9.9H11zM2 12.4h8v8.3l-8-1.2zM11 12.4h11v10.3L11 21.1z" />
+        </symbol>
+        <symbol
+          id="i-linux"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M12 2c-2.5 0-4 2-4 5 0 2-1 3.5-2.5 5.5S3 17 5 19s4 1 7 1 5 1 7-1-1-4.5-2.5-6.5S16 9 16 7c0-3-1.5-5-4-5z"
+          />
+          <circle cx="10" cy="7.5" r=".6" fill="currentColor" />
+          <circle cx="14" cy="7.5" r=".6" fill="currentColor" />
+        </symbol>
+        <symbol
+          id="i-bug"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <rect x="8" y="6" width="8" height="14" rx="4" />
+          <path d="M19 7l-3 2M5 7l3 2M19 13h-3M5 13h3M19 19l-3-2M5 19l3-2M9 4l1.5 2M15 4l-1.5 2" />
+        </symbol>
+        <symbol
+          id="i-code"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />
+        </symbol>
+        <symbol
+          id="i-chat"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </symbol>
+        <symbol
+          id="i-star"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linejoin="round"
+        >
+          <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z" />
+        </symbol>
+        <symbol
+          id="i-translate"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c-1 4-4 7-6 8" />
+          <path d="m13 21 4-9 4 9M14.5 18h5" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="FleetPress home"
+          ><img src="img/icon.png" alt="" width="28" height="28" />FleetPress <span class="badge">Beta</span></a
+        >
+        <nav class="nav" aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="#safety">How it works</a>
+          <a href="#ai">AI</a>
+          <a href="/docs">Docs</a>
+          <a href="#contribute">Contribute</a>
+        </nav>
+        <div class="actions">
+          <a class="btn small" href="https://github.com/zakariabinsaifullah/fleetpress" rel="noopener"
+            ><svg><use href="#i-github" /></svg><span class="gh-label">GitHub</span
+            ><span class="mono" data-stars hidden></span
+          ></a>
+          <a class="btn small primary" href="#download"
+            ><svg><use href="#i-download" /></svg>Download</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="wrap">
+          <a class="eyebrow reveal" href="#download"
+            ><span class="badge">Beta</span><b data-version>Version 0.1.0</b> is out — free and open source</a
+          >
+          <h1 class="reveal">Every WordPress site. <span class="soft">Updated, safely.</span></h1>
+          <p class="lead reveal">
+            FleetPress is a desktop app that keeps all your WordPress sites up to date from one computer. It backs up
+            before every change, checks each site afterwards, and puts things back by itself when an update breaks
+            something.
+          </p>
+          <div class="cta reveal">
+            <a class="btn primary" href="#download" data-primary-download
+              ><svg><use href="#i-download" /></svg><span>Download for free</span></a
+            >
+            <a class="btn" href="/docs"
+              ><svg><use href="#i-file" /></svg>Read the guide</a
+            >
+          </div>
+          <p class="fine reveal">
+            macOS · Windows · Linux &nbsp;·&nbsp; No account, no server, no tracking &nbsp;·&nbsp;
+            <a href="https://github.com/zakariabinsaifullah/fleetpress/blob/main/LICENSE" rel="noopener">GPL-3.0</a>
+          </p>
+
+          <div class="shot reveal" aria-label="A picture of the FleetPress dashboard">
+            <div class="window" aria-hidden="true">
+              <div class="titlebar">
+                <i class="dot"></i><i class="dot"></i><i class="dot"></i><span>FleetPress</span>
+              </div>
+              <div class="app">
+                <div class="side">
+                  <div class="mark"><img src="img/icon.png" alt="" />FleetPress</div>
+                  <div class="item on"><i></i>Dashboard</div>
+                  <div class="item"><i></i>Sites</div>
+                  <div class="item"><i></i>Plugins</div>
+                  <div class="item"><i></i>Runs</div>
+                  <div class="item"><i></i>Reports</div>
+                  <div class="gap"></div>
+                  <div class="item"><i></i>Settings</div>
+                  <div class="item"><i></i>Help</div>
+                  <div class="run">
+                    <b>Updating sites</b><small>4 of 7 done · Studio Nord</small>
+                    <div class="bar"><span></span></div>
+                  </div>
+                </div>
+                <div class="main">
+                  <h4>Dashboard</h4>
+                  <div class="sub">7 sites · last checked 6 minutes ago</div>
+                  <div class="stats">
+                    <div>
+                      <small><i class="led g"></i>Healthy</small><strong>5</strong>
+                    </div>
+                    <div>
+                      <small><i class="led a"></i>Needs a look</small><strong>1</strong>
+                    </div>
+                    <div>
+                      <small><i class="led r"></i>Not loading</small><strong>0</strong>
+                    </div>
+                    <div>
+                      <small><i class="led b"></i>Updates</small><strong>23</strong>
+                    </div>
+                  </div>
+                  <div class="rows">
+                    <div class="r h">
+                      <span>Site</span><span>Status</span><span>WordPress</span><span>Updates</span>
+                    </div>
+                    <div class="r">
+                      <div class="site"><b>Bakery Shop</b><span>bakery-shop.example</span></div>
+                      <span class="pill g"><i class="led g"></i>Healthy</span><span class="num">6.8.3</span
+                      ><span class="num">4</span>
+                    </div>
+                    <div class="r">
+                      <div class="site"><b>Studio Nord</b><span>studionord.example</span></div>
+                      <span class="pill g"><i class="led g"></i>Updated</span><span class="num">6.8.3</span
+                      ><span class="num">0</span>
+                    </div>
+                    <div class="r">
+                      <div class="site"><b>Green Clinic</b><span>greenclinic.example</span></div>
+                      <span class="pill a"><i class="led a"></i>Rolled back 1</span><span class="num">6.8.1</span
+                      ><span class="num">2</span>
+                    </div>
+                    <div class="r">
+                      <div class="site"><b>Travel Notes</b><span>travelnotes.example</span></div>
+                      <span class="pill g"><i class="led g"></i>Healthy</span><span class="num">6.8.3</span
+                      ><span class="num">7</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="trust">
+            <ul>
+              <li>
+                <svg><use href="#i-check" /></svg>Backup before every change
+              </li>
+              <li>
+                <svg><use href="#i-check" /></svg>Automatic rollback
+              </li>
+              <li>
+                <svg><use href="#i-check" /></svg>Keys stay in your system keychain
+              </li>
+              <li>
+                <svg><use href="#i-check" /></svg>English &amp; বাংলা
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="connect" class="alt">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="kicker">Two ways to connect</span>
+            <h2>Works with any hosting. SSH or no SSH.</h2>
+            <p>
+              Choose per site, switch any time. Updates, health checks, backups and history work the same either way.
+            </p>
+          </div>
+          <div class="modes">
+            <article class="mode reveal">
+              <div class="icon">
+                <svg><use href="#i-terminal" /></svg>
+              </div>
+              <h3>SSH + WP-CLI</h3>
+              <p>For VPS and hosting with SSH. The most powerful way, and it can fix a site that shows an error.</p>
+              <ul>
+                <li>A key made for each site; your password is used once and never saved</li>
+                <li>The server's identity is checked every time, and a changed one is blocked</li>
+                <li>Installs WP-CLI for you if the server has none (and verifies the download)</li>
+              </ul>
+              <div class="term">
+                <span class="k">→</span> Backing up akismet 5.5 … <span class="ok">done</span><br /><span class="k"
+                  >→</span
+                >
+                Updating akismet to 5.7.2 … <span class="ok">done</span><br /><span class="k">→</span> Checking the home
+                page … <span class="ok">200 OK</span>
+              </div>
+            </article>
+            <article class="mode reveal">
+              <div class="icon">
+                <svg><use href="#i-plug" /></svg>
+              </div>
+              <h3>FleetPress Connector plugin</h3>
+              <p>For shared hosting without SSH. A small WordPress plugin, paired with a one-time code.</p>
+              <ul>
+                <li>Every request is signed by your computer; anything else is refused</li>
+                <li>A rescue helper still works when a broken plugin takes the site down</li>
+                <li>The app can update the plugin itself, without losing the pairing</li>
+              </ul>
+              <div class="term">
+                <span class="k">Tools → FleetPress</span><br />Pairing code:
+                <span class="ok">K7WQ-2MXD</span> &nbsp;<span style="opacity: 0.6">(works once, for 10 minutes)</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="safety">
+        <div class="wrap">
+          <div class="section-head center reveal">
+            <span class="kicker">How an update run works</span>
+            <h2>Careful by default, one site at a time</h2>
+            <p>The same steps for every plugin and theme, on every site, in both connection modes.</p>
+          </div>
+          <div class="steps">
+            <div class="step reveal">
+              <h3>Look first</h3>
+              <p>A site that is already broken is left alone, unless you say otherwise.</p>
+            </div>
+            <div class="step reveal">
+              <h3>Back up</h3>
+              <p>The plugin or theme is backed up on the site, right before it changes.</p>
+            </div>
+            <div class="step reveal">
+              <h3>Update</h3>
+              <p>One item at a time. Stop finishes the current step safely.</p>
+            </div>
+            <div class="step reveal">
+              <h3>Check</h3>
+              <p>The site is loaded again. Errors and blank pages are caught.</p>
+            </div>
+            <div class="step reveal">
+              <h3>Put back</h3>
+              <p>If the site broke, the old version goes back by itself.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="alt">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="kicker">Features</span>
+            <h2>Everything a small agency or a busy site owner needs</h2>
+            <p>Built for someone looking after five to fifty sites, and simple enough for the first one.</p>
+          </div>
+          <div class="grid">
+            <article class="card reveal">
+              <div class="icon">
+                <svg><use href="#i-pulse" /></svg>
+              </div>
+              <h3>Health checks</h3>
+              <p>Status, errors and blank pages for every site, before and after each change, in plain words.</p>
+            </article>
+            <article class="card reveal">
+              <div class="icon">
+                <svg><use href="#i-undo" /></svg>
+              </div>
+              <h3>Automatic rollback</h3>
+              <p>
+                An update that breaks a site is undone on the spot. WordPress core gets a database backup and guided
+                recovery.
+              </p>
+            </article>
+            <article class="card reveal">
+              <div class="icon">
+                <svg><use href="#i-archive" /></svg>
+              </div>
+              <h3>Backups you control</h3>
+              <p>See, restore and clean up backups per site, and keep copies on your own computer.</p>
+            </article>
+            <article class="card reveal">
+              <div class="icon">
+                <svg><use href="#i-layers" /></svg>
+              </div>
+              <h3>Bulk actions</h3>
+              <p>Tick sites to check, update, tag or remove them together. A preview first, a digest after.</p>
+            </article>
+            <article class="card reveal">
+              <div class="icon">
+                <svg><use href="#i-flask" /></svg>
+              </div>
+              <h3>Test sites first</h3>
+              <p>Mark a staging site. Updates land there first, and stop before your other sites if it has trouble.</p>
+            </article>
+            <article class="card reveal">
+              <div class="icon">
+                <svg><use href="#i-search" /></svg>
+              </div>
+              <h3>Fleet-wide plugin search</h3>
+              <p>Which sites run a plugin older than a version? One list, one click to update them.</p>
+            </article>
+            <article class="card reveal">
+              <div class="icon">
+                <svg><use href="#i-shield" /></svg>
+              </div>
+              <h3>Security alerts</h3>
+              <p>
+                Optional: installed versions with known vulnerabilities are flagged, with the version that fixes them.
+              </p>
+            </article>
+            <article class="card reveal">
+              <div class="icon">
+                <svg><use href="#i-clock" /></svg>
+              </div>
+              <h3>Daily check</h3>
+              <p>
+                A quiet check every morning from the menu bar. You hear from FleetPress only when something is wrong.
+              </p>
+            </article>
+            <article class="card reveal">
+              <div class="icon">
+                <svg><use href="#i-bell" /></svg>
+              </div>
+              <h3>Expiry warnings</h3>
+              <p>Certificates about to expire and sites nobody checked lately, with a one-click check.</p>
+            </article>
+            <article class="card reveal">
+              <div class="icon">
+                <svg><use href="#i-file" /></svg>
+              </div>
+              <h3>What's new</h3>
+              <p>Read the changelog of each waiting plugin update before you install it.</p>
+            </article>
+            <article class="card reveal">
+              <div class="icon">
+                <svg><use href="#i-chat" /></svg>
+              </div>
+              <h3>Client reports</h3>
+              <p>A tidy monthly report per client: checks, updates, rollbacks and health, ready to send.</p>
+            </article>
+            <article class="card reveal">
+              <div class="icon">
+                <svg><use href="#i-move" /></svg>
+              </div>
+              <h3>Move computers</h3>
+              <p>Export your sites and settings (never your keys) and import them on a new machine. CSV import too.</p>
+            </article>
+            <article class="card reveal">
+              <div class="icon">
+                <svg><use href="#i-lock" /></svg>
+              </div>
+              <h3>Private by design</h3>
+              <p>Everything stays on your computer. Keys live in your system keychain. No telemetry, ever.</p>
+            </article>
+            <article class="card reveal">
+              <div class="icon">
+                <svg><use href="#i-globe" /></svg>
+              </div>
+              <h3>macOS, Windows, Linux</h3>
+              <p>A small native app built with Tauri. Installers for all three, updated from GitHub releases.</p>
+            </article>
+            <article class="card reveal">
+              <div class="icon">
+                <svg><use href="#i-translate" /></svg>
+              </div>
+              <h3>English and বাংলা</h3>
+              <p>Every screen in both languages, with numbers in Bangla digits. More languages welcome.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="ai">
+        <div class="wrap split">
+          <div class="reveal">
+            <span class="kicker">AI with Claude · optional</span>
+            <h2>An assistant that asks before it touches anything</h2>
+            <p class="lead" style="margin: 0; text-align: left">
+              Run a Speed check or an SEO check on a site, or ask a question about it. Claude looks around with
+              FleetPress's own tools and proposes a plan. Nothing changes until you approve it.
+            </p>
+            <ul>
+              <li>
+                <svg><use href="#i-check" /></svg
+                ><span
+                  ><b>Your plan, your key.</b> Use your own Claude Code subscription, or an Anthropic API key kept in
+                  your keychain.</span
+                >
+              </li>
+              <li>
+                <svg><use href="#i-check" /></svg
+                ><span
+                  ><b>Four safety gates.</b> An approved step, an allowed file, a fresh backup and a syntax check, for
+                  every single change.</span
+                >
+              </li>
+              <li>
+                <svg><use href="#i-check" /></svg
+                ><span
+                  ><b>Undo for everything.</b> A change that breaks the site is put back at once; any other can be
+                  undone with one click.</span
+                >
+              </li>
+              <li>
+                <svg><use href="#i-check" /></svg
+                ><span
+                  ><b>Never your secrets.</b> <code>wp-config.php</code>, <code>.env</code> and keys are off
+                  limits.</span
+                >
+              </li>
+            </ul>
+          </div>
+          <div class="plan reveal" aria-hidden="true">
+            <header>Proposed plan · Speed check <span>waiting for you</span></header>
+            <ol>
+              <li>
+                <div>
+                  Load the slider script only on the home page<small>wp-content/themes/bakery/functions.php</small>
+                </div>
+                <span class="risk low">Low risk</span>
+              </li>
+              <li>
+                <div>Defer the analytics script<small>wp-content/themes/bakery/functions.php</small></div>
+                <span class="risk low">Low risk</span>
+              </li>
+              <li>
+                <div>Preload the main web font<small>wp-content/themes/bakery/header.php</small></div>
+                <span class="risk med">Medium risk</span>
+              </li>
+              <li>
+                <div>Clear the page cache<small>after the changes</small></div>
+                <span class="risk low">Low risk</span>
+              </li>
+            </ol>
+            <footer>
+              <span class="btn small primary">Approve and apply</span><span class="btn small">Decline</span>
+            </footer>
+          </div>
+        </div>
+      </section>
+
+      <section id="download" class="alt">
+        <div class="wrap">
+          <div class="section-head center reveal">
+            <span class="kicker">Download</span>
+            <h2>Free, for every desktop</h2>
+            <p>
+              <span data-version>Version 0.1.0</span> beta. The builds are not code-signed yet, so your computer asks
+              once before opening the app — <a href="/docs#install">here is how</a>.
+            </p>
+          </div>
+          <div class="downloads">
+            <article class="dl reveal" data-os="mac">
+              <span class="mine" hidden>Recommended for you</span>
+              <h3>
+                <svg><use href="#i-apple" /></svg>macOS
+              </h3>
+              <p>One download for both Apple silicon and Intel Macs.</p>
+              <div class="files">
+                <a
+                  class="btn primary"
+                  data-asset="universal.dmg"
+                  href="https://github.com/zakariabinsaifullah/fleetpress/releases/latest"
+                  ><span>Download .dmg</span><small>Universal</small></a
+                >
+              </div>
+            </article>
+            <article class="dl reveal" data-os="windows">
+              <span class="mine" hidden>Recommended for you</span>
+              <h3>
+                <svg><use href="#i-windows" /></svg>Windows
+              </h3>
+              <p>Windows 10 and 11, 64-bit. Choose the installer or the MSI package.</p>
+              <div class="files">
+                <a
+                  class="btn primary"
+                  data-asset="x64-setup.exe"
+                  href="https://github.com/zakariabinsaifullah/fleetpress/releases/latest"
+                  ><span>Download installer</span><small>.exe</small></a
+                >
+                <a
+                  class="btn"
+                  data-asset="x64_en-US.msi"
+                  href="https://github.com/zakariabinsaifullah/fleetpress/releases/latest"
+                  ><span>MSI package</span><small>.msi</small></a
+                >
+              </div>
+            </article>
+            <article class="dl reveal" data-os="linux">
+              <span class="mine" hidden>Recommended for you</span>
+              <h3>
+                <svg><use href="#i-linux" /></svg>Linux
+              </h3>
+              <p>64-bit. An AppImage that runs anywhere, or a package for your distribution.</p>
+              <div class="files">
+                <a
+                  class="btn primary"
+                  data-asset="amd64.AppImage"
+                  href="https://github.com/zakariabinsaifullah/fleetpress/releases/latest"
+                  ><span>Download AppImage</span><small>.AppImage</small></a
+                >
+                <a
+                  class="btn"
+                  data-asset="amd64.deb"
+                  href="https://github.com/zakariabinsaifullah/fleetpress/releases/latest"
+                  ><span>Debian / Ubuntu</span><small>.deb</small></a
+                >
+                <a
+                  class="btn"
+                  data-asset="x86_64.rpm"
+                  href="https://github.com/zakariabinsaifullah/fleetpress/releases/latest"
+                  ><span>Fedora / openSUSE</span><small>.rpm</small></a
+                >
+              </div>
+            </article>
+          </div>
+          <p class="release-note reveal">
+            Also on the release:
+            <a
+              data-asset="fleetpress-connector.zip"
+              href="https://github.com/zakariabinsaifullah/fleetpress/releases/latest"
+              >the Connector plugin (.zip)</a
+            >
+            ·
+            <a href="https://github.com/zakariabinsaifullah/fleetpress/releases" rel="noopener"
+              >all releases and notes</a
+            >
+            · <a href="https://github.com/zakariabinsaifullah/fleetpress" rel="noopener">source code</a>
+          </p>
+        </div>
+      </section>
+
+      <section id="contribute">
+        <div class="wrap">
+          <div class="callout reveal">
+            <div>
+              <span class="badge">Public beta</span>
+              <h2>Help shape FleetPress</h2>
+              <p>
+                FleetPress is in beta: it works, it is careful, and it is getting better every week. It is free software
+                under the GPL, built in the open — and the best way to make it great is with the people who use it. Try
+                it on a test site, tell us what confused you, and send fixes if you can.
+              </p>
+              <div class="cta" style="justify-content: flex-start; margin-top: 22px">
+                <a class="btn primary" href="https://github.com/zakariabinsaifullah/fleetpress" rel="noopener"
+                  ><svg><use href="#i-star" /></svg>Star on GitHub</a
+                >
+                <a
+                  class="btn"
+                  href="https://github.com/zakariabinsaifullah/fleetpress/blob/main/CONTRIBUTING.md"
+                  rel="noopener"
+                  ><svg><use href="#i-code" /></svg>Contributing guide</a
+                >
+              </div>
+            </div>
+            <div class="ways">
+              <a
+                class="way"
+                href="https://github.com/zakariabinsaifullah/fleetpress/issues/new?template=bug_report.md"
+                rel="noopener"
+                ><svg><use href="#i-bug" /></svg>
+                <div>
+                  <b>Report a bug</b><span>Something broke or looked wrong? An issue with steps helps the most.</span>
+                </div></a
+              >
+              <a
+                class="way"
+                href="https://github.com/zakariabinsaifullah/fleetpress/issues/new?template=idea.md"
+                rel="noopener"
+                ><svg><use href="#i-sparkles" /></svg>
+                <div><b>Suggest an idea</b><span>What would make looking after your sites easier?</span></div></a
+              >
+              <a class="way" href="https://github.com/zakariabinsaifullah/fleetpress/pulls" rel="noopener"
+                ><svg><use href="#i-code" /></svg>
+                <div>
+                  <b>Send a pull request</b><span>Rust, React, PHP or docs. Good first issues are labelled.</span>
+                </div></a
+              >
+              <a
+                class="way"
+                href="https://github.com/zakariabinsaifullah/fleetpress/blob/main/CONTRIBUTING.md#translations"
+                rel="noopener"
+                ><svg><use href="#i-translate" /></svg>
+                <div><b>Translate</b><span>Add your language: every screen reads from one file.</span></div></a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="alt">
+        <div class="wrap">
+          <div class="section-head center reveal">
+            <span class="kicker">Questions</span>
+            <h2>Good to know</h2>
+          </div>
+          <div class="faq reveal">
+            <details>
+              <summary>Is FleetPress really free?</summary>
+              <p>
+                Yes. It is open source under the GPL-3.0 (the Connector plugin under GPL-2.0, like WordPress). There is
+                no paid plan, no account and no server. The optional AI features use your own Claude subscription or API
+                key.
+              </p>
+            </details>
+            <details>
+              <summary>Does my data leave my computer?</summary>
+              <p>
+                Only to talk to your own sites. FleetPress has no telemetry. Optional features that use an outside
+                service — AI, PageSpeed, changelogs from WordPress.org, security alerts — say exactly what they send in
+                the
+                <a href="https://github.com/zakariabinsaifullah/fleetpress/blob/main/PRIVACY.md" rel="noopener"
+                  >privacy statement</a
+                >.
+              </p>
+            </details>
+            <details>
+              <summary>What does "beta" mean here?</summary>
+              <p>
+                All features are built and tested against real WordPress sites, with automatic tests for rollback in
+                both connection modes. It is new, though: please try it on a staging or low-risk site first, keep your
+                host's own backups, and tell us what you find.
+              </p>
+            </details>
+            <details>
+              <summary>Do I need SSH?</summary>
+              <p>
+                No. Without SSH, install the FleetPress Connector plugin on the site and pair it with a one-time code.
+                With SSH, FleetPress can do a little more, such as fixing a site that shows a fatal error without a
+                plugin.
+              </p>
+            </details>
+            <details>
+              <summary>Why does my computer warn me when I open it?</summary>
+              <p>
+                The builds are not code-signed yet. The <a href="/docs#install">install guide</a> shows the one extra
+                click on macOS and Windows. Signing is on the roadmap.
+              </p>
+            </details>
+            <details>
+              <summary>Multisite?</summary>
+              <p>Not yet. FleetPress detects multisite installs and says so instead of guessing.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <a class="brand" href="/"
+          ><img src="img/icon.png" alt="" width="24" height="24" />FleetPress <span class="badge">Beta</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="/docs">Docs</a>
+          <a href="#download">Download</a>
+          <a href="https://github.com/zakariabinsaifullah/fleetpress" rel="noopener">GitHub</a>
+          <a href="https://github.com/zakariabinsaifullah/fleetpress/blob/main/PRIVACY.md" rel="noopener">Privacy</a>
+          <a href="https://github.com/zakariabinsaifullah/fleetpress/blob/main/CHANGELOG.md" rel="noopener"
+            >Changelog</a
+          >
+        </nav>
+        <span>Free software · GPL-3.0 · Made with care for WordPress people</span>
+      </div>
+    </footer>
+
+    <script src="main.js" defer></script>
+  </body>
+</html>

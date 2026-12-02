@@ -121,8 +121,9 @@ jobs:
           FLEETPRESS_UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: FleetPress ${{ github.ref_name }}
-          releaseBody: See CHANGELOG.md. Unsigned builds need one extra step to open the first time; see docs/UNSIGNED-BUILDS.md.
+          # 0.x versions are the public beta.
+          releaseName: ${{ startsWith(github.ref_name, 'v0.') && format('FleetPress {0} (beta)', github.ref_name) || format('FleetPress {0}', github.ref_name) }}
+          releaseBody: "Website and guide: https://fleetpress.devzakaria.com — see CHANGELOG.md for what changed. These builds are not code-signed yet: docs/UNSIGNED-BUILDS.md shows the one extra step to open them. Found a problem or have an idea? Issues and pull requests are welcome (CONTRIBUTING.md)."
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true
