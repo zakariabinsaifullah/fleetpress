@@ -26,6 +26,7 @@
 | 8 | AI with Claude (v1.1) | 7 / 8 | Built; 8.7 waits on a check by hand | |
 | 9 | Later options | not counted | Backlog | |
 | 10 | Fleet features (after Phase 8) | 10 / 10 | Built; in-app check by hand open | |
+| 11 | Guideline parity | 0 / 9 | Planned 2026-12-02 | |
 
 **Current task:** everything is built through Phase 10. Open items that need a person or an outside account: 6.5 (allow notifications once; the new app identifier asks again), the beginner test and keyboard check (Phase 6 exit), 7.2/7.3/7.4 (put the repo on GitHub, add the updater key, follow the unsigned-build guide once, then publish two signed releases to prove an update), 8.7 and Phase 8/10 checks by hand in the app in both modes, a fresh install on each OS (Phase 7 exit). Earlier: PHPCS for 4.2.12.
 
@@ -627,10 +628,10 @@ Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the 
 
 ## Phase 9: Later options (pick as needed)
 
-- Premium plugin library: a local folder of `<slug>-<version>.zip`, with "Update premium plugins" in runs (both modes via `install_plugin_zip`). An optional S3 bucket for teams.
-- Scheduled runs (the app stays in the tray; run check-only every morning).
-- ClickUp integration (sync tasks → match a site → AI audit → approve → post a report).
-- Phone access (Tailscale + a small read-only web view), and team sync (optional shared Postgres).
+- Premium plugin library: now task 11.2.
+- Scheduled runs: built as 10.3.
+- ClickUp integration: now task 11.7.
+- Phone access and team sync: now tasks 11.8 and 11.9.
 - Parallel runs (up to 3 sites at once) for big fleets.
 - Publish the connector on wordpress.org.
 - Multisite support, HTTP basic auth sites, chunked uploads for very large plugin zips.
@@ -664,6 +665,50 @@ Order chosen on 2026-12-01: 10.1, 10.2, 10.5, 10.8, 10.6, 10.9, 10.3, 10.7, 10.1
 
 **Phase exit**
 - [x] Each feature that was built has its acceptance written into its task before work starts.
+- [ ] Tracker row updated.
+
+## Phase 11: Guideline parity (after Phases 6–10 are verified)
+
+On 2026-12-02 the app was compared with the guide it follows (ai-automation-guideline.rasel.me). These features are in the guide but not in FleetPress. The project owner asked to keep them all in the plan. Work in this order: the small tasks come first and the big ones (11.7–11.9) last. Each big one starts with plan mode and the owner's go-ahead. Every task follows the usual rules: both connection modes, or a clear "Available with SSH only / plugin only" message; en + bn text; and approval before adding any dependency outside the Tech stack.
+
+- [ ] **11.1 "Clear caches" run**: a third run kind next to Check and Update. It only clears caches on the chosen sites (the same cache step the update run uses), with no inventory or update. The update run keeps clearing caches only when something was updated.
+  - Accept: the run form offers "Clear caches"; a run over `wp-ssh` + `wp-plugin` logs the cache step per site, changes no versions, and appears in Runs history as its own kind. `RunKind::Cache` is added with a new migration, and runner step ordering is unit-tested.
+- [ ] **11.2 Premium plugin library**: a local folder (Settings → "Premium plugins folder") holding `<slug>-<version>.zip` files. When an update run finds a plugin that needs a licence and the folder has a newer zip for that slug, it installs that zip through `install_plugin_zip` (both modes), with the usual backup, health check and rollback. The newest version wins, and a zip that is not newer than the installed version is skipped with a reason. The zip's top folder must equal the slug, or the zip is refused. An optional S3-compatible bucket (as in the guide) stays out of scope until team sync (11.8).
+  - Accept: with `fp-breaker-2.0.zip` in the folder, a run on both test sites installs it from the library, rolls it back, and reports "from the premium library". Zip picking (version compare, slug/folder check) is unit-tested, and a run without the folder behaves as today.
+- [ ] **11.3 AI conversations and session undo**:
+  - Ask sessions continue: follow-up questions keep the conversation. In CLI mode this uses `--session-id` / `--resume`. If the CLI's own memory is gone, a new session is started from the stored messages. API mode sends the stored history.
+  - "Undo everything from this session": one button that restores every change of a session in reverse order. It stops at the first restore that fails and says which one.
+  - Accept: a second Ask question can refer to the first answer. A session with three changes can be undone in one click, and the site files match the backups (live test, both modes).
+- [ ] **11.4 Extra approval for existing SEO data**: a plan step that changes SEO data the site already has (Yoast, Rank Math, AIOSEO or SEOPress fields, or `seo_meta_write` on a field that is not empty) needs a second, separate confirmation after the plan is approved ("This step changes SEO data your site already has"). Without it, gate 1 refuses the step.
+  - Accept: unit test in `gates.rs`: an approved plan alone cannot overwrite a non-empty SEO field; after the extra confirmation it can. Filling an empty field needs only the plan approval.
+- [ ] **11.5 More read-only AI tools**:
+  - (a) Optional web search for the AI (Settings → AI, off by default): `WebSearch`/`WebFetch` in CLI mode, the server-side web search tool in API mode. Listed in PRIVACY.md.
+  - (b) A read-only `site_read` tool with a **fixed list** of read actions and validated arguments: read an option, list cron events, tail the PHP error log, list users without emails, and show `wp --info` or the PHP info. The guide's `ssh_read` takes any command and filters it with regexes. That would break the rule against putting untrusted strings into remote shell commands, so it is not copied (see Decision log). In connector mode, each action is either a new signed endpoint or returns NotSupported with a hint.
+  - Accept: each `site_read` action works in both modes or gives the NotSupported message. No action can take a free-form command (unit test on argument validation). With web search off, the CLI arguments and API tools include no web tools (unit test).
+- [ ] **11.6 Use the computer's own SSH setup**: an option per SSH site, "Use my SSH agent". It signs with keys from the running ssh-agent (`SSH_AUTH_SOCK`, or Pageant/OpenSSH agent on Windows), so passphrase keys already loaded there work. It also offers "Import from ~/.ssh/config", which fills host, user, port and key path from a `Host` entry. FleetPress's own host-key store (trust on first use, block on change) still applies. Nothing is read from `known_hosts`, and nothing is auto-accepted.
+  - Accept: against `wp-ssh`, a site connects with a key that is only in the agent. Importing a config alias fills the form. Parsing the config file is unit-tested on a fixture, including `Include` and wildcards being ignored safely. A parser crate needs approval first.
+- [ ] **11.7 ClickUp task board** (needs plan mode and the owner's go-ahead):
+  - Connect: paste a personal API token (stored in the keychain), choose workspaces, and add more accounts if needed.
+  - Sync: assigned open tasks, every 10 minutes while the app runs. Tasks that drop off the list are marked "closed in ClickUp". The first sync does not auto-analyse old tasks.
+  - Match each task to a site: exact domain in the name, list, folder, description or comments; then the domain's base name in the list name; then a one-shot AI question over the domain list only. On low confidence it suggests and never guesses.
+  - A "task" AI session audits (read only), plans and stops. After approval it applies the change, and the report can be posted back as a ClickUp comment in one click.
+  - The board has four columns (Assigned, Waiting for approval, Done, Ignored) and search, including pasting a ClickUp task link.
+  - Notifications for: new task, ready for review, report done. Attachments are fetched by the backend, and the token never reaches the webview.
+  - Accept: written before work starts (needs a ClickUp test workspace; site matching is unit-tested on fixtures).
+- [ ] **11.8 Phone access** (needs plan mode, a security design and the owner's go-ahead):
+  - A second screen on the phone over Tailscale (`tailscale serve`, HTTPS, a non-443 port). The local server listens on `127.0.0.1` only.
+  - Each new device is approved on the computer by matching a 4-digit code. Requests expire after 5 minutes, at most 10 per 10 minutes and 3 waiting at once. Device tokens are random, only their SHA-256 hash is stored, and they are compared in constant time. Cookies are `HttpOnly; Secure; SameSite=Strict`. A linked-devices list shows who is online and has a Log out button.
+  - Origin/Host checks block CSRF and DNS rebinding. Installable as a PWA, with web push for run finished, site failed and task events.
+  - The phone can see runs, sites and tasks, and can start or stop runs and approve plans. Approving devices and switching phone access on or off work only on the computer.
+  - Accept: written before work starts. This adds a network listener to a Tauri app, so the CSP and capability impact gets its own review.
+- [ ] **11.9 Team sync** (needs plan mode and the owner's go-ahead; it changes the local-first decision of 2026-11-26):
+  - An optional shared Postgres for sites, runs, logs, AI sessions and tasks. Secrets never go there.
+  - Each run records who started it. Site locks become shared, so two people cannot work on the same site. Interrupted runs are released by the computer that owns them.
+  - SQLite stays the default, and sync is opt-in.
+  - Accept: written before work starts.
+
+**Phase exit**
+- [ ] Each task's Accept line passes, or its "Not verified" note says what is left.
 - [ ] Tracker row updated.
 
 ---
@@ -781,6 +826,7 @@ What the review of revision 1 found, and where it was fixed.
 
 | 2026-12-01 | **8.0 checked** against Claude Code 2.1.332 on this machine: `-p`, `--output-format stream-json`, `--verbose`, `--mcp-config`, `--allowedTools`, `--permission-mode dontAsk` all exist as planned. Added to the plan: `--strict-mcp-config` (only FleetPress's MCP server), `--no-session-persistence`, `--restricted` (no built-in tools that run code) and `--tools ""` (no built-in tools at all; only FleetPress's). The stream is `system/init`, `assistant` (content blocks), `user` (tool results), `rate_limit_event`, `result`; one real no-tool run is the parser's test fixture. API mode: raw HTTP with reqwest (no official Rust SDK), `anthropic-version: 2026-10-21`, default model `claude-opus-5-5` with adaptive thinking (always on) and explicit effort, no `temperature`; server-side refusal fallbacks on by default (`server-side-fallback-2026-07-01`, `fallbacks: "default"`). Forced `tool_choice` is not available on this model, so the plan step uses `auto` plus a strict `propose_plan` tool. AI file backups are `backups` rows of kind `file` whose content the app keeps (`location` = `app:…`), so an edit that takes the site down can still be undone | Phase 8.0 asks for this check before building |
 | 2026-12-01 | AI sessions run in two phases: an audit (read tools + `propose_plan`) and, only after the user's Approve click (stored in `ai_sessions.plan_approved_at`), an apply phase with the write tools, holding the same site lock as an update run. Approval is read only from the database; tool output is wrapped as site content. A change that makes the home page fail is put back at once and stops the session; on connector sites the put-back goes through the rescue helper's new `write_file` action when the site is down. 8.1's API-mode round trip is unit-tested on request/response shapes (no key on this machine); the CLI mode was run for real (Ask session, `site_info` through the sidecar) | 8.1–8.5 built; the live safety test plays the model so it does not depend on model answers |
+| 2026-12-02 | Phase 11 added: the guide's features that FleetPress lacks (cache-only run, premium library, AI resume and session undo, extra SEO approval, read-only AI tools, ssh-agent and ~/.ssh/config, ClickUp, phone access, team sync). Three deliberate differences from the guide: the AI read tool is a fixed list of actions, not a filtered free-form shell command; FleetPress keeps its own trust-on-first-use host-key store instead of `StrictHostKeyChecking=accept-new`; team sync is opt-in on top of local SQLite | Asked by the project owner after the comparison. The differences keep the Security rules in CLAUDE.md intact |
 
 ## Open questions
 
