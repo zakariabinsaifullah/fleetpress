@@ -22,7 +22,7 @@
 | 4 | Connector plugin mode | 12 / 13 | Done except PHPCS (4.2.12) | 2026-11-30 |
 | 5 | Update runner, health, live logs | 8 / 8 | Done; three items listed under Phase 5 are open | 2026-11-30 |
 | 6 | History, dashboard, beginner polish | 7 / 8 | Built; 6.5 waits on allowing notifications | |
-| 7 | Packaging and release (v1.0) | 5 / 8 | In progress | 7.2, 7.3 wait on GitHub; 7.4 next |
+| 7 | Packaging and release (v1.0) | 6 / 8 | In progress | 7.3, 7.4 wait on following the guide and the updater key |
 | 8 | AI with Claude (v1.1) | 7 / 8 | Built; 8.7 waits on a check by hand | |
 | 9 | Later options | not counted | Backlog | |
 | 10 | Fleet features (after Phase 8) | 10 / 10 | Built; in-app check by hand open | |
@@ -572,7 +572,7 @@ Left open from Phase 4: PHPCS (4.2.12, needs an OK), and a click-through of the 
   - Accept: each safety item has a test that failed before the fix (unit or live), and `pnpm check` passes.
 - [x] **7.1 Icons + metadata**, app version shown in Settings → About, final bundle identifier (Q1).
   - Accept: the built app shows the right name, icon and version.
-- [ ] **7.2 Build installers** (workflow `release.yml` written; the universal macOS `.dmg` was built locally on 2026-12-01; waits on a GitHub remote to run on a tag): `.dmg` (macOS universal), `.msi`/NSIS (Windows), `.AppImage`/`.deb` (Linux) via CI on tags.
+- [x] **7.2 Build installers** (done 2026-12-02: tag v0.1.0 built the universal .dmg, .msi, setup .exe, .AppImage, .deb and .rpm in CI): `.dmg` (macOS universal), `.msi`/NSIS (Windows), `.AppImage`/`.deb` (Linux) via CI on tags.
   - Accept: a tag produces all artifacts in CI.
 - [ ] **7.3 Code signing** (`docs/UNSIGNED-BUILDS.md` written; waits on someone following it once with a downloaded build): macOS Developer ID + notarization and a Windows code-signing certificate for public release. For personal use, unsigned/ad-hoc builds are fine (document how to open them).
   - Accept: either signed builds verify, or the "how to open an unsigned build" page exists and was followed once.
