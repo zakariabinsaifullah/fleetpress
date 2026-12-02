@@ -191,6 +191,43 @@ code,
     display: none;
   }
 }
+@media (max-width: 560px) {
+  .top .wrap {
+    gap: 12px;
+  }
+  .brand {
+    min-width: 0;
+  }
+  .top .actions {
+    gap: 8px;
+    flex: none;
+  }
+  /* GitHub becomes an icon button so the header fits on a phone */
+  .top .gh .gh-label,
+  .top .gh [data-stars] {
+    display: none;
+  }
+  .top .gh {
+    width: 36px;
+    padding: 0;
+  }
+  .top .btn.small {
+    padding: 0 12px;
+  }
+  .top .gh.btn.small {
+    padding: 0;
+  }
+}
+@media (max-width: 420px) {
+  .top .brand .badge {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .top .btn.primary svg {
+    display: none;
+  }
+}
 
 /* ---------- buttons ---------- */
 .btn {
@@ -276,6 +313,17 @@ code,
   font-weight: 500;
   color: var(--text);
 }
+@media (max-width: 420px) {
+  .eyebrow {
+    max-width: 100%;
+  }
+  .eyebrow b {
+    white-space: nowrap;
+  }
+  .eyebrow-more {
+    display: none;
+  }
+}
 h1 {
   font-size: clamp(38px, 6vw, 68px);
   line-height: 1.04;
@@ -298,6 +346,14 @@ h1 .soft {
   gap: 12px;
   justify-content: center;
   flex-wrap: wrap;
+}
+@media (max-width: 480px) {
+  .cta {
+    flex-direction: column;
+    align-items: stretch;
+    max-width: 300px;
+    margin-inline: auto;
+  }
 }
 .fine {
   margin-top: 14px;
@@ -868,6 +924,10 @@ h2 {
 .plan li:last-child {
   border-bottom: 0;
 }
+.plan li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .plan li small {
   display: block;
   color: var(--faint);
@@ -877,6 +937,7 @@ h2 {
   margin-top: 2px;
 }
 .risk {
+  flex: none;
   align-self: center;
   flex: none;
   font-size: 11.5px;
